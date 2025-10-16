@@ -1,0 +1,211 @@
+{
+  "timestamp": "2025-10-16T12:16:32.587516",
+  "summary": {
+    "tests_run": 22,
+    "tests_passed": 21,
+    "success_rate": 95.45454545454545,
+    "failed_categories": [
+      "Packing Workflow"
+    ]
+  },
+  "detailed_results": [
+    {
+      "name": "Root API",
+      "method": "GET",
+      "endpoint": "",
+      "expected_status": 200,
+      "actual_status": 200,
+      "success": true,
+      "user_role": null
+    },
+    {
+      "name": "Login admin",
+      "method": "POST",
+      "endpoint": "auth/login",
+      "expected_status": 200,
+      "actual_status": 200,
+      "success": true,
+      "user_role": null
+    },
+    {
+      "name": "Get user info admin",
+      "method": "GET",
+      "endpoint": "auth/me",
+      "expected_status": 200,
+      "actual_status": 200,
+      "success": true,
+      "user_role": "admin"
+    },
+    {
+      "name": "Login planner",
+      "method": "POST",
+      "endpoint": "auth/login",
+      "expected_status": 200,
+      "actual_status": 200,
+      "success": true,
+      "user_role": null
+    },
+    {
+      "name": "Get user info planner",
+      "method": "GET",
+      "endpoint": "auth/me",
+      "expected_status": 200,
+      "actual_status": 200,
+      "success": true,
+      "user_role": "planner"
+    },
+    {
+      "name": "Login operator",
+      "method": "POST",
+      "endpoint": "auth/login",
+      "expected_status": 200,
+      "actual_status": 200,
+      "success": true,
+      "user_role": null
+    },
+    {
+      "name": "Get user info operator",
+      "method": "GET",
+      "endpoint": "auth/me",
+      "expected_status": 200,
+      "actual_status": 200,
+      "success": true,
+      "user_role": "operator"
+    },
+    {
+      "name": "Login manager",
+      "method": "POST",
+      "endpoint": "auth/login",
+      "expected_status": 200,
+      "actual_status": 200,
+      "success": true,
+      "user_role": null
+    },
+    {
+      "name": "Get user info manager",
+      "method": "GET",
+      "endpoint": "auth/me",
+      "expected_status": 200,
+      "actual_status": 200,
+      "success": true,
+      "user_role": "manager"
+    },
+    {
+      "name": "Import MES Coils",
+      "method": "POST",
+      "endpoint": "coils/import-mes",
+      "expected_status": 200,
+      "actual_status": 200,
+      "success": true,
+      "user_role": "admin"
+    },
+    {
+      "name": "Get Coils",
+      "method": "GET",
+      "endpoint": "coils",
+      "expected_status": 200,
+      "actual_status": 200,
+      "success": true,
+      "user_role": "admin"
+    },
+    {
+      "name": "Get Work Orders",
+      "method": "GET",
+      "endpoint": "work-orders",
+      "expected_status": 200,
+      "actual_status": 200,
+      "success": true,
+      "user_role": "planner"
+    },
+    {
+      "name": "Get Coils for Assignment",
+      "method": "GET",
+      "endpoint": "coils",
+      "expected_status": 200,
+      "actual_status": 200,
+      "success": true,
+      "user_role": "planner"
+    },
+    {
+      "name": "Assign Coils to MPL1",
+      "method": "POST",
+      "endpoint": "work-orders/assign",
+      "expected_status": 200,
+      "actual_status": 200,
+      "success": true,
+      "user_role": "planner"
+    },
+    {
+      "name": "Get MPL1 Stations",
+      "method": "GET",
+      "endpoint": "stations/MPL1",
+      "expected_status": 200,
+      "actual_status": 200,
+      "success": true,
+      "user_role": "operator"
+    },
+    {
+      "name": "Get MPL2 Stations",
+      "method": "GET",
+      "endpoint": "stations/MPL2",
+      "expected_status": 200,
+      "actual_status": 200,
+      "success": true,
+      "user_role": "operator"
+    },
+    {
+      "name": "Get MPL3 Stations",
+      "method": "GET",
+      "endpoint": "stations/MPL3",
+      "expected_status": 200,
+      "actual_status": 200,
+      "success": true,
+      "user_role": "operator"
+    },
+    {
+      "name": "Get Dashboard Stats",
+      "method": "GET",
+      "endpoint": "dashboard/stats",
+      "expected_status": 200,
+      "actual_status": 200,
+      "success": true,
+      "user_role": "manager"
+    },
+    {
+      "name": "Get Coils for Report",
+      "method": "GET",
+      "endpoint": "coils",
+      "expected_status": 200,
+      "actual_status": 200,
+      "success": true,
+      "user_role": "admin"
+    },
+    {
+      "name": "Get Coil Report 24AC40001",
+      "method": "GET",
+      "endpoint": "reports/coil/24AC40001",
+      "expected_status": 200,
+      "actual_status": 200,
+      "success": true,
+      "user_role": "admin"
+    },
+    {
+      "name": "Get Work Orders for Packing",
+      "method": "GET",
+      "endpoint": "work-orders",
+      "expected_status": 200,
+      "actual_status": 200,
+      "success": true,
+      "user_role": "operator"
+    },
+    {
+      "name": "Start Packing",
+      "method": "POST",
+      "endpoint": "packing/start",
+      "expected_status": 200,
+      "actual_status": 400,
+      "success": false,
+      "user_role": "operator"
+    }
+  ]
+}
