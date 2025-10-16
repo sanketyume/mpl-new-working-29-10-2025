@@ -1,11 +1,16 @@
 {
-  "timestamp": "2025-10-16T12:16:32.587516",
+  "timestamp": "2025-10-16T13:37:56.463449",
   "summary": {
-    "tests_run": 22,
+    "tests_run": 26,
     "tests_passed": 21,
-    "success_rate": 95.45454545454545,
+    "success_rate": 80.76923076923077,
     "failed_categories": [
-      "Packing Workflow"
+      "Work Orders",
+      "Reports",
+      "Packing Workflow",
+      "Direct Start Packing",
+      "Regular Packing Step 8 Validation",
+      "Barcode Format Validation"
     ]
   },
   "detailed_results": [
@@ -131,8 +136,8 @@
       "method": "POST",
       "endpoint": "work-orders/assign",
       "expected_status": 200,
-      "actual_status": 200,
-      "success": true,
+      "actual_status": 400,
+      "success": false,
       "user_role": "planner"
     },
     {
@@ -185,8 +190,8 @@
       "method": "GET",
       "endpoint": "reports/coil/24AC40001",
       "expected_status": 200,
-      "actual_status": 200,
-      "success": true,
+      "actual_status": 404,
+      "success": false,
       "user_role": "admin"
     },
     {
@@ -199,11 +204,47 @@
       "user_role": "operator"
     },
     {
-      "name": "Start Packing",
+      "name": "Direct Start Packing - Valid Request",
       "method": "POST",
-      "endpoint": "packing/start",
+      "endpoint": "packing/direct-start",
+      "expected_status": 200,
+      "actual_status": 404,
+      "success": false,
+      "user_role": "operator"
+    },
+    {
+      "name": "Get Work Orders for Regular Packing Test",
+      "method": "GET",
+      "endpoint": "work-orders",
+      "expected_status": 200,
+      "actual_status": 200,
+      "success": true,
+      "user_role": "operator"
+    },
+    {
+      "name": "Step 8 - Matching Coil Barcode (Regular Packing)",
+      "method": "POST",
+      "endpoint": "packing/execute-step",
       "expected_status": 200,
       "actual_status": 400,
+      "success": false,
+      "user_role": "operator"
+    },
+    {
+      "name": "Step 8 - Non-Matching Coil Barcode (Regular Packing)",
+      "method": "POST",
+      "endpoint": "packing/execute-step",
+      "expected_status": 400,
+      "actual_status": 400,
+      "success": true,
+      "user_role": "operator"
+    },
+    {
+      "name": "Create Direct Start for Barcode Testing",
+      "method": "POST",
+      "endpoint": "packing/direct-start",
+      "expected_status": 200,
+      "actual_status": 404,
       "success": false,
       "user_role": "operator"
     }
