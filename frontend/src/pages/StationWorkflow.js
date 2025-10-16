@@ -247,6 +247,11 @@ function StationWorkflow() {
             </p>
           </div>
           <div style={{ display: 'flex', gap: '0.75rem' }}>
+            {currentStep > 1 && (
+              <Button variant="outline" onClick={goBack} data-testid="back-btn">
+                <ArrowLeft size={16} /> Back
+              </Button>
+            )}
             <Button variant="outline" onClick={pausePacking} data-testid="pause-btn">Pause</Button>
             <Button variant="destructive" onClick={abortPacking} data-testid="abort-btn">Abort</Button>
           </div>
