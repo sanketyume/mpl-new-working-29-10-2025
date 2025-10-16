@@ -711,7 +711,7 @@ async def abort_packing(work_order_id: str, reason: str, current_user: Dict = De
     return {"message": "Packing aborted"}
 
 @api_router.post("/packing/upload-photo/{work_order_id}")
-async def upload_photo(work_order_id: str, step_number: int, file: UploadFile = File(...), current_user: Dict = Depends(require_role([UserRole.OPERATOR, UserRole.SUPERVISOR]))):
+async def upload_photo(work_order_id: str, step_number: int, file: UploadFile = File(...), current_user: Dict = Depends(get_current_user)):
     # Create uploads directory
     upload_dir = Path("/app/uploads")
     upload_dir.mkdir(exist_ok=True)
