@@ -50,11 +50,30 @@ function StationWorkflow() {
   const [loading, setLoading] = useState(false);
   const [materials, setMaterials] = useState(null);
   const [stepData, setStepData] = useState({ scans: [], photos: [], weights: [] });
+  const [parsedBarcode, setParsedBarcode] = useState(null);
 
   useEffect(() => {
     fetchWorkOrder();
     fetchStepData();
   }, [workOrderId]);
+
+  const parseCoilBarcode = (barcode) => {
+    // Format: "24AC40002 3.6X1250X1500 23.6"
+    const pattern = /^(\S+)\s+([\d.]+)X([\d.]+)X([\d.]+)\s+([\d.]+)$/;
+    const match = barcode.match(pattern);
+    
+    if (match) {
+      setParsedBarcode({
+        coilId: match[1],
+        thickness: parseFloat(match[2]),
+        width: parseFloat(match[3]),
+        diameter: parseFloat(match[4]),
+        weight: parseFloat(match[5])
+      });
+    } else {
+      setParsedBarcode(null);
+    }
+  };
 
   const fetchStepData = async () => {
     try {
