@@ -297,11 +297,48 @@ function WorkOrders() {
                       </div>
                     </td>
                     <td>
-                      {wo.packing_status === 'NOT_STARTED' && (
-                        <button className="btn btn-danger" style={{ padding: '0.375rem 0.75rem', fontSize: '0.75rem' }} onClick={() => unassignWorkOrder(wo.id)} data-testid={`unassign-btn-${wo.coil_id}`}>
-                          Unassign
-                        </button>
-                      )}
+                      <div style={{ display: 'flex', gap: '0.5rem' }}>
+                        {wo.packing_status === 'NOT_STARTED' && (
+                          <>
+                            <button 
+                              className="btn btn-success" 
+                              style={{ padding: '0.375rem 0.75rem', fontSize: '0.75rem' }} 
+                              onClick={() => navigate('/start-packing', { state: { workOrder: wo } })}
+                              data-testid={`start-packing-${wo.coil_id}`}
+                            >
+                              Start Packing
+                            </button>
+                            <button 
+                              className="btn btn-danger" 
+                              style={{ padding: '0.375rem 0.75rem', fontSize: '0.75rem' }} 
+                              onClick={() => unassignWorkOrder(wo.id)} 
+                              data-testid={`unassign-btn-${wo.coil_id}`}
+                            >
+                              Unassign
+                            </button>
+                          </>
+                        )}
+                        {wo.packing_status === 'IN_PROGRESS' && (
+                          <button 
+                            className="btn btn-primary" 
+                            style={{ padding: '0.375rem 0.75rem', fontSize: '0.75rem' }} 
+                            onClick={() => navigate(`/station/${wo.id}`)}
+                            data-testid={`continue-packing-${wo.coil_id}`}
+                          >
+                            Continue
+                          </button>
+                        )}
+                        {wo.packing_status === 'PAUSED' && (
+                          <button 
+                            className="btn btn-warning" 
+                            style={{ padding: '0.375rem 0.75rem', fontSize: '0.75rem' }} 
+                            onClick={() => navigate(`/station/${wo.id}`)}
+                            data-testid={`resume-packing-${wo.coil_id}`}
+                          >
+                            Resume
+                          </button>
+                        )}
+                      </div>
                     </td>
                   </tr>
                 ))}
