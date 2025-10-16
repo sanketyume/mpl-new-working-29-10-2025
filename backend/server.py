@@ -256,7 +256,7 @@ async def get_current_user(credentials: HTTPAuthorizationCredentials = Depends(s
     except jwt.InvalidTokenError:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid token")
 
-async def require_role(required_roles: List[UserRole]):
+def require_role(required_roles: List[UserRole]):
     async def role_checker(current_user: Dict[str, Any] = Depends(get_current_user)):
         if current_user.get("role") not in required_roles:
             raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Insufficient permissions")
