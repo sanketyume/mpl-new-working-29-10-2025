@@ -779,7 +779,7 @@ function StationWorkflow() {
                 )}
                 <Button 
                   onClick={executeStep} 
-                  disabled={loading} 
+                  disabled={loading || (step?.type === 'auto' && (!validationStatus || !validationStatus.passed))} 
                   size="lg" 
                   style={{ flex: 1 }}
                   data-testid="next-step-btn"
