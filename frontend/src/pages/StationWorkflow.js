@@ -249,11 +249,6 @@ function StationWorkflow() {
             </p>
           </div>
           <div style={{ display: 'flex', gap: '0.75rem' }}>
-            {currentStep > 1 && (
-              <Button variant="outline" onClick={goBack} data-testid="back-btn">
-                <ArrowLeft size={16} /> Back
-              </Button>
-            )}
             <Button variant="outline" onClick={pausePacking} data-testid="pause-btn">Pause</Button>
             <Button variant="destructive" onClick={abortPacking} data-testid="abort-btn">Abort</Button>
           </div>
@@ -268,6 +263,31 @@ function StationWorkflow() {
             <div style={{ width: '100%', height: '12px', background: '#E2E8F0', borderRadius: '9999px', overflow: 'hidden' }}>
               <div style={{ width: `${progress}%`, height: '100%', background: 'linear-gradient(90deg, #4A90E2 0%, #357ABD 100%)', transition: 'width 0.5s' }}></div>
             </div>
+            
+            {/* Quick navigation to previous steps */}
+            {currentStep > 3 && (
+              <div style={{ marginTop: '1rem', display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
+                <span style={{ fontSize: '0.75rem', color: '#64748B', alignSelf: 'center' }}>Jump to step:</span>
+                {Array.from({ length: currentStep - 1 }, (_, i) => i + 3).map(stepNum => (
+                  <button
+                    key={stepNum}
+                    onClick={() => goToStep(stepNum)}
+                    style={{
+                      padding: '0.25rem 0.5rem',
+                      fontSize: '0.75rem',
+                      background: '#EBF5FF',
+                      color: '#4A90E2',
+                      border: '1px solid #4A90E2',
+                      borderRadius: '4px',
+                      cursor: 'pointer'
+                    }}
+                    data-testid={`jump-to-step-${stepNum}`}
+                  >
+                    {stepNum}
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
 
           {/* Materials Display */}
