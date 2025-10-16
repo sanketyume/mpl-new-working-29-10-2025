@@ -239,6 +239,10 @@ function WorkOrders() {
         <div className="content-header">
           <h1>Work Orders</h1>
           <div style={{ display: 'flex', gap: '0.75rem' }}>
+            <Button onClick={() => setShowCreateCoilModal(true)} disabled={loading} data-testid="create-coil-btn">
+              <Plus size={16} />
+              Create Manual Coil
+            </Button>
             <Button onClick={importMES} disabled={loading} data-testid="import-mes-btn">
               <RefreshCw size={16} />
               Import MES
