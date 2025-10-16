@@ -48,6 +48,8 @@ function StationWorkflow() {
   const [weightValue, setWeightValue] = useState('');
   const [photoFile, setPhotoFile] = useState(null);
   const [loading, setLoading] = useState(false);
+  const [materials, setMaterials] = useState(null);
+  const [stepData, setStepData] = useState({ scans: [], photos: [], weights: [] });
 
   useEffect(() => {
     fetchWorkOrder();
