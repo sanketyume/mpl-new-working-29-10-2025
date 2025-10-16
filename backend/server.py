@@ -728,6 +728,61 @@ async def execute_step(step_data: StepExecution, current_user: Dict = Depends(ge
     if step_data.step_number != wo["current_step"]:
         raise HTTPException(status_code=400, detail=f"Invalid step. Expected step {wo['current_step']}")
     
+    # Special handling for Step 8 in direct start mode
+    if step_data.step_number == 8 and wo.get("is_direct_start") and wo["coil_id"] == "PENDING":
+        if "scan" not in step_data.data:
+            raise HTTPException(status_code=400, detail="Scan required for Step 8")
+        
+        # Parse barcode: "24AC40002 3.6X1250X1500 23.6"
+        barcode = step_data.data["scan"]
+        import re
+        pattern = r'^(\S+)\s+([\d.]+)X([\d.]+)X([\d.]+)\s+([\d.]+)$'
+        match = re.match(pattern, barcode)
+        
+        if not match:
+            raise HTTPException(status_code=400, detail="Invalid coil barcode format. Expected: CoilID ThicknessXWidthXDiameter Weight")
+        
+        coil_id = match.group(1)
+        thickness = float(match.group(2))
+        width = float(match.group(3))
+        diameter = float(match.group(4))
+        weight = float(match.group(5))
+        
+        # Check if coil exists in database
+        existing_coil = await db.coils.find_one({"coil_id": coil_id})
+        if not existing_coil:
+            raise HTTPException(status_code=404, detail=f"Coil {coil_id} not found in system")
+        
+        # Check if coil is already being packed or completed
+        existing_wo = await db.work_orders.find_one({
+            "coil_id": coil_id,
+            "packing_status": {"$in": ["IN_PROGRESS", "COMPLETED"]}
+        })
+        if existing_wo and existing_wo["id"] != step_data.work_order_id:
+            raise HTTPException(status_code=400, detail=f"Coil {coil_id} is already assigned to another work order")
+        
+        # Update work order with coil information
+        await db.work_orders.update_one(
+            {"id": step_data.work_order_id},
+            {"$set": {
+                "coil_id": coil_id,
+                "coil": existing_coil,
+                "updated_at": datetime.now(timezone.utc).isoformat()
+            }}
+        )
+        
+        # Update station with coil ID
+        await db.stations.update_one(
+            {"current_work_order_id": step_data.work_order_id},
+            {"$set": {
+                "current_coil_id": coil_id,
+                "updated_at": datetime.now(timezone.utc).isoformat()
+            }}
+        )
+        
+        # Refresh wo for further processing
+        wo = await db.work_orders.find_one({"id": step_data.work_order_id})
+    
     # Process step data (scans, photos, weights)
     if "scan" in step_data.data:
         scan = ScanRecord(
@@ -740,6 +795,22 @@ async def execute_step(step_data: StepExecution, current_user: Dict = Depends(ge
         scan_doc = scan.model_dump()
         scan_doc['timestamp'] = scan_doc['timestamp'].isoformat()
         await db.scans.insert_one(scan_doc)
+        
+        # Additional validation for Step 8 when not in direct start mode
+        if step_data.step_number == 8 and not wo.get("is_direct_start"):
+            # Parse barcode and validate against assigned coil
+            barcode = step_data.data["scan"]
+            import re
+            pattern = r'^(\S+)\s+([\d.]+)X([\d.]+)X([\d.]+)\s+([\d.]+)$'
+            match = re.match(pattern, barcode)
+            
+            if match:
+                scanned_coil_id = match.group(1)
+                if scanned_coil_id != wo["coil_id"]:
+                    raise HTTPException(
+                        status_code=400, 
+                        detail=f"Scanned coil {scanned_coil_id} does not match assigned coil {wo['coil_id']}"
+                    )
     
     if "weight" in step_data.data:
         weight = WeightRecord(
