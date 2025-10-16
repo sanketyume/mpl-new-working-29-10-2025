@@ -188,8 +188,10 @@ function StationWorkflow() {
   };
 
   const goBack = async () => {
-    if (currentStep <= 1) {
-      toast.error('Already at first step');
+    if (currentStep <= 3) {
+      // If at Step 3, go back to wizard
+      toast.info('Going back to MPL/Station selection');
+      navigate('/start-packing', { state: { workOrder } });
       return;
     }
 
