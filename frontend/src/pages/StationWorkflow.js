@@ -274,6 +274,32 @@ function StationWorkflow() {
     }
   };
 
+  const runValidation = async () => {
+    setValidationRunning(true);
+    try {
+      const response = await axios.post(`${API}/packing/validate/${workOrderId}?step_number=${currentStep}`);
+      setValidationStatus(response.data);
+      
+      if (response.data.passed) {
+        toast.success('All validations passed!');
+      } else {
+        toast.error('Some validations failed. Please review.');
+      }
+    } catch (error) {
+      toast.error('Validation failed');
+      setValidationStatus({
+        passed: false,
+        checks: [{
+          name: "System Error",
+          passed: false,
+          message: error.response?.data?.detail || "Validation system error"
+        }]
+      });
+    } finally {
+      setValidationRunning(false);
+    }
+  };
+
   const goBack = async () => {
     if (currentStep <= 3) {
       // If at Step 3, go back to wizard
