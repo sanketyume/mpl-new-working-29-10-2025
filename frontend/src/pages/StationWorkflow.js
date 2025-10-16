@@ -750,28 +750,6 @@ function StationWorkflow() {
                   )}
                 </div>
               )}
-                              <div><strong>Diameter:</strong> {parsedBarcode.diameter || workOrder.coil?.diameter}mm</div>
-                              <div><strong>Weight:</strong> {parsedBarcode.weight || workOrder.coil?.net_weight}t</div>
-                              <div><strong>Style:</strong> {workOrder.coil?.packing_style}</div>
-                            </div>
-                          </div>
-                        )}
-                        
-                        {/* Linkage Confirmation */}
-                        <div style={{ padding: '0.75rem', background: 'white', borderRadius: '8px' }}>
-                          <div style={{ fontWeight: 600, color: '#065F46', marginBottom: '0.5rem' }}>Linkage Status</div>
-                          <div style={{ fontSize: '0.875rem' }}>
-                            ✓ Coil linked to Station<br/>
-                            ✓ Stickers scanned and verified<br/>
-                            ✓ No duplicates detected<br/>
-                            ✓ Ready for packing
-                          </div>
-                        </div>
-                      </div>
-                    </div>
-                  )}
-                </div>
-              )}
 
               {step?.type === 'label' && (
                 <div style={{ textAlign: 'center', padding: '2rem' }}>
