@@ -414,7 +414,7 @@ class MPLSystemTester:
                     "work_order_id": work_order_id,
                     "step_number": 8,
                     "data": {
-                        "scan": "24AC40005 3.6X1250X1500 23.6",
+                        "scan": "24AC40009 3.6X1250X1500 23.6",
                         "scan_type": "COIL"
                     }
                 },
