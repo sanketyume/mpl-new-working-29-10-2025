@@ -185,6 +185,23 @@ function StationWorkflow() {
     }
   };
 
+  const goBack = async () => {
+    if (currentStep <= 1) {
+      toast.error('Already at first step');
+      return;
+    }
+
+    try {
+      const response = await axios.post(`${API}/packing/go-back/${workOrderId}?target_step=${currentStep - 1}`);
+      setCurrentStep(response.data.current_step);
+      toast.success(`Moved back to step ${response.data.current_step}`);
+      fetchWorkOrder();
+      fetchStepData();
+    } catch (error) {
+      toast.error('Failed to go back');
+    }
+  };
+
   if (!workOrder) {
     return <div className="loading-screen">Loading work order...</div>;
   }
