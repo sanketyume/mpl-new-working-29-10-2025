@@ -135,6 +135,23 @@ function WorkOrders() {
     }
   };
 
+  const assignSingleCoil = async (coilId, mpl) => {
+    setLoading(true);
+    try {
+      const response = await axios.post(`${API}/work-orders/assign`, {
+        coil_ids: [coilId],
+        mpl: mpl
+      });
+      toast.success(`Coil ${coilId} assigned to ${mpl}`);
+      fetchWorkOrders();
+      fetchCoils();
+    } catch (error) {
+      toast.error(error.response?.data?.detail || 'Failed to assign coil');
+    } finally {
+      setLoading(false);
+    }
+  };
+
   const unassignWorkOrder = async (workOrderId) => {
     try {
       await axios.post(`${API}/work-orders/unassign/${workOrderId}`);
