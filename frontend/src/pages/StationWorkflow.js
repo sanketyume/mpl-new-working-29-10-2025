@@ -373,14 +373,45 @@ function StationWorkflow() {
                     id="scan-input"
                     placeholder="Scan or enter barcode"
                     value={scanValue}
-                    onChange={(e) => setScanValue(e.target.value)}
+                    onChange={(e) => {
+                      setScanValue(e.target.value);
+                      // Auto-parse barcode for Step 8 (OD sticker)
+                      if (step.num === 8 && e.target.value) {
+                        parseCoilBarcode(e.target.value);
+                      }
+                    }}
                     onKeyPress={(e) => e.key === 'Enter' && executeStep()}
                     autoFocus
                     data-testid="scan-input"
                   />
                   <div style={{ marginTop: '0.5rem', fontSize: '0.75rem', color: '#64748B' }}>
-                    Expected format: {step.scanType === 'STATION' ? 'MPL1 MPS20' : 'Barcode string'}
+                    Expected format: {step.scanType === 'STATION' ? 'MPL1 MPS20' : step.num === 8 ? '24AC40002 3.6X1250X1500 23.6' : 'Barcode string'}
                   </div>
+                  
+                  {/* Display parsed barcode data for Step 8 */}
+                  {step.num === 8 && parsedBarcode && (
+                    <div style={{ marginTop: '1rem', padding: '1rem', background: '#F0FDF4', border: '2px solid #10B981', borderRadius: '8px' }}>
+                      <h4 style={{ fontWeight: 600, marginBottom: '0.75rem', color: '#065F46' }}>📊 Scanned Coil Data</h4>
+                      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '0.5rem', fontSize: '0.875rem' }}>
+                        <div><strong>Coil ID:</strong> {parsedBarcode.coilId}</div>
+                        <div><strong>Thickness:</strong> {parsedBarcode.thickness}mm</div>
+                        <div><strong>Width:</strong> {parsedBarcode.width}mm</div>
+                        <div><strong>Diameter:</strong> {parsedBarcode.diameter}mm</div>
+                        <div><strong>Weight:</strong> {parsedBarcode.weight}t</div>
+                      </div>
+                      
+                      {/* Validation message */}
+                      {workOrder.coil_id && (
+                        <div style={{ marginTop: '0.75rem', padding: '0.75rem', background: parsedBarcode.coilId === workOrder.coil_id ? '#D1FAE5' : '#FEE2E2', borderRadius: '6px' }}>
+                          {parsedBarcode.coilId === workOrder.coil_id ? (
+                            <span style={{ color: '#065F46', fontWeight: 600 }}>✓ Coil matches assigned coil ({workOrder.coil_id})</span>
+                          ) : (
+                            <span style={{ color: '#991B1B', fontWeight: 600 }}>⚠️ WARNING: Scanned coil ({parsedBarcode.coilId}) does NOT match assigned coil ({workOrder.coil_id})</span>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  )}
                 </div>
               )}
 
