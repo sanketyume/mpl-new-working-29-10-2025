@@ -184,8 +184,15 @@ function MPLLine() {
                         <div style={{ fontSize: '0.875rem', color: '#64748B', marginBottom: '0.75rem' }}>Available - Select coil to start</div>
                         <select 
                           style={{ width: '100%', padding: '0.5rem', borderRadius: '6px', border: '1px solid #E2E8F0', marginBottom: '0.5rem' }}
-                          onChange={(e) => e.target.value && startPacking(e.target.value, station.station_code)}
+                          onChange={(e) => {
+                            if (e.target.value) {
+                              // Navigate to wizard with pre-filled MPL
+                              const wo = queuedWorkOrders.find(w => w.id === e.target.value);
+                              navigate('/start-packing', { state: { workOrder: wo, prefilledStation: station.station_code } });
+                            }
+                          }}
                           defaultValue=""
+                          data-testid={`station-coil-select-${station.station_code}`}
                         >
                           <option value="">Select Coil...</option>
                           {queuedWorkOrders.map(wo => (
