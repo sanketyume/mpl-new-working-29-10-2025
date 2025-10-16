@@ -345,7 +345,13 @@ function WorkOrders() {
                 {paginatedWorkOrders.map((wo) => (
                   <tr key={wo.id} data-testid={`work-order-row-${wo.coil_id}`}>
                     <td><strong>{wo.coil_id}</strong></td>
-                    <td><span className="badge badge-primary">{wo.assigned_mpl}</span></td>
+                    <td>
+                      {wo.packing_status === 'UNASSIGNED' ? (
+                        <span className="badge badge-secondary">-</span>
+                      ) : (
+                        <span className="badge badge-primary">{wo.assigned_mpl}</span>
+                      )}
+                    </td>
                     <td>{wo.assigned_station || '-'}</td>
                     <td><span className={getStatusBadge(wo.packing_status)}>{wo.packing_status.replace('_', ' ')}</span></td>
                     <td>{wo.current_step}/27</td>
@@ -367,7 +373,35 @@ function WorkOrders() {
                       </div>
                     </td>
                     <td>
-                      <div style={{ display: 'flex', gap: '0.5rem' }}>
+                      <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
+                        {wo.packing_status === 'UNASSIGNED' && (
+                          <div style={{ display: 'flex', gap: '0.25rem' }}>
+                            <button 
+                              className="btn btn-primary" 
+                              style={{ padding: '0.375rem 0.5rem', fontSize: '0.75rem' }} 
+                              onClick={() => assignSingleCoil(wo.coil_id, 'MPL1')}
+                              data-testid={`assign-mpl1-${wo.coil_id}`}
+                            >
+                              MPL1
+                            </button>
+                            <button 
+                              className="btn btn-primary" 
+                              style={{ padding: '0.375rem 0.5rem', fontSize: '0.75rem' }} 
+                              onClick={() => assignSingleCoil(wo.coil_id, 'MPL2')}
+                              data-testid={`assign-mpl2-${wo.coil_id}`}
+                            >
+                              MPL2
+                            </button>
+                            <button 
+                              className="btn btn-primary" 
+                              style={{ padding: '0.375rem 0.5rem', fontSize: '0.75rem' }} 
+                              onClick={() => assignSingleCoil(wo.coil_id, 'MPL3')}
+                              data-testid={`assign-mpl3-${wo.coil_id}`}
+                            >
+                              MPL3
+                            </button>
+                          </div>
+                        )}
                         {wo.packing_status === 'NOT_STARTED' && (
                           <>
                             <button 
