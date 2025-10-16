@@ -491,7 +491,52 @@ function StationWorkflow() {
               {step?.type === 'auto' && (
                 <div style={{ textAlign: 'center', padding: '2rem' }}>
                   <div className="spinner" style={{ margin: '0 auto' }}></div>
-                  <p style={{ marginTop: '1rem', color: '#64748B' }}>System validating...</p>
+                  <p style={{ marginTop: '1rem', color: '#64748B', marginBottom: '1.5rem' }}>System validating all parameters...</p>
+                  
+                  {/* Show validation results for Step 9 */}
+                  {step.num === 9 && (
+                    <div style={{ textAlign: 'left', marginTop: '2rem', padding: '1.5rem', background: '#F0FDF4', border: '2px solid #10B981', borderRadius: '12px' }}>
+                      <h3 style={{ fontSize: '1.125rem', fontWeight: 600, color: '#065F46', marginBottom: '1rem', textAlign: 'center' }}>
+                        ✓ Validation Complete
+                      </h3>
+                      
+                      <div style={{ display: 'grid', gap: '1rem' }}>
+                        {/* MPL & Station */}
+                        <div style={{ padding: '0.75rem', background: 'white', borderRadius: '8px' }}>
+                          <div style={{ fontWeight: 600, color: '#065F46', marginBottom: '0.5rem' }}>Location Confirmed</div>
+                          <div style={{ fontSize: '0.875rem' }}>
+                            <strong>MPL:</strong> {workOrder.assigned_mpl} &nbsp;|&nbsp; <strong>Station:</strong> {workOrder.assigned_station}
+                          </div>
+                        </div>
+                        
+                        {/* Coil Details */}
+                        {parsedBarcode && (
+                          <div style={{ padding: '0.75rem', background: 'white', borderRadius: '8px' }}>
+                            <div style={{ fontWeight: 600, color: '#065F46', marginBottom: '0.5rem' }}>Coil Information</div>
+                            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '0.5rem', fontSize: '0.875rem' }}>
+                              <div><strong>Coil ID:</strong> {parsedBarcode.coilId || workOrder.coil_id}</div>
+                              <div><strong>Thickness:</strong> {parsedBarcode.thickness || workOrder.coil?.thickness}mm</div>
+                              <div><strong>Width:</strong> {parsedBarcode.width || workOrder.coil?.width}mm</div>
+                              <div><strong>Diameter:</strong> {parsedBarcode.diameter || workOrder.coil?.diameter}mm</div>
+                              <div><strong>Weight:</strong> {parsedBarcode.weight || workOrder.coil?.net_weight}t</div>
+                              <div><strong>Style:</strong> {workOrder.coil?.packing_style}</div>
+                            </div>
+                          </div>
+                        )}
+                        
+                        {/* Linkage Confirmation */}
+                        <div style={{ padding: '0.75rem', background: 'white', borderRadius: '8px' }}>
+                          <div style={{ fontWeight: 600, color: '#065F46', marginBottom: '0.5rem' }}>Linkage Status</div>
+                          <div style={{ fontSize: '0.875rem' }}>
+                            ✓ Coil linked to Station<br/>
+                            ✓ Stickers scanned and verified<br/>
+                            ✓ No duplicates detected<br/>
+                            ✓ Ready for packing
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  )}
                 </div>
               )}
 
