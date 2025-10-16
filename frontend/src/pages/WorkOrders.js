@@ -11,6 +11,7 @@ import { Label } from '../components/ui/label';
 
 function WorkOrders() {
   const { user, logout } = useContext(AuthContext);
+  const navigate = useNavigate();
   const [workOrders, setWorkOrders] = useState([]);
   const [coils, setCoils] = useState([]);
   const [selectedCoils, setSelectedCoils] = useState([]);
