@@ -672,7 +672,7 @@ async def go_back_step(work_order_id: str, target_step: int, current_user: Dict 
     return {"message": f"Moved back to step {target_step}", "current_step": target_step}
 
 @api_router.post("/packing/pause/{work_order_id}")
-async def pause_packing(work_order_id: str, current_user: Dict = Depends(require_role([UserRole.OPERATOR, UserRole.SUPERVISOR]))):
+async def pause_packing(work_order_id: str, current_user: Dict = Depends(get_current_user)):
     await db.work_orders.update_one(
         {"id": work_order_id},
         {"$set": {"packing_status": "PAUSED", "updated_at": datetime.now(timezone.utc).isoformat()}}
@@ -682,7 +682,7 @@ async def pause_packing(work_order_id: str, current_user: Dict = Depends(require
     return {"message": "Packing paused"}
 
 @api_router.post("/packing/abort/{work_order_id}")
-async def abort_packing(work_order_id: str, reason: str, current_user: Dict = Depends(require_role([UserRole.OPERATOR, UserRole.SUPERVISOR]))):
+async def abort_packing(work_order_id: str, reason: str, current_user: Dict = Depends(get_current_user)):
     wo = await db.work_orders.find_one({"id": work_order_id})
     if wo:
         # Release station
