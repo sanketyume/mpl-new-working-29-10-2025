@@ -381,57 +381,122 @@ class MPLSystemTester:
             user_role='operator'
         )
 
-        # Test 4: Step 8 barcode parsing for direct start
-        # Valid barcode format
-        step8_valid_success, step8_valid_response = self.run_test(
-            "Step 8 - Valid Barcode Parsing (Direct Start)",
+        # Test 4: Progress through steps to reach Step 8
+        current_step = 3
+        step_progression_success = True
+        
+        # Progress through steps 3-7 to reach step 8
+        for step in range(3, 8):
+            step_success, _ = self.run_test(
+                f"Progress to Step {step + 1}",
+                "POST",
+                "packing/execute-step",
+                200,
+                data={
+                    "work_order_id": work_order_id,
+                    "step_number": step,
+                    "data": {"confirmation": True}
+                },
+                user_role='operator'
+            )
+            if not step_success:
+                step_progression_success = False
+                break
+
+        if step_progression_success:
+            # Test 5: Step 8 barcode parsing for direct start - Valid barcode format
+            step8_valid_success, step8_valid_response = self.run_test(
+                "Step 8 - Valid Barcode Parsing (Direct Start)",
+                "POST",
+                "packing/execute-step",
+                200,
+                data={
+                    "work_order_id": work_order_id,
+                    "step_number": 8,
+                    "data": {
+                        "scan": "24AC40002 3.6X1250X1500 23.6",
+                        "scan_type": "COIL"
+                    }
+                },
+                user_role='operator'
+            )
+        else:
+            step8_valid_success = False
+
+        # Test 6: Create another direct start work order for invalid tests
+        direct_start2_success, direct_start2_response = self.run_test(
+            "Direct Start Packing - For Invalid Tests",
             "POST",
-            "packing/execute-step",
+            "packing/direct-start",
             200,
             data={
-                "work_order_id": work_order_id,
-                "step_number": 8,
-                "data": {
-                    "scan": "24AC40002 3.6X1250X1500 23.6",
-                    "scan_type": "COIL"
-                }
+                "mpl": "MPL1",
+                "station": "MPS5",
+                "operator_id": "test-operator-456"
             },
             user_role='operator'
         )
 
-        # Test 5: Invalid barcode format
-        invalid_barcode_success, _ = self.run_test(
-            "Step 8 - Invalid Barcode Format",
-            "POST",
-            "packing/execute-step",
-            400,
-            data={
-                "work_order_id": work_order_id,
-                "step_number": 8,
-                "data": {
-                    "scan": "INVALID_BARCODE_FORMAT",
-                    "scan_type": "COIL"
-                }
-            },
-            user_role='operator'
-        )
+        invalid_tests_success = True
+        if direct_start2_success:
+            work_order_id2 = direct_start2_response.get('work_order_id')
+            
+            # Progress to step 8
+            for step in range(3, 8):
+                step_success, _ = self.run_test(
+                    f"Progress WO2 to Step {step + 1}",
+                    "POST",
+                    "packing/execute-step",
+                    200,
+                    data={
+                        "work_order_id": work_order_id2,
+                        "step_number": step,
+                        "data": {"confirmation": True}
+                    },
+                    user_role='operator'
+                )
+                if not step_success:
+                    invalid_tests_success = False
+                    break
 
-        # Test 6: Coil not found in system
-        coil_not_found_success, _ = self.run_test(
-            "Step 8 - Coil Not Found",
-            "POST",
-            "packing/execute-step",
-            404,
-            data={
-                "work_order_id": work_order_id,
-                "step_number": 8,
-                "data": {
-                    "scan": "99XX99999 3.6X1250X1500 23.6",
-                    "scan_type": "COIL"
-                }
-            },
-            user_role='operator'
-        )
+            if invalid_tests_success:
+                # Test invalid barcode format
+                invalid_barcode_success, _ = self.run_test(
+                    "Step 8 - Invalid Barcode Format",
+                    "POST",
+                    "packing/execute-step",
+                    400,
+                    data={
+                        "work_order_id": work_order_id2,
+                        "step_number": 8,
+                        "data": {
+                            "scan": "INVALID_BARCODE_FORMAT",
+                            "scan_type": "COIL"
+                        }
+                    },
+                    user_role='operator'
+                )
+
+                # Test coil not found in system
+                coil_not_found_success, _ = self.run_test(
+                    "Step 8 - Coil Not Found",
+                    "POST",
+                    "packing/execute-step",
+                    404,
+                    data={
+                        "work_order_id": work_order_id2,
+                        "step_number": 8,
+                        "data": {
+                            "scan": "99XX99999 3.6X1250X1500 23.6",
+                            "scan_type": "COIL"
+                        }
+                    },
+                    user_role='operator'
+                )
+            else:
+                invalid_barcode_success = coil_not_found_success = False
+        else:
+            invalid_barcode_success = coil_not_found_success = False
 
         return (direct_start_success and invalid_mpl_success and 
                 invalid_station_success and step8_valid_success and 
