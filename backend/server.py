@@ -511,6 +511,7 @@ async def get_stations(mpl: str, current_user: Dict = Depends(get_current_user))
 # Packing Workflow Routes
 @api_router.post("/packing/start")
 async def start_packing(start_data: StartPacking, current_user: Dict = Depends(get_current_user)):
+    """Start packing after Step 1 (MPL selected) and Step 2 (station scanned)"""
     # Get work order
     wo = await db.work_orders.find_one({"id": start_data.work_order_id})
     if not wo:
@@ -519,30 +520,35 @@ async def start_packing(start_data: StartPacking, current_user: Dict = Depends(g
     if wo["packing_status"] not in ["NOT_STARTED", "PAUSED"]:
         raise HTTPException(status_code=400, detail="Work order cannot be started")
     
+    # Validate MPL
+    if start_data.mpl not in ["MPL1", "MPL2", "MPL3"]:
+        raise HTTPException(status_code=400, detail="Invalid MPL selected")
+    
     # Get station
     station = await db.stations.find_one({
-        "mpl": wo["assigned_mpl"],
+        "mpl": start_data.mpl,
         "station_code": start_data.station
     })
     if not station:
-        raise HTTPException(status_code=404, detail="Station not found")
+        raise HTTPException(status_code=404, detail=f"Station {start_data.station} not found in {start_data.mpl}")
     
     if station["state"] not in ["IDLE", "COMPLETED"]:
-        raise HTTPException(status_code=400, detail=f"Station is {station['state'].lower()}, not available")
+        raise HTTPException(status_code=400, detail=f"Station {start_data.station} is {station['state'].lower()}, not available")
     
     # Check if any other coil is on this station
     if station.get("current_work_order_id") and station["current_work_order_id"] != start_data.work_order_id:
-        raise HTTPException(status_code=400, detail="Station is occupied by another coil")
+        raise HTTPException(status_code=400, detail=f"Station {start_data.station} is occupied by another coil")
     
-    # Update work order
+    # Update work order with MPL and station
     await db.work_orders.update_one(
         {"id": start_data.work_order_id},
         {"$set": {
+            "assigned_mpl": start_data.mpl,  # Set from Step 1
+            "assigned_station": start_data.station,  # Set from Step 2 scan
             "packing_status": "IN_PROGRESS",
-            "assigned_station": start_data.station,
             "operator_id": start_data.operator_id,
             "started_at": datetime.now(timezone.utc).isoformat(),
-            "current_step": 1,
+            "current_step": 3,  # Start from Step 3 (Steps 1 & 2 already done)
             "updated_at": datetime.now(timezone.utc).isoformat()
         }}
     )
@@ -559,10 +565,11 @@ async def start_packing(start_data: StartPacking, current_user: Dict = Depends(g
         }}
     )
     
-    await log_audit(current_user["sub"], "START_PACKING", "WORK_ORDER", start_data.work_order_id)
-    await manager.broadcast({"type": "packing_started", "work_order_id": start_data.work_order_id, "mpl": wo["assigned_mpl"]})
+    await log_audit(current_user["sub"], "START_PACKING", "WORK_ORDER", start_data.work_order_id, 
+                   new_value={"mpl": start_data.mpl, "station": start_data.station})
+    await manager.broadcast({"type": "packing_started", "work_order_id": start_data.work_order_id, "mpl": start_data.mpl})
     
-    return {"message": "Packing started", "current_step": 1}
+    return {"message": "Packing started", "current_step": 3, "mpl": start_data.mpl, "station": start_data.station}
 
 @api_router.post("/packing/execute-step")
 async def execute_step(step_data: StepExecution, current_user: Dict = Depends(require_role([UserRole.OPERATOR, UserRole.SUPERVISOR]))):
