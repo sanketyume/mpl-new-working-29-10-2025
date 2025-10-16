@@ -172,12 +172,14 @@ function WorkOrders() {
 
   const getStatusBadge = (status) => {
     const badges = {
+      UNASSIGNED: 'badge badge-secondary',
       NOT_STARTED: 'badge badge-info',
       IN_PROGRESS: 'badge badge-warning',
       PAUSED: 'badge badge-warning',
       COMPLETED: 'badge badge-success',
       ABORTED: 'badge badge-danger'
     };
+    return badges[status] || 'badge';
     return badges[status] || 'badge';
   };
 
