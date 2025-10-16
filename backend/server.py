@@ -165,7 +165,8 @@ class AssignWorkOrder(BaseModel):
 
 class StartPacking(BaseModel):
     work_order_id: str
-    station: str  # e.g., "MPS1"
+    mpl: str  # Selected in Step 1
+    station: str  # Determined from Step 2 barcode scan
     operator_id: str
 
 class StepExecution(BaseModel):
