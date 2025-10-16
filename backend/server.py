@@ -431,7 +431,7 @@ async def assign_work_orders(assignment: AssignWorkOrder, current_user: Dict = D
     return {"message": f"Assigned {assigned_count} coils to {assignment.mpl}", "count": assigned_count}
 
 @api_router.post("/work-orders/unassign/{work_order_id}")
-async def unassign_work_order(work_order_id: str, current_user: Dict = Depends(require_role([UserRole.PLANNER, UserRole.SUPERVISOR]))):
+async def unassign_work_order(work_order_id: str, current_user: Dict = Depends(require_role([UserRole.ADMIN, UserRole.PLANNER, UserRole.SUPERVISOR]))):
     wo = await db.work_orders.find_one({"id": work_order_id})
     if not wo:
         raise HTTPException(status_code=404, detail="Work order not found")
