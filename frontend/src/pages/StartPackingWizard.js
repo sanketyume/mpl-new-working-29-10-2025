@@ -191,8 +191,19 @@ function StartPackingWizard() {
               Scan the barcode on the Manual Packing Station board
             </p>
 
-            <div style={{ marginBottom: '1rem', padding: '1rem', background: '#EBF5FF', borderRadius: '8px' }}>
-              <strong style={{ color: '#1E40AF' }}>Selected MPL:</strong> {selectedMPL}
+            <div style={{ marginBottom: '1rem', padding: '1rem', background: '#EBF5FF', borderRadius: '8px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <div>
+                <strong style={{ color: '#1E40AF' }}>Selected MPL:</strong> {selectedMPL}
+              </div>
+              {!prefilledStation && (
+                <button 
+                  onClick={() => setStep(1)} 
+                  style={{ fontSize: '0.75rem', padding: '0.25rem 0.5rem', background: 'white', border: '1px solid #4A90E2', borderRadius: '4px', color: '#4A90E2', cursor: 'pointer' }}
+                  data-testid="change-mpl-btn"
+                >
+                  Change MPL
+                </button>
+              )}
             </div>
 
             <div style={{ marginBottom: '2rem' }}>
