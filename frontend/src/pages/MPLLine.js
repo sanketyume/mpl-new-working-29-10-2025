@@ -19,19 +19,34 @@ function MPLLine() {
     fetchWorkOrders();
 
     // WebSocket connection
-    const websocket = new WebSocket(process.env.REACT_APP_BACKEND_URL.replace('https', 'wss').replace('http', 'ws') + '/ws');
-    websocket.onmessage = (event) => {
-      const data = JSON.parse(event.data);
-      if (data.type === 'work_orders_updated' || data.type === 'packing_started' || data.type === 'step_completed') {
-        fetchStations();
-        fetchWorkOrders();
-      }
-    };
-    setWs(websocket);
+    try {
+      const wsUrl = process.env.REACT_APP_BACKEND_URL.replace('https://', 'wss://').replace('http://', 'ws://') + '/ws';
+      const websocket = new WebSocket(wsUrl);
+      
+      websocket.onopen = () => {
+        console.log('WebSocket connected');
+      };
+      
+      websocket.onmessage = (event) => {
+        const data = JSON.parse(event.data);
+        if (data.type === 'work_orders_updated' || data.type === 'packing_started' || data.type === 'step_completed') {
+          fetchStations();
+          fetchWorkOrders();
+        }
+      };
+      
+      websocket.onerror = (error) => {
+        console.error('WebSocket error:', error);
+      };
+      
+      setWs(websocket);
 
-    return () => {
-      if (websocket) websocket.close();
-    };
+      return () => {
+        if (websocket) websocket.close();
+      };
+    } catch (error) {
+      console.error('Failed to establish WebSocket connection:', error);
+    }
   }, [mplId]);
 
   const fetchStations = async () => {
