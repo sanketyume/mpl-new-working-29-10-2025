@@ -741,7 +741,7 @@ async def get_dashboard_stats(current_user: Dict = Depends(get_current_user)):
 # Reports
 @api_router.get("/reports/coil/{coil_id}")
 async def get_coil_report(coil_id: str, current_user: Dict = Depends(get_current_user)):
-    coil = await db.coils.find_one({"coil_id": coil_id}, {"_id": 0})
+    coil = await db.coils.find_one({" coil_id": coil_id}, {"_id": 0})
     if not coil:
         raise HTTPException(status_code=404, detail="Coil not found")
     
@@ -764,6 +764,84 @@ async def get_coil_report(coil_id: str, current_user: Dict = Depends(get_current
         })
     
     return report_data
+
+# Packing Styles Management
+@api_router.get("/packing-styles", response_model=List[PackingStyleConfig])
+async def get_packing_styles(current_user: Dict = Depends(get_current_user)):
+    styles = await db.packing_styles.find({}, {"_id": 0}).to_list(100)
+    return styles
+
+@api_router.post("/packing-styles", response_model=PackingStyleConfig)
+async def create_packing_style(style_data: PackingStyleCreate, current_user: Dict = Depends(require_role([UserRole.ADMIN]))):
+    # Check if code already exists
+    existing = await db.packing_styles.find_one({"code": style_data.code})
+    if existing:
+        raise HTTPException(status_code=400, detail="Packing style code already exists")
+    
+    style = PackingStyleConfig(**style_data.model_dump())
+    doc = style.model_dump()
+    doc['created_at'] = doc['created_at'].isoformat()
+    doc['updated_at'] = doc['updated_at'].isoformat()
+    await db.packing_styles.insert_one(doc)
+    
+    await log_audit(current_user["sub"], "CREATE", "PACKING_STYLE", style.id, new_value=doc)
+    return style
+
+@api_router.put("/packing-styles/{style_id}", response_model=PackingStyleConfig)
+async def update_packing_style(style_id: str, style_data: PackingStyleCreate, current_user: Dict = Depends(require_role([UserRole.ADMIN]))):
+    existing = await db.packing_styles.find_one({"id": style_id})
+    if not existing:
+        raise HTTPException(status_code=404, detail="Packing style not found")
+    
+    update_data = style_data.model_dump()
+    update_data['updated_at'] = datetime.now(timezone.utc).isoformat()
+    
+    await db.packing_styles.update_one({"id": style_id}, {"$set": update_data})
+    await log_audit(current_user["sub"], "UPDATE", "PACKING_STYLE", style_id, old_value=existing, new_value=update_data)
+    
+    updated = await db.packing_styles.find_one({"id": style_id}, {"_id": 0})
+    return PackingStyleConfig(**updated)
+
+@api_router.delete("/packing-styles/{style_id}")
+async def delete_packing_style(style_id: str, current_user: Dict = Depends(require_role([UserRole.ADMIN]))):
+    existing = await db.packing_styles.find_one({"id": style_id})
+    if not existing:
+        raise HTTPException(status_code=404, detail="Packing style not found")
+    
+    await db.packing_styles.delete_one({"id": style_id})
+    await log_audit(current_user["sub"], "DELETE", "PACKING_STYLE", style_id, old_value=existing)
+    return {"message": "Packing style deleted"}
+
+@api_router.get("/packing-styles/{code}/materials")
+async def get_packing_materials(code: str, current_user: Dict = Depends(get_current_user)):
+    """Get materials requirement for a packing style"""
+    style = await db.packing_styles.find_one({"code": code}, {"_id": 0})
+    if not style:
+        # Return default materials if style not configured
+        return {
+            "code": code,
+            "materials": [
+                {"item": "Wrapping Paper", "uom": "sheets", "quantity": 2},
+                {"item": "Metal Jacket", "uom": "pcs", "quantity": 1},
+                {"item": "Plastic Cap", "uom": "pcs", "quantity": 2},
+                {"item": "Steel Strap", "uom": "meters", "quantity": 5}
+            ]
+        }
+    return {"code": code, "name": style.get("name"), "materials": style.get("materials", [])}
+
+# Get step data for resume/back navigation
+@api_router.get("/packing/step-data/{work_order_id}")
+async def get_step_data(work_order_id: str, current_user: Dict = Depends(get_current_user)):
+    """Get all captured data for a work order to enable back navigation"""
+    scans = await db.scans.find({"work_order_id": work_order_id}, {"_id": 0}).to_list(100)
+    photos = await db.photos.find({"work_order_id": work_order_id}, {"_id": 0}).to_list(100)
+    weights = await db.weights.find({"work_order_id": work_order_id}, {"_id": 0}).to_list(100)
+    
+    return {
+        "scans": scans,
+        "photos": photos,
+        "weights": weights
+    }
 
 # WebSocket
 @app.websocket("/ws")
