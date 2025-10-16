@@ -219,13 +219,13 @@ metadata:
 
 test_plan:
   current_focus:
-    - "Add DirectStartPacking model and /packing/direct-start endpoint"
-    - "Modify execute_step to handle Step 8 barcode parsing and coil assignment for direct start"
-    - "Barcode format parsing and validation"
     - "Add route for DirectStartPacking in App.js"
     - "Update DirectStartPacking to call backend endpoint and navigate to workflow"
+    - "Implement Step 8 barcode parsing and display in StationWorkflow"
+    - "Enhanced Step 9 validation display"
+    - "Update Dashboard to link to direct start packing"
   stuck_tasks: []
-  test_all: true
+  test_all: false
   test_priority: "high_first"
 
 agent_communication:
