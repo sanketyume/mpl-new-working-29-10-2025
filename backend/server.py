@@ -517,6 +517,70 @@ async def get_stations(mpl: str, current_user: Dict = Depends(get_current_user))
     return stations
 
 # Packing Workflow Routes
+@api_router.post("/packing/direct-start")
+async def direct_start_packing(start_data: DirectStartPacking, current_user: Dict = Depends(get_current_user)):
+    """Create a placeholder work order for direct start packing (coil determined at Step 8)"""
+    # Validate MPL
+    if start_data.mpl not in ["MPL1", "MPL2", "MPL3"]:
+        raise HTTPException(status_code=400, detail="Invalid MPL selected")
+    
+    # Get station
+    station = await db.stations.find_one({
+        "mpl": start_data.mpl,
+        "station_code": start_data.station
+    })
+    if not station:
+        raise HTTPException(status_code=404, detail=f"Station {start_data.station} not found in {start_data.mpl}")
+    
+    if station["state"] not in ["IDLE", "COMPLETED"]:
+        raise HTTPException(status_code=400, detail=f"Station {start_data.station} is {station['state'].lower()}, not available")
+    
+    # Create placeholder work order (coil will be determined at Step 8)
+    work_order_id = str(uuid.uuid4())
+    work_order = {
+        "id": work_order_id,
+        "coil_id": "PENDING",  # Will be updated at Step 8
+        "coil": None,  # Will be populated at Step 8
+        "assigned_mpl": start_data.mpl,
+        "assigned_station": start_data.station,
+        "packing_status": "IN_PROGRESS",
+        "operator_id": start_data.operator_id,
+        "started_at": datetime.now(timezone.utc).isoformat(),
+        "current_step": 3,  # Start from Step 3 (Steps 1 & 2 already done)
+        "paused_at": None,
+        "completed_at": None,
+        "aborted_at": None,
+        "abort_reason": None,
+        "updated_at": datetime.now(timezone.utc).isoformat(),
+        "is_direct_start": True  # Flag to indicate this is direct start
+    }
+    
+    await db.work_orders.insert_one(work_order)
+    
+    # Update station
+    await db.stations.update_one(
+        {"id": station["id"]},
+        {"$set": {
+            "state": "OCCUPIED",
+            "current_work_order_id": work_order_id,
+            "current_coil_id": "PENDING",
+            "operator_id": start_data.operator_id,
+            "updated_at": datetime.now(timezone.utc).isoformat()
+        }}
+    )
+    
+    await log_audit(current_user["sub"], "DIRECT_START_PACKING", "WORK_ORDER", work_order_id, 
+                   new_value={"mpl": start_data.mpl, "station": start_data.station})
+    await manager.broadcast({"type": "packing_started", "work_order_id": work_order_id, "mpl": start_data.mpl})
+    
+    return {
+        "message": "Direct packing started",
+        "work_order_id": work_order_id,
+        "current_step": 3,
+        "mpl": start_data.mpl,
+        "station": start_data.station
+    }
+
 @api_router.post("/packing/start")
 async def start_packing(start_data: StartPacking, current_user: Dict = Depends(get_current_user)):
     """Start packing after Step 1 (MPL selected) and Step 2 (station scanned)"""
