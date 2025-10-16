@@ -418,17 +418,52 @@ async def import_mes_coils(current_user: Dict = Depends(require_role([UserRole.A
     return {"message": f"Imported {imported_count} coils from MES", "count": imported_count}
 
 # Work Order Routes
-@api_router.get("/work-orders", response_model=List[WorkOrder])
+@api_router.get("/work-orders")
 async def get_work_orders(current_user: Dict = Depends(get_current_user)):
+    """Get all work orders (assigned coils) and available coils (unassigned)"""
+    
+    # Get all assigned work orders
     work_orders = await db.work_orders.find({}, {"_id": 0}).to_list(1000)
     
     # Enrich with coil data
+    assigned_coil_ids = set()
     for wo in work_orders:
         coil = await db.coils.find_one({"coil_id": wo["coil_id"]}, {"_id": 0})
         if coil:
             wo["coil"] = coil
+        assigned_coil_ids.add(wo["coil_id"])
     
-    return work_orders
+    # Get all available coils that are NOT assigned to active work orders
+    all_coils = await db.coils.find({}, {"_id": 0}).to_list(1000)
+    
+    # Create "unassigned" work order entries for display
+    unassigned_work_orders = []
+    for coil in all_coils:
+        if coil["coil_id"] not in assigned_coil_ids:
+            # Create a pseudo work order for unassigned coils
+            unassigned_wo = {
+                "id": f"unassigned-{coil['coil_id']}",
+                "coil_id": coil["coil_id"],
+                "coil": coil,
+                "assigned_mpl": None,
+                "assigned_station": None,
+                "packing_status": "UNASSIGNED",
+                "operator_id": None,
+                "started_at": None,
+                "paused_at": None,
+                "completed_at": None,
+                "aborted_at": None,
+                "abort_reason": None,
+                "current_step": 0,
+                "updated_at": coil.get("created_at"),
+                "created_at": coil.get("created_at")
+            }
+            unassigned_work_orders.append(unassigned_wo)
+    
+    # Combine: unassigned first, then assigned work orders
+    all_work_orders = unassigned_work_orders + work_orders
+    
+    return all_work_orders
 
 @api_router.post("/work-orders/assign")
 async def assign_work_orders(assignment: AssignWorkOrder, current_user: Dict = Depends(require_role([UserRole.ADMIN, UserRole.PLANNER, UserRole.SUPERVISOR]))):
