@@ -643,7 +643,7 @@ async def execute_step(step_data: StepExecution, current_user: Dict = Depends(ge
     return {"message": f"Step {step_data.step_number} completed", "next_step": next_step, "completed": step_data.step_number == 27}
 
 @api_router.post("/packing/go-back/{work_order_id}")
-async def go_back_step(work_order_id: str, target_step: int, current_user: Dict = Depends(require_role([UserRole.OPERATOR, UserRole.SUPERVISOR]))):
+async def go_back_step(work_order_id: str, target_step: int, current_user: Dict = Depends(get_current_user)):
     """Allow operator to go back to a previous step to fix mistakes"""
     wo = await db.work_orders.find_one({"id": work_order_id})
     if not wo:
