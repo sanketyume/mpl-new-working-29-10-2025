@@ -300,6 +300,27 @@ function StationWorkflow() {
             </div>
 
             <div className="step-body">
+              {step?.type === 'mpl_select' && (
+                <div>
+                  <Label htmlFor="mpl-select">Select Manual Packing Line</Label>
+                  <select
+                    id="mpl-select"
+                    value={workOrder.assigned_mpl}
+                    disabled
+                    style={{ width: '100%', padding: '0.75rem', borderRadius: '8px', border: '2px solid #E2E8F0', fontSize: '1rem', background: '#F8FAFC' }}
+                    data-testid="mpl-select-input"
+                  >
+                    <option value="MPL1">MPL1 - Manual Packing Line 1</option>
+                    <option value="MPL2">MPL2 - Manual Packing Line 2</option>
+                    <option value="MPL3">MPL3 - Manual Packing Line 3</option>
+                  </select>
+                  <div style={{ marginTop: '0.75rem', padding: '0.75rem', background: '#EBF5FF', borderRadius: '8px', fontSize: '0.875rem', color: '#1E40AF' }}>
+                    <strong>Assigned MPL:</strong> {workOrder.assigned_mpl}<br/>
+                    <strong>Station:</strong> {workOrder.assigned_station}
+                  </div>
+                </div>
+              )}
+
               {step?.type === 'scan' && (
                 <div>
                   <Label htmlFor="scan-input">Scan Barcode</Label>
