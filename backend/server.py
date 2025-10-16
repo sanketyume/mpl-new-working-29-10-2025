@@ -511,7 +511,7 @@ async def get_stations(mpl: str, current_user: Dict = Depends(get_current_user))
 
 # Packing Workflow Routes
 @api_router.post("/packing/start")
-async def start_packing(start_data: StartPacking, current_user: Dict = Depends(require_role([UserRole.OPERATOR, UserRole.SUPERVISOR]))):
+async def start_packing(start_data: StartPacking, current_user: Dict = Depends(get_current_user)):
     # Get work order
     wo = await db.work_orders.find_one({"id": start_data.work_order_id})
     if not wo:
@@ -529,7 +529,11 @@ async def start_packing(start_data: StartPacking, current_user: Dict = Depends(r
         raise HTTPException(status_code=404, detail="Station not found")
     
     if station["state"] not in ["IDLE", "COMPLETED"]:
-        raise HTTPException(status_code=400, detail="Station is not available")
+        raise HTTPException(status_code=400, detail=f"Station is {station['state'].lower()}, not available")
+    
+    # Check if any other coil is on this station
+    if station.get("current_work_order_id") and station["current_work_order_id"] != start_data.work_order_id:
+        raise HTTPException(status_code=400, detail="Station is occupied by another coil")
     
     # Update work order
     await db.work_orders.update_one(
