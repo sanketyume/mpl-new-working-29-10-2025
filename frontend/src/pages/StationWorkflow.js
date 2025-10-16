@@ -179,7 +179,7 @@ function StationWorkflow() {
       // Clear inputs
       setScanValue('');
       setWeightValue('');
-      setPhotoFile(null);
+      setPhotoFiles([]);
 
       if (response.data.completed) {
         toast.success('Packing completed! Station released.');
@@ -193,6 +193,56 @@ function StationWorkflow() {
     } finally {
       setLoading(false);
     }
+  };
+
+  const handlePhotoFilesChange = (e) => {
+    const files = Array.from(e.target.files);
+    setPhotoFiles([...photoFiles, ...files]);
+  };
+
+  const uploadPhotos = async () => {
+    if (photoFiles.length === 0) {
+      toast.error('Please select photos to upload');
+      return;
+    }
+
+    setUploading(true);
+    let successCount = 0;
+    
+    for (const file of photoFiles) {
+      try {
+        const formData = new FormData();
+        formData.append('file', file);
+        await axios.post(`${API}/packing/upload-photo/${workOrderId}?step_number=${currentStep}`, formData);
+        successCount++;
+      } catch (error) {
+        toast.error(`Failed to upload ${file.name}`);
+      }
+    }
+
+    if (successCount > 0) {
+      toast.success(`${successCount} photo(s) uploaded successfully`);
+      setPhotoFiles([]);
+      await fetchPhotosForStep(currentStep);
+    }
+    
+    setUploading(false);
+  };
+
+  const deletePhoto = async (photoId) => {
+    if (!window.confirm('Delete this photo?')) return;
+    
+    try {
+      await axios.delete(`${API}/packing/photo/${photoId}`);
+      toast.success('Photo deleted');
+      await fetchPhotosForStep(currentStep);
+    } catch (error) {
+      toast.error('Failed to delete photo');
+    }
+  };
+
+  const removePhotoFromQueue = (index) => {
+    setPhotoFiles(photoFiles.filter((_, i) => i !== index));
   };
 
   const pausePacking = async () => {
