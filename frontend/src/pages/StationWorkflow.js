@@ -459,7 +459,7 @@ function StationWorkflow() {
 
             <div className="step-footer">
               <div style={{ display: 'flex', gap: '0.75rem' }}>
-                {currentStep > 3 && (
+                {currentStep >= 3 && (
                   <Button 
                     variant="outline" 
                     onClick={goBack} 
