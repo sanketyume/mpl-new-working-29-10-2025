@@ -82,6 +82,61 @@ async def seed_database():
         await db.users.insert_one(manager_user)
         print("✓ Created manager user (username: manager, password: manager123)")
     
+    # Create default packing styles
+    default_styles = [
+        {
+            "id": "style-dom1",
+            "code": "DOM1",
+            "name": "Domestic Standard",
+            "description": "Standard domestic packing with basic materials",
+            "materials": [
+                {"item": "Wrapping Paper", "uom": "sheets", "quantity": 2},
+                {"item": "Metal Jacket", "uom": "pcs", "quantity": 1},
+                {"item": "Plastic Cap", "uom": "pcs", "quantity": 2},
+                {"item": "Steel Strap", "uom": "meters", "quantity": 5}
+            ],
+            "created_at": datetime.now(timezone.utc).isoformat(),
+            "updated_at": datetime.now(timezone.utc).isoformat()
+        },
+        {
+            "id": "style-dom2",
+            "code": "DOM2",
+            "name": "Domestic Premium",
+            "description": "Premium domestic packing with additional protection",
+            "materials": [
+                {"item": "Wrapping Paper", "uom": "sheets", "quantity": 3},
+                {"item": "Metal Jacket", "uom": "pcs", "quantity": 1},
+                {"item": "Plastic Cap", "uom": "pcs", "quantity": 2},
+                {"item": "Steel Strap", "uom": "meters", "quantity": 8},
+                {"item": "VCI Paper", "uom": "sheets", "quantity": 2}
+            ],
+            "created_at": datetime.now(timezone.utc).isoformat(),
+            "updated_at": datetime.now(timezone.utc).isoformat()
+        },
+        {
+            "id": "style-exp1",
+            "code": "EXP1",
+            "name": "Export Standard",
+            "description": "Export packing with weather protection",
+            "materials": [
+                {"item": "Wrapping Paper", "uom": "sheets", "quantity": 4},
+                {"item": "Metal Jacket", "uom": "pcs", "quantity": 1},
+                {"item": "Plastic Cap", "uom": "pcs", "quantity": 4},
+                {"item": "Steel Strap", "uom": "meters", "quantity": 10},
+                {"item": "VCI Paper", "uom": "sheets", "quantity": 3},
+                {"item": "Waterproof Cover", "uom": "pcs", "quantity": 1}
+            ],
+            "created_at": datetime.now(timezone.utc).isoformat(),
+            "updated_at": datetime.now(timezone.utc).isoformat()
+        }
+    ]
+    
+    for style in default_styles:
+        existing_style = await db.packing_styles.find_one({"code": style["code"]})
+        if not existing_style:
+            await db.packing_styles.insert_one(style)
+            print(f"✓ Created packing style: {style['code']} - {style['name']}")
+    
     print("\nDatabase seeding completed!")
     print("\nDefault Users:")
     print("  Admin     - username: admin,    password: admin123")
