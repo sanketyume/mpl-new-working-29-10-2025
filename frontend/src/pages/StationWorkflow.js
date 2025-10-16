@@ -522,24 +522,91 @@ function StationWorkflow() {
 
               {step?.type === 'photo' && (
                 <div>
-                  <Label htmlFor="photo-input">Upload Photo</Label>
-                  <div className="photo-upload-area">
+                  <Label htmlFor="photo-input">Upload Photos</Label>
+                  
+                  {/* Upload Area */}
+                  <div className="photo-upload-area" style={{ marginBottom: '1.5rem' }}>
                     <input
                       id="photo-input"
                       type="file"
                       accept="image/*"
                       capture="environment"
-                      onChange={(e) => setPhotoFile(e.target.files[0])}
+                      multiple
+                      onChange={handlePhotoFilesChange}
                       style={{ display: 'none' }}
                       data-testid="photo-input"
                     />
                     <label htmlFor="photo-input" className="photo-upload-label">
                       <Camera size={32} color="#4A90E2" />
                       <span style={{ marginTop: '0.75rem', fontSize: '0.875rem', color: '#64748B' }}>
-                        {photoFile ? photoFile.name : 'Click to capture or upload photo'}
+                        Click to capture or select multiple photos
                       </span>
                     </label>
                   </div>
+
+                  {/* Selected Photos (Not Uploaded Yet) */}
+                  {photoFiles.length > 0 && (
+                    <div style={{ marginBottom: '1.5rem' }}>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.75rem' }}>
+                        <h4 style={{ fontSize: '0.875rem', fontWeight: 600 }}>Selected Photos ({photoFiles.length})</h4>
+                        <Button onClick={uploadPhotos} disabled={uploading} size="sm" data-testid="upload-photos-btn">
+                          {uploading ? 'Uploading...' : `Upload ${photoFiles.length} Photo(s)`}
+                        </Button>
+                      </div>
+                      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(100px, 1fr))', gap: '0.75rem' }}>
+                        {photoFiles.map((file, index) => (
+                          <div key={index} style={{ position: 'relative', borderRadius: '8px', overflow: 'hidden', border: '2px solid #E2E8F0' }}>
+                            <img 
+                              src={URL.createObjectURL(file)} 
+                              alt={`Selected ${index + 1}`}
+                              style={{ width: '100%', height: '100px', objectFit: 'cover', cursor: 'pointer' }}
+                              onClick={() => setSelectedPhotoPreview(URL.createObjectURL(file))}
+                            />
+                            <button
+                              onClick={() => removePhotoFromQueue(index)}
+                              style={{ position: 'absolute', top: '4px', right: '4px', background: 'rgba(239, 68, 68, 0.9)', color: 'white', border: 'none', borderRadius: '50%', width: '24px', height: '24px', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '14px' }}
+                            >
+                              ×
+                            </button>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Uploaded Photos */}
+                  {uploadedPhotos.length > 0 && (
+                    <div>
+                      <h4 style={{ fontSize: '0.875rem', fontWeight: 600, marginBottom: '0.75rem', color: '#10B981' }}>
+                        ✓ Uploaded Photos ({uploadedPhotos.length})
+                      </h4>
+                      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(100px, 1fr))', gap: '0.75rem' }}>
+                        {uploadedPhotos.map((photo, index) => (
+                          <div key={photo.id} style={{ position: 'relative', borderRadius: '8px', overflow: 'hidden', border: '2px solid #10B981' }}>
+                            <img 
+                              src={`${API}/packing/photo-file/${photo.filename}`}
+                              alt={`Uploaded ${index + 1}`}
+                              style={{ width: '100%', height: '100px', objectFit: 'cover', cursor: 'pointer' }}
+                              onClick={() => setSelectedPhotoPreview(`${API}/packing/photo-file/${photo.filename}`)}
+                            />
+                            <button
+                              onClick={() => deletePhoto(photo.id)}
+                              style={{ position: 'absolute', top: '4px', right: '4px', background: 'rgba(239, 68, 68, 0.9)', color: 'white', border: 'none', borderRadius: '50%', width: '24px', height: '24px', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '14px' }}
+                              data-testid={`delete-photo-${photo.id}`}
+                            >
+                              ×
+                            </button>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  {uploadedPhotos.length === 0 && photoFiles.length === 0 && (
+                    <div style={{ padding: '1rem', background: '#FEF3C7', borderRadius: '8px', fontSize: '0.875rem', color: '#92400E', textAlign: 'center' }}>
+                      ⚠️ Please upload at least one photo before proceeding
+                    </div>
+                  )}
                 </div>
               )}
 
