@@ -277,6 +277,11 @@ async def log_audit(user_id: str, action: str, entity_type: str, entity_id: str,
     doc['timestamp'] = doc['timestamp'].isoformat()
     await db.audit_logs.insert_one(doc)
 
+# Root Route
+@api_router.get("/")
+async def root():
+    return {"message": "MPL System API", "version": "1.0", "status": "running"}
+
 # Auth Routes
 @api_router.post("/auth/register", response_model=User)
 async def register(user_data: UserCreate):
