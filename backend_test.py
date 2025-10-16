@@ -361,7 +361,7 @@ class MPLSystemTester:
             400,
             data={
                 "mpl": "INVALID_MPL",
-                "station": "MPS4",
+                "station": "MPS6",
                 "operator_id": "test-operator-123"
             },
             user_role='operator'
