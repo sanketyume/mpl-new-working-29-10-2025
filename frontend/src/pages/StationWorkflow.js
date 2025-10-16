@@ -9,7 +9,7 @@ import { Input } from '../components/ui/input';
 import { Label } from '../components/ui/label';
 
 const PACKING_STEPS = [
-  { num: 1, name: 'Select MPL', type: 'confirm', description: 'Confirm MPL line selection' },
+  { num: 1, name: 'Select MPL', type: 'mpl_select', description: 'Confirm MPL line for packing' },
   { num: 2, name: 'Scan Station Barcode', type: 'scan', scanType: 'STATION', description: 'Scan station barcode (e.g., MPL1 MPS20)' },
   { num: 3, name: 'Lift Coil from Yard', type: 'confirm', description: 'Confirm coil lifted from yard' },
   { num: 4, name: 'Take Net Weight', type: 'weight', weightType: 'NET', description: 'Enter net weight of coil' },
