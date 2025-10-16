@@ -51,6 +51,8 @@ function StationWorkflow() {
   const [selectedPhotoPreview, setSelectedPhotoPreview] = useState(null);
   const [uploading, setUploading] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [validationStatus, setValidationStatus] = useState(null);
+  const [validationRunning, setValidationRunning] = useState(false);
   const [materials, setMaterials] = useState(null);
   const [stepData, setStepData] = useState({ scans: [], photos: [], weights: [] });
   const [parsedBarcode, setParsedBarcode] = useState(null);
@@ -65,6 +67,10 @@ function StationWorkflow() {
     const step = PACKING_STEPS.find(s => s.num === currentStep);
     if (step?.type === 'photo') {
       fetchPhotosForStep(currentStep);
+    }
+    // Reset validation status when step changes
+    if (step?.type === 'auto') {
+      setValidationStatus(null);
     }
   }, [currentStep]);
 
