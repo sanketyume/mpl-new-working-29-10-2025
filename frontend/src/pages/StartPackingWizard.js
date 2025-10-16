@@ -13,10 +13,11 @@ function StartPackingWizard() {
   const navigate = useNavigate();
   const location = useLocation();
   const workOrder = location.state?.workOrder;
+  const prefilledStation = location.state?.prefilledStation; // From MPL page
   
-  const [step, setStep] = useState(1);
+  const [step, setStep] = useState(prefilledStation ? 2 : 1); // Skip to step 2 if station is pre-filled
   const [selectedMPL, setSelectedMPL] = useState(workOrder?.assigned_mpl || 'MPL1');
-  const [stationBarcode, setStationBarcode] = useState('');
+  const [stationBarcode, setStationBarcode] = useState(prefilledStation ? `${workOrder?.assigned_mpl} ${prefilledStation}` : '');
   const [loading, setLoading] = useState(false);
 
   if (!workOrder) {
