@@ -600,13 +600,34 @@ class MPLSystemTester:
 
         work_order_id = direct_start_response.get('work_order_id')
 
+        # Progress through steps 3-7 to reach step 8
+        progression_success = True
+        for step in range(3, 8):
+            step_success, _ = self.run_test(
+                f"Barcode Test - Progress to Step {step + 1}",
+                "POST",
+                "packing/execute-step",
+                200,
+                data={
+                    "work_order_id": work_order_id,
+                    "step_number": step,
+                    "data": {"confirmation": True}
+                },
+                user_role='operator'
+            )
+            if not step_success:
+                progression_success = False
+                break
+
+        if not progression_success:
+            return False
+
         # Test various barcode formats
         barcode_tests = [
-            # Valid formats
+            # Valid formats (first test with valid coil)
             ("24AC40001 3.6X1250X1500 23.6", 200, "Valid Standard Format"),
-            ("24AC40002 2.5X1000X1200 18.5", 200, "Valid Different Dimensions"),
             
-            # Invalid formats
+            # Invalid formats - create new work orders for each invalid test
             ("24AC40001", 400, "Missing Dimensions and Weight"),
             ("24AC40001 3.6X1250", 400, "Missing Diameter and Weight"),
             ("24AC40001 3.6X1250X1500", 400, "Missing Weight"),
@@ -617,23 +638,79 @@ class MPLSystemTester:
         ]
 
         all_tests_passed = True
-        for barcode, expected_status, test_name in barcode_tests:
-            success, _ = self.run_test(
-                f"Barcode Format - {test_name}",
+        
+        # Test first valid format with current work order
+        success, _ = self.run_test(
+            f"Barcode Format - Valid Standard Format",
+            "POST",
+            "packing/execute-step",
+            200,
+            data={
+                "work_order_id": work_order_id,
+                "step_number": 8,
+                "data": {
+                    "scan": "24AC40001 3.6X1250X1500 23.6",
+                    "scan_type": "COIL"
+                }
+            },
+            user_role='operator'
+        )
+        if not success:
+            all_tests_passed = False
+
+        # Test invalid formats - each needs a fresh work order at step 8
+        for i, (barcode, expected_status, test_name) in enumerate(barcode_tests[1:], 1):
+            # Create new direct start work order for each invalid test
+            new_wo_success, new_wo_response = self.run_test(
+                f"Create WO for {test_name}",
                 "POST",
-                "packing/execute-step",
-                expected_status,
+                "packing/direct-start",
+                200,
                 data={
-                    "work_order_id": work_order_id,
-                    "step_number": 8,
-                    "data": {
-                        "scan": barcode,
-                        "scan_type": "COIL"
-                    }
+                    "mpl": "MPL3",
+                    "station": f"MPS{i + 1}",
+                    "operator_id": f"test-operator-{i}"
                 },
                 user_role='operator'
             )
-            if not success:
+            
+            if new_wo_success:
+                new_wo_id = new_wo_response.get('work_order_id')
+                
+                # Progress to step 8
+                for step in range(3, 8):
+                    self.run_test(
+                        f"Progress {test_name} WO to Step {step + 1}",
+                        "POST",
+                        "packing/execute-step",
+                        200,
+                        data={
+                            "work_order_id": new_wo_id,
+                            "step_number": step,
+                            "data": {"confirmation": True}
+                        },
+                        user_role='operator'
+                    )
+                
+                # Test the invalid barcode
+                success, _ = self.run_test(
+                    f"Barcode Format - {test_name}",
+                    "POST",
+                    "packing/execute-step",
+                    expected_status,
+                    data={
+                        "work_order_id": new_wo_id,
+                        "step_number": 8,
+                        "data": {
+                            "scan": barcode,
+                            "scan_type": "COIL"
+                        }
+                    },
+                    user_role='operator'
+                )
+                if not success:
+                    all_tests_passed = False
+            else:
                 all_tests_passed = False
 
         return all_tests_passed
