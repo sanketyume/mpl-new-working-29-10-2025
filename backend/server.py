@@ -1021,7 +1021,7 @@ async def get_dashboard_stats(current_user: Dict = Depends(get_current_user)):
 # Reports
 @api_router.get("/reports/coil/{coil_id}")
 async def get_coil_report(coil_id: str, current_user: Dict = Depends(get_current_user)):
-    coil = await db.coils.find_one({" coil_id": coil_id}, {"_id": 0})
+    coil = await db.coils.find_one({"coil_id": coil_id}, {"_id": 0})
     if not coil:
         raise HTTPException(status_code=404, detail="Coil not found")
     
