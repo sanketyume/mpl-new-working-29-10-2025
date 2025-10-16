@@ -832,13 +832,27 @@ async def execute_step(step_data: StepExecution, current_user: Dict = Depends(ge
         if not existing_coil:
             raise HTTPException(status_code=404, detail=f"Coil {coil_id} not found in system")
         
-        # Check if coil is already being packed or completed
+        # IMPORTANT: Check if coil has been assigned to a work order (not just any coil in database)
+        # For direct start, we need to verify this coil is in the work order list
+        coil_work_order = await db.work_orders.find_one({
+            "coil_id": coil_id,
+            "packing_status": {"$in": ["NOT_STARTED", "PAUSED"]}
+        })
+        
+        if not coil_work_order:
+            raise HTTPException(
+                status_code=403, 
+                detail=f"Coil {coil_id} is not in the work order list. Only assigned coils can be packed. Please assign this coil from Work Orders page first."
+            )
+        
+        # Check if coil is already being packed or completed by another work order
         existing_wo = await db.work_orders.find_one({
             "coil_id": coil_id,
-            "packing_status": {"$in": ["IN_PROGRESS", "COMPLETED"]}
+            "packing_status": {"$in": ["IN_PROGRESS", "COMPLETED"]},
+            "id": {"$ne": step_data.work_order_id}
         })
-        if existing_wo and existing_wo["id"] != step_data.work_order_id:
-            raise HTTPException(status_code=400, detail=f"Coil {coil_id} is already assigned to another work order")
+        if existing_wo:
+            raise HTTPException(status_code=400, detail=f"Coil {coil_id} is already being packed or has been completed by another work order")
         
         # Update work order with coil information
         await db.work_orders.update_one(
