@@ -1007,7 +1007,44 @@ async def upload_photo(work_order_id: str, step_number: int, file: UploadFile = 
     
     await log_audit(current_user["sub"], "UPLOAD_PHOTO", "PHOTO", photo.id, new_value={"step": step_number, "file": filename})
     
-    return {"message": "Photo uploaded", "photo_id": photo.id, "hash": file_hash}
+    return {"message": "Photo uploaded", "photo_id": photo.id, "hash": file_hash, "filename": filename}
+
+@api_router.get("/packing/photos/{work_order_id}/{step_number}")
+async def get_photos(work_order_id: str, step_number: int, current_user: Dict = Depends(get_current_user)):
+    """Get all photos for a specific step"""
+    photos = await db.photos.find({
+        "work_order_id": work_order_id,
+        "step_number": step_number
+    }, {"_id": 0}).to_list(100)
+    return photos
+
+@api_router.delete("/packing/photo/{photo_id}")
+async def delete_photo(photo_id: str, current_user: Dict = Depends(get_current_user)):
+    """Delete a photo"""
+    photo = await db.photos.find_one({"id": photo_id})
+    if not photo:
+        raise HTTPException(status_code=404, detail="Photo not found")
+    
+    # Delete file from disk
+    file_path = Path(photo["file_path"])
+    if file_path.exists():
+        file_path.unlink()
+    
+    # Delete from database
+    await db.photos.delete_one({"id": photo_id})
+    
+    await log_audit(current_user["sub"], "DELETE_PHOTO", "PHOTO", photo_id)
+    
+    return {"message": "Photo deleted"}
+
+@api_router.get("/packing/photo-file/{filename}")
+async def get_photo_file(filename: str, current_user: Dict = Depends(get_current_user)):
+    """Serve photo file"""
+    from fastapi.responses import FileResponse
+    file_path = Path("/app/uploads") / filename
+    if not file_path.exists():
+        raise HTTPException(status_code=404, detail="Photo file not found")
+    return FileResponse(file_path, media_type="image/jpeg")
 
 # Dashboard Routes
 @api_router.get("/dashboard/stats", response_model=DashboardStats)
