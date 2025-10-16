@@ -311,6 +311,7 @@ function WorkOrders() {
                   data-testid="filter-status-select"
                 >
                   <option value="ALL">All Status</option>
+                  <option value="UNASSIGNED">Unassigned</option>
                   <option value="NOT_STARTED">Not Started</option>
                   <option value="IN_PROGRESS">In Progress</option>
                   <option value="PAUSED">Paused</option>
