@@ -936,6 +936,219 @@ async def go_back_step(work_order_id: str, target_step: int, current_user: Dict 
     
     return {"message": f"Moved back to step {target_step}", "current_step": target_step}
 
+@api_router.post("/packing/validate/{work_order_id}")
+async def validate_step(work_order_id: str, step_number: int, current_user: Dict = Depends(get_current_user)):
+    """Validate data at validation steps (9 and 24)"""
+    wo = await db.work_orders.find_one({"id": work_order_id})
+    if not wo:
+        raise HTTPException(status_code=404, detail="Work order not found")
+    
+    validation_results = {
+        "passed": True,
+        "checks": []
+    }
+    
+    if step_number == 9:
+        # Step 9: Validate coil-station mapping
+        
+        # Check 1: MPL and Station assigned
+        if not wo.get("assigned_mpl") or not wo.get("assigned_station"):
+            validation_results["checks"].append({
+                "name": "Location Assignment",
+                "passed": False,
+                "message": "MPL or Station not assigned"
+            })
+            validation_results["passed"] = False
+        else:
+            validation_results["checks"].append({
+                "name": "Location Assignment",
+                "passed": True,
+                "message": f"MPL: {wo['assigned_mpl']}, Station: {wo['assigned_station']}"
+            })
+        
+        # Check 2: Coil ID assigned
+        if not wo.get("coil_id") or wo["coil_id"] == "PENDING":
+            validation_results["checks"].append({
+                "name": "Coil Assignment",
+                "passed": False,
+                "message": "Coil not assigned"
+            })
+            validation_results["passed"] = False
+        else:
+            validation_results["checks"].append({
+                "name": "Coil Assignment",
+                "passed": True,
+                "message": f"Coil ID: {wo['coil_id']}"
+            })
+        
+        # Check 3: Station barcode scanned (Step 2)
+        station_scan = await db.scans.find_one({
+            "work_order_id": work_order_id,
+            "step_number": 2,
+            "scan_type": "STATION"
+        })
+        if not station_scan:
+            validation_results["checks"].append({
+                "name": "Station Barcode Scan",
+                "passed": False,
+                "message": "Station barcode not scanned"
+            })
+            validation_results["passed"] = False
+        else:
+            validation_results["checks"].append({
+                "name": "Station Barcode Scan",
+                "passed": True,
+                "message": "Station barcode verified"
+            })
+        
+        # Check 4: Coil barcode scanned (Step 8)
+        coil_scan = await db.scans.find_one({
+            "work_order_id": work_order_id,
+            "step_number": 8,
+            "scan_type": "COIL"
+        })
+        if not coil_scan:
+            validation_results["checks"].append({
+                "name": "Coil Barcode Scan",
+                "passed": False,
+                "message": "Coil barcode not scanned"
+            })
+            validation_results["passed"] = False
+        else:
+            validation_results["checks"].append({
+                "name": "Coil Barcode Scan",
+                "passed": True,
+                "message": "Coil barcode verified"
+            })
+        
+        # Check 5: Net weight recorded
+        net_weight = await db.weights.find_one({
+            "work_order_id": work_order_id,
+            "weight_type": "NET"
+        })
+        if not net_weight:
+            validation_results["checks"].append({
+                "name": "Net Weight",
+                "passed": False,
+                "message": "Net weight not recorded"
+            })
+            validation_results["passed"] = False
+        else:
+            validation_results["checks"].append({
+                "name": "Net Weight",
+                "passed": True,
+                "message": f"Net weight: {net_weight['weight_value']}t"
+            })
+        
+        # Check 6: No duplicate coil assignment
+        duplicate_check = await db.work_orders.count_documents({
+            "coil_id": wo["coil_id"],
+            "packing_status": {"$in": ["IN_PROGRESS", "COMPLETED"]},
+            "id": {"$ne": work_order_id}
+        })
+        if duplicate_check > 0:
+            validation_results["checks"].append({
+                "name": "Duplicate Check",
+                "passed": False,
+                "message": "Coil already assigned to another work order"
+            })
+            validation_results["passed"] = False
+        else:
+            validation_results["checks"].append({
+                "name": "Duplicate Check",
+                "passed": True,
+                "message": "No duplicate assignments"
+            })
+    
+    elif step_number == 24:
+        # Step 24: Final data integrity check
+        
+        # Check 1: All required scans completed
+        required_scans = [
+            {"step": 2, "type": "STATION", "name": "Station Barcode"},
+            {"step": 8, "type": "COIL", "name": "Coil OD Barcode"},
+            {"step": 16, "type": "METAL_JACKET", "name": "Metal Jacket Barcode"},
+            {"step": 23, "type": "FG_STICKER", "name": "FG Sticker Barcode"}
+        ]
+        
+        all_scans_passed = True
+        for scan_req in required_scans:
+            scan = await db.scans.find_one({
+                "work_order_id": work_order_id,
+                "step_number": scan_req["step"],
+                "scan_type": scan_req["type"]
+            })
+            if not scan:
+                validation_results["checks"].append({
+                    "name": scan_req["name"],
+                    "passed": False,
+                    "message": f"{scan_req['name']} not scanned"
+                })
+                all_scans_passed = False
+        
+        if all_scans_passed:
+            validation_results["checks"].append({
+                "name": "All Barcode Scans",
+                "passed": True,
+                "message": "All required barcodes scanned"
+            })
+        else:
+            validation_results["passed"] = False
+        
+        # Check 2: Both weights recorded
+        net_weight = await db.weights.find_one({
+            "work_order_id": work_order_id,
+            "weight_type": "NET"
+        })
+        gross_weight = await db.weights.find_one({
+            "work_order_id": work_order_id,
+            "weight_type": "GROSS"
+        })
+        
+        if not net_weight or not gross_weight:
+            validation_results["checks"].append({
+                "name": "Weight Records",
+                "passed": False,
+                "message": "Net or Gross weight missing"
+            })
+            validation_results["passed"] = False
+        else:
+            validation_results["checks"].append({
+                "name": "Weight Records",
+                "passed": True,
+                "message": f"Net: {net_weight['weight_value']}t, Gross: {gross_weight['weight_value']}t"
+            })
+        
+        # Check 3: All photos uploaded
+        required_photos = [10, 17, 26]
+        all_photos_passed = True
+        
+        for photo_step in required_photos:
+            if photo_step <= 26:  # Only check completed photo steps
+                photos = await db.photos.find({
+                    "work_order_id": work_order_id,
+                    "step_number": photo_step
+                }).to_list(100)
+                
+                if len(photos) == 0:
+                    validation_results["checks"].append({
+                        "name": f"Photos Step {photo_step}",
+                        "passed": False,
+                        "message": f"No photos for step {photo_step}"
+                    })
+                    all_photos_passed = False
+        
+        if all_photos_passed:
+            validation_results["checks"].append({
+                "name": "Photo Documentation",
+                "passed": True,
+                "message": "All required photos captured"
+            })
+        else:
+            validation_results["passed"] = False
+    
+    return validation_results
+
 @api_router.post("/packing/pause/{work_order_id}")
 async def pause_packing(work_order_id: str, current_user: Dict = Depends(get_current_user)):
     await db.work_orders.update_one(
