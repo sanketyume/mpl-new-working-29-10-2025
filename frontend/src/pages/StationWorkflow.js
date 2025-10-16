@@ -268,6 +268,25 @@ function StationWorkflow() {
             </div>
           </div>
 
+          {/* Materials Display */}
+          {materials && currentStep >= 9 && (
+            <div className="card" style={{ marginBottom: '2rem', background: 'linear-gradient(135deg, #FEF3C7 0%, #FFFFFF 100%)', border: '2px solid #F59E0B' }}>
+              <h3 style={{ fontSize: '1rem', fontWeight: 600, marginBottom: '1rem', color: '#92400E' }}>
+                Required Materials - {materials.name || workOrder.coil?.packing_style}
+              </h3>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '0.75rem' }}>
+                {materials.materials?.map((material, index) => (
+                  <div key={index} style={{ padding: '0.75rem', background: 'white', borderRadius: '8px', border: '1px solid #FDE68A' }}>
+                    <div style={{ fontWeight: 600, fontSize: '0.875rem', marginBottom: '0.25rem' }}>{material.item}</div>
+                    <div style={{ fontSize: '0.75rem', color: '#92400E' }}>
+                      {material.quantity} {material.uom}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
           {/* Step Card */}
           <div className="step-card" data-testid="step-card">
             <div className="step-header">
