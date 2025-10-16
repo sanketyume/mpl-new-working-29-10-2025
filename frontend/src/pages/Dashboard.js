@@ -37,6 +37,10 @@ function Dashboard() {
             <Package size={20} />
             Work Orders
           </Link>
+          <Link to="/start-packing-direct" className="nav-item" data-testid="nav-start-packing-direct">
+            <Package size={20} />
+            Start Packing
+          </Link>
           {user?.role === 'ADMIN' && (
             <Link to="/packing-styles" className="nav-item" data-testid="nav-packing-styles">
               <FileText size={20} />
