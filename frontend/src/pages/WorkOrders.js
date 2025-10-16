@@ -3,9 +3,11 @@ import { Link } from 'react-router-dom';
 import { AuthContext, API } from '../App';
 import axios from 'axios';
 import { toast } from 'sonner';
-import { LayoutDashboard, Package, BarChart3, FileText, Plus, RefreshCw } from 'lucide-react';
+import { LayoutDashboard, Package, BarChart3, FileText, Plus, RefreshCw, Filter } from 'lucide-react';
 import { Button } from '../components/ui/button';
 import { Checkbox } from '../components/ui/checkbox';
+import { Input } from '../components/ui/input';
+import { Label } from '../components/ui/label';
 
 function WorkOrders() {
   const { user, logout } = useContext(AuthContext);
@@ -14,7 +16,17 @@ function WorkOrders() {
   const [selectedCoils, setSelectedCoils] = useState([]);
   const [loading, setLoading] = useState(false);
   const [showAssignModal, setShowAssignModal] = useState(false);
+  const [showWeightModal, setShowWeightModal] = useState(false);
   const [selectedMPL, setSelectedMPL] = useState('MPL1');
+  const [currentPage, setCurrentPage] = useState(1);
+  const [filters, setFilters] = useState({
+    coilId: '',
+    mpl: 'ALL',
+    status: 'ALL'
+  });
+  const [selectedWorkOrder, setSelectedWorkOrder] = useState(null);
+  const [netWeight, setNetWeight] = useState('');
+  const itemsPerPage = 10;
 
   useEffect(() => {
     fetchWorkOrders();
@@ -70,7 +82,7 @@ function WorkOrders() {
       fetchWorkOrders();
       fetchCoils();
     } catch (error) {
-      toast.error('Failed to assign coils');
+      toast.error(error.response?.data?.detail || 'Failed to assign coils');
     } finally {
       setLoading(false);
     }
@@ -81,8 +93,33 @@ function WorkOrders() {
       await axios.post(`${API}/work-orders/unassign/${workOrderId}`);
       toast.success('Work order unassigned');
       fetchWorkOrders();
+      fetchCoils();
     } catch (error) {
       toast.error(error.response?.data?.detail || 'Failed to unassign');
+    }
+  };
+
+  const openWeightModal = (workOrder) => {
+    setSelectedWorkOrder(workOrder);
+    setNetWeight(workOrder.coil?.net_weight || '');
+    setShowWeightModal(true);
+  };
+
+  const updateNetWeight = async () => {
+    if (!netWeight) {
+      toast.error('Please enter net weight');
+      return;
+    }
+
+    try {
+      await axios.put(`${API}/work-orders/${selectedWorkOrder.id}/net-weight`, {
+        net_weight: parseFloat(netWeight)
+      });
+      toast.success('Net weight updated');
+      setShowWeightModal(false);
+      fetchWorkOrders();
+    } catch (error) {
+      toast.error('Failed to update net weight');
     }
   };
 
@@ -100,6 +137,19 @@ function WorkOrders() {
   const availableCoils = coils.filter(coil => 
     !workOrders.some(wo => wo.coil_id === coil.coil_id && wo.packing_status !== 'COMPLETED' && wo.packing_status !== 'ABORTED')
   );
+
+  // Apply filters
+  const filteredWorkOrders = workOrders.filter(wo => {
+    if (filters.coilId && !wo.coil_id.toLowerCase().includes(filters.coilId.toLowerCase())) return false;
+    if (filters.mpl !== 'ALL' && wo.assigned_mpl !== filters.mpl) return false;
+    if (filters.status !== 'ALL' && wo.packing_status !== filters.status) return false;
+    return true;
+  });
+
+  // Pagination
+  const totalPages = Math.ceil(filteredWorkOrders.length / itemsPerPage);
+  const startIndex = (currentPage - 1) * itemsPerPage;
+  const paginatedWorkOrders = filteredWorkOrders.slice(startIndex, startIndex + itemsPerPage);
 
   return (
     <div className="page-container" data-testid="work-orders-page">
@@ -153,6 +203,57 @@ function WorkOrders() {
           </div>
         </div>
         <div className="content-body">
+          {/* Filters */}
+          <div className="card" style={{ marginBottom: '1.5rem' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', flexWrap: 'wrap' }}>
+              <div style={{ flex: 1, minWidth: '200px' }}>
+                <Label htmlFor="filter-coil">Coil ID</Label>
+                <Input
+                  id="filter-coil"
+                  placeholder="Search coil ID..."
+                  value={filters.coilId}
+                  onChange={(e) => { setFilters({...filters, coilId: e.target.value}); setCurrentPage(1); }}
+                  data-testid="filter-coil-input"
+                />
+              </div>
+              <div style={{ minWidth: '150px' }}>
+                <Label htmlFor="filter-mpl">MPL Line</Label>
+                <select
+                  id="filter-mpl"
+                  value={filters.mpl}
+                  onChange={(e) => { setFilters({...filters, mpl: e.target.value}); setCurrentPage(1); }}
+                  style={{ width: '100%', padding: '0.5rem', borderRadius: '6px', border: '1px solid #E2E8F0' }}
+                  data-testid="filter-mpl-select"
+                >
+                  <option value="ALL">All Lines</option>
+                  <option value="MPL1">MPL1</option>
+                  <option value="MPL2">MPL2</option>
+                  <option value="MPL3">MPL3</option>
+                </select>
+              </div>
+              <div style={{ minWidth: '180px' }}>
+                <Label htmlFor="filter-status">Status</Label>
+                <select
+                  id="filter-status"
+                  value={filters.status}
+                  onChange={(e) => { setFilters({...filters, status: e.target.value}); setCurrentPage(1); }}
+                  style={{ width: '100%', padding: '0.5rem', borderRadius: '6px', border: '1px solid #E2E8F0' }}
+                  data-testid="filter-status-select"
+                >
+                  <option value="ALL">All Status</option>
+                  <option value="NOT_STARTED">Not Started</option>
+                  <option value="IN_PROGRESS">In Progress</option>
+                  <option value="PAUSED">Paused</option>
+                  <option value="COMPLETED">Completed</option>
+                  <option value="ABORTED">Aborted</option>
+                </select>
+              </div>
+            </div>
+            <div style={{ marginTop: '0.75rem', fontSize: '0.875rem', color: '#64748B' }}>
+              Showing {paginatedWorkOrders.length} of {filteredWorkOrders.length} work orders
+            </div>
+          </div>
+
           <div className="table-container">
             <table>
               <thead>
@@ -165,12 +266,12 @@ function WorkOrders() {
                   <th>Packing Style</th>
                   <th>Thickness</th>
                   <th>Width</th>
-                  <th>Weight</th>
+                  <th>Net Weight</th>
                   <th>Actions</th>
                 </tr>
               </thead>
               <tbody>
-                {workOrders.map((wo) => (
+                {paginatedWorkOrders.map((wo) => (
                   <tr key={wo.id} data-testid={`work-order-row-${wo.coil_id}`}>
                     <td><strong>{wo.coil_id}</strong></td>
                     <td><span className="badge badge-primary">{wo.assigned_mpl}</span></td>
@@ -180,7 +281,20 @@ function WorkOrders() {
                     <td>{wo.coil?.packing_style || '-'}</td>
                     <td>{wo.coil?.thickness}mm</td>
                     <td>{wo.coil?.width}mm</td>
-                    <td>{wo.coil?.net_weight}t</td>
+                    <td>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                        {wo.coil?.net_weight}t
+                        {wo.packing_status === 'NOT_STARTED' && (
+                          <button 
+                            onClick={() => openWeightModal(wo)}
+                            style={{ fontSize: '0.75rem', padding: '0.25rem 0.5rem', cursor: 'pointer', background: '#4A90E2', color: 'white', border: 'none', borderRadius: '4px' }}
+                            data-testid={`update-weight-${wo.coil_id}`}
+                          >
+                            Update
+                          </button>
+                        )}
+                      </div>
+                    </td>
                     <td>
                       {wo.packing_status === 'NOT_STARTED' && (
                         <button className="btn btn-danger" style={{ padding: '0.375rem 0.75rem', fontSize: '0.75rem' }} onClick={() => unassignWorkOrder(wo.id)} data-testid={`unassign-btn-${wo.coil_id}`}>
@@ -193,9 +307,76 @@ function WorkOrders() {
               </tbody>
             </table>
           </div>
+
+          {/* Pagination */}
+          {totalPages > 1 && (
+            <div style={{ display: 'flex', justifyContent: 'center', gap: '0.5rem', marginTop: '1.5rem' }}>
+              <Button 
+                variant="outline" 
+                onClick={() => setCurrentPage(Math.max(1, currentPage - 1))} 
+                disabled={currentPage === 1}
+              >
+                Previous
+              </Button>
+              <div style={{ display: 'flex', gap: '0.25rem' }}>
+                {Array.from({ length: totalPages }, (_, i) => i + 1).map(page => (
+                  <button
+                    key={page}
+                    onClick={() => setCurrentPage(page)}
+                    style={{
+                      padding: '0.5rem 0.75rem',
+                      border: '1px solid #E2E8F0',
+                      borderRadius: '6px',
+                      background: page === currentPage ? '#4A90E2' : 'white',
+                      color: page === currentPage ? 'white' : '#1E293B',
+                      cursor: 'pointer'
+                    }}
+                  >
+                    {page}
+                  </button>
+                ))}
+              </div>
+              <Button 
+                variant="outline" 
+                onClick={() => setCurrentPage(Math.min(totalPages, currentPage + 1))} 
+                disabled={currentPage === totalPages}
+              >
+                Next
+              </Button>
+            </div>
+          )}
         </div>
       </div>
 
+      {/* Weight Update Modal */}
+      {showWeightModal && (
+        <div className="modal-overlay" onClick={() => setShowWeightModal(false)} data-testid="weight-modal">
+          <div className="modal-content" onClick={(e) => e.stopPropagation()} style={{ maxWidth: '400px' }}>
+            <h2 style={{ marginBottom: '1.5rem' }}>Update Net Weight</h2>
+            <div style={{ marginBottom: '0.5rem', fontSize: '0.875rem', color: '#64748B' }}>
+              Coil: <strong>{selectedWorkOrder?.coil_id}</strong>
+            </div>
+            <div style={{ marginBottom: '1.5rem' }}>
+              <Label htmlFor="net-weight">Net Weight (tons)</Label>
+              <Input
+                id="net-weight"
+                type="number"
+                step="0.1"
+                value={netWeight}
+                onChange={(e) => setNetWeight(e.target.value)}
+                placeholder="Enter net weight"
+                data-testid="net-weight-input"
+              />
+            </div>
+            <div style={{ display: 'flex', gap: '0.75rem', justifyContent: 'flex-end' }}>
+              <Button variant="outline" onClick={() => setShowWeightModal(false)}>Cancel</Button>
+              <Button onClick={updateNetWeight}>Update</Button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Assign Modal */}
       {showAssignModal && (
         <div className="modal-overlay" onClick={() => setShowAssignModal(false)} data-testid="assign-modal">
           <div className="modal-content" onClick={(e) => e.stopPropagation()}>
@@ -214,7 +395,7 @@ function WorkOrders() {
               </select>
             </div>
             <div style={{ marginBottom: '1.5rem', maxHeight: '400px', overflowY: 'auto' }}>
-              <h3 style={{ fontSize: '1rem', marginBottom: '1rem' }}>Available Coils</h3>
+              <h3 style={{ fontSize: '1rem', marginBottom: '1rem' }}>Available Coils ({availableCoils.length})</h3>
               {availableCoils.map((coil) => (
                 <div key={coil.coil_id} style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', padding: '0.75rem', background: '#F8FAFC', borderRadius: '6px', marginBottom: '0.5rem' }}>
                   <Checkbox 
