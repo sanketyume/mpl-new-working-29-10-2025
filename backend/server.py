@@ -603,6 +603,35 @@ async def execute_step(step_data: StepExecution, current_user: Dict = Depends(re
     
     return {"message": f"Step {step_data.step_number} completed", "next_step": next_step, "completed": step_data.step_number == 27}
 
+@api_router.post("/packing/go-back/{work_order_id}")
+async def go_back_step(work_order_id: str, target_step: int, current_user: Dict = Depends(require_role([UserRole.OPERATOR, UserRole.SUPERVISOR]))):
+    """Allow operator to go back to a previous step to fix mistakes"""
+    wo = await db.work_orders.find_one({"id": work_order_id})
+    if not wo:
+        raise HTTPException(status_code=404, detail="Work order not found")
+    
+    if wo["packing_status"] != "IN_PROGRESS":
+        raise HTTPException(status_code=400, detail="Can only go back during active packing")
+    
+    if target_step < 1 or target_step >= wo["current_step"]:
+        raise HTTPException(status_code=400, detail="Invalid target step")
+    
+    # Update current step to target
+    await db.work_orders.update_one(
+        {"id": work_order_id},
+        {"$set": {
+            "current_step": target_step,
+            "updated_at": datetime.now(timezone.utc).isoformat()
+        }}
+    )
+    
+    await log_audit(current_user["sub"], "GO_BACK_STEP", "WORK_ORDER", work_order_id, 
+                   old_value={"step": wo["current_step"]}, 
+                   new_value={"step": target_step},
+                   reason=f"Operator navigated back from step {wo['current_step']} to step {target_step}")
+    
+    return {"message": f"Moved back to step {target_step}", "current_step": target_step}
+
 @api_router.post("/packing/pause/{work_order_id}")
 async def pause_packing(work_order_id: str, current_user: Dict = Depends(require_role([UserRole.OPERATOR, UserRole.SUPERVISOR]))):
     await db.work_orders.update_one(
