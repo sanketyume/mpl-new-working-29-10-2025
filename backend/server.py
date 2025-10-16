@@ -236,6 +236,22 @@ class DashboardStats(BaseModel):
     utilization_percentage: float
     mpl_stats: Dict[str, Any]
 
+class PackingStyleConfig(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    code: str  # DOM1, DOM2, EXP1, etc.
+    name: str  # Human-readable name
+    description: Optional[str] = None
+    materials: List[Dict[str, Any]] = []  # [{item, uom, quantity, alternates}]
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    updated_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+
+class PackingStyleCreate(BaseModel):
+    code: str
+    name: str
+    description: Optional[str] = None
+    materials: List[Dict[str, Any]] = []
+
 # Helper Functions
 def create_jwt_token(user: User) -> str:
     payload = {
