@@ -161,7 +161,7 @@ class WorkOrder(BaseModel):
 
 class AssignWorkOrder(BaseModel):
     coil_ids: List[str]
-    mpl: str  # MPL1, MPL2, or MPL3
+    # Removed mpl field - coils are assigned to system, not specific MPL
 
 class StartPacking(BaseModel):
     work_order_id: str
