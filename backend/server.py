@@ -378,6 +378,24 @@ async def get_coils(current_user: Dict = Depends(get_current_user)):
     coils = await db.coils.find({}, {"_id": 0}).to_list(1000)
     return coils
 
+@api_router.post("/coils/create-manual")
+async def create_manual_coil(coil_data: CoilCreate, current_user: Dict = Depends(require_role([UserRole.ADMIN, UserRole.PLANNER]))):
+    """Create a single coil manually"""
+    # Check if coil already exists
+    existing = await db.coils.find_one({"coil_id": coil_data.coil_id})
+    if existing:
+        raise HTTPException(status_code=400, detail=f"Coil {coil_data.coil_id} already exists")
+    
+    coil = Coil(**coil_data.model_dump())
+    doc = coil.model_dump()
+    doc['created_at'] = doc['created_at'].isoformat()
+    doc['updated_at'] = doc['updated_at'].isoformat()
+    await db.coils.insert_one(doc)
+    
+    await log_audit(current_user["sub"], "CREATE_MANUAL_COIL", "COIL", coil_data.coil_id)
+    
+    return {"message": f"Coil {coil_data.coil_id} created successfully", "coil_id": coil_data.coil_id}
+
 @api_router.post("/coils/import-mes")
 async def import_mes_coils(current_user: Dict = Depends(require_role([UserRole.ADMIN, UserRole.PLANNER]))):
     # Mock MES import - generate sample coils
