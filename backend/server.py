@@ -678,6 +678,19 @@ async def start_packing(start_data: StartPacking, current_user: Dict = Depends(g
         }}
     )
     
+    # Create scan record for Step 2 (station barcode)
+    station_barcode = f"{start_data.mpl} {start_data.station}"
+    station_scan = ScanRecord(
+        work_order_id=start_data.work_order_id,
+        step_number=2,
+        scan_type="STATION",
+        barcode=station_barcode,
+        operator_id=start_data.operator_id
+    )
+    scan_doc = station_scan.model_dump()
+    scan_doc['timestamp'] = scan_doc['timestamp'].isoformat()
+    await db.scans.insert_one(scan_doc)
+    
     # Update station
     await db.stations.update_one(
         {"id": station["id"]},
