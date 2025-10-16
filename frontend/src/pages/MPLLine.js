@@ -181,15 +181,17 @@ function MPLLine() {
                   <div className="station-body">
                     {station.state === 'IDLE' && queuedWorkOrders.length > 0 && (
                       <div>
-                        <div style={{ fontSize: '0.875rem', color: '#64748B', marginBottom: '0.75rem' }}>Ready for next coil</div>
-                        <Button 
-                          size="sm" 
-                          onClick={() => startPacking(queuedWorkOrders[0].id, station.station_code)}
-                          style={{ width: '100%' }}
-                          data-testid={`start-packing-${station.station_code}`}
+                        <div style={{ fontSize: '0.875rem', color: '#64748B', marginBottom: '0.75rem' }}>Available - Select coil to start</div>
+                        <select 
+                          style={{ width: '100%', padding: '0.5rem', borderRadius: '6px', border: '1px solid #E2E8F0', marginBottom: '0.5rem' }}
+                          onChange={(e) => e.target.value && startPacking(e.target.value, station.station_code)}
+                          defaultValue=""
                         >
-                          Start {queuedWorkOrders[0].coil_id}
-                        </Button>
+                          <option value="">Select Coil...</option>
+                          {queuedWorkOrders.map(wo => (
+                            <option key={wo.id} value={wo.id}>{wo.coil_id}</option>
+                          ))}
+                        </select>
                       </div>
                     )}
                     {station.state === 'OCCUPIED' && workOrder && (
