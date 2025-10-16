@@ -650,34 +650,106 @@ function StationWorkflow() {
               )}
 
               {step?.type === 'auto' && (
-                <div style={{ textAlign: 'center', padding: '2rem' }}>
-                  <div className="spinner" style={{ margin: '0 auto' }}></div>
-                  <p style={{ marginTop: '1rem', color: '#64748B', marginBottom: '1.5rem' }}>System validating all parameters...</p>
-                  
-                  {/* Show validation results for Step 9 */}
-                  {step.num === 9 && (
-                    <div style={{ textAlign: 'left', marginTop: '2rem', padding: '1.5rem', background: '#F0FDF4', border: '2px solid #10B981', borderRadius: '12px' }}>
-                      <h3 style={{ fontSize: '1.125rem', fontWeight: 600, color: '#065F46', marginBottom: '1rem', textAlign: 'center' }}>
-                        ✓ Validation Complete
+                <div style={{ padding: '2rem' }}>
+                  {!validationStatus ? (
+                    <div style={{ textAlign: 'center' }}>
+                      <div style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: '80px', height: '80px', borderRadius: '50%', background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)', marginBottom: '1.5rem' }}>
+                        <AlertCircle size={40} color="white" />
+                      </div>
+                      <h3 style={{ fontSize: '1.25rem', fontWeight: 600, marginBottom: '0.75rem', color: '#1E293B' }}>
+                        System Validation Required
                       </h3>
-                      
-                      <div style={{ display: 'grid', gap: '1rem' }}>
-                        {/* MPL & Station */}
-                        <div style={{ padding: '0.75rem', background: 'white', borderRadius: '8px' }}>
-                          <div style={{ fontWeight: 600, color: '#065F46', marginBottom: '0.5rem' }}>Location Confirmed</div>
-                          <div style={{ fontSize: '0.875rem' }}>
-                            <strong>MPL:</strong> {workOrder.assigned_mpl} &nbsp;|&nbsp; <strong>Station:</strong> {workOrder.assigned_station}
-                          </div>
-                        </div>
+                      <p style={{ color: '#64748B', marginBottom: '2rem', maxWidth: '500px', margin: '0 auto' }}>
+                        {step.num === 9 
+                          ? 'This step validates coil-station mapping, barcode scans, and data integrity before proceeding with packing.'
+                          : 'Final validation checks all scans, weights, and photos before completing the packing process.'
+                        }
+                      </p>
+                      <Button 
+                        onClick={runValidation} 
+                        disabled={validationRunning}
+                        size="lg"
+                        style={{ minWidth: '200px' }}
+                        data-testid="run-validation-btn"
+                      >
+                        {validationRunning ? 'Running Validation...' : '🔍 Run Validation'}
+                      </Button>
+                    </div>
+                  ) : (
+                    <div style={{ textAlign: 'left' }}>
+                      <div style={{ 
+                        padding: '1.5rem', 
+                        background: validationStatus.passed ? '#F0FDF4' : '#FEF2F2', 
+                        border: `2px solid ${validationStatus.passed ? '#10B981' : '#EF4444'}`, 
+                        borderRadius: '12px',
+                        marginBottom: '1.5rem'
+                      }}>
+                        <h3 style={{ 
+                          fontSize: '1.125rem', 
+                          fontWeight: 600, 
+                          color: validationStatus.passed ? '#065F46' : '#991B1B', 
+                          marginBottom: '1rem', 
+                          textAlign: 'center',
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          gap: '0.5rem'
+                        }}>
+                          {validationStatus.passed ? '✓ Validation Passed' : '✗ Validation Failed'}
+                        </h3>
                         
-                        {/* Coil Details */}
-                        {parsedBarcode && (
-                          <div style={{ padding: '0.75rem', background: 'white', borderRadius: '8px' }}>
-                            <div style={{ fontWeight: 600, color: '#065F46', marginBottom: '0.5rem' }}>Coil Information</div>
-                            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '0.5rem', fontSize: '0.875rem' }}>
-                              <div><strong>Coil ID:</strong> {parsedBarcode.coilId || workOrder.coil_id}</div>
-                              <div><strong>Thickness:</strong> {parsedBarcode.thickness || workOrder.coil?.thickness}mm</div>
-                              <div><strong>Width:</strong> {parsedBarcode.width || workOrder.coil?.width}mm</div>
+                        <div style={{ display: 'grid', gap: '0.75rem' }}>
+                          {validationStatus.checks.map((check, index) => (
+                            <div 
+                              key={index}
+                              style={{ 
+                                padding: '0.75rem', 
+                                background: 'white', 
+                                borderRadius: '8px',
+                                border: `1px solid ${check.passed ? '#D1FAE5' : '#FEE2E2'}`
+                              }}
+                            >
+                              <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.25rem' }}>
+                                <span style={{ fontSize: '1rem' }}>{check.passed ? '✓' : '✗'}</span>
+                                <div style={{ 
+                                  fontWeight: 600, 
+                                  color: check.passed ? '#065F46' : '#991B1B',
+                                  fontSize: '0.875rem'
+                                }}>
+                                  {check.name}
+                                </div>
+                              </div>
+                              <div style={{ 
+                                fontSize: '0.75rem', 
+                                color: '#64748B',
+                                marginLeft: '1.5rem'
+                              }}>
+                                {check.message}
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+
+                      {!validationStatus.passed && (
+                        <div style={{ padding: '1rem', background: '#FEF3C7', borderRadius: '8px', fontSize: '0.875rem', color: '#92400E', marginBottom: '1rem' }}>
+                          ⚠️ Please fix the failed validations before proceeding to the next step.
+                        </div>
+                      )}
+
+                      <div style={{ display: 'flex', gap: '0.75rem', justifyContent: 'center' }}>
+                        <Button 
+                          variant="outline"
+                          onClick={() => setValidationStatus(null)} 
+                          data-testid="rerun-validation-btn"
+                        >
+                          Run Again
+                        </Button>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )}
                               <div><strong>Diameter:</strong> {parsedBarcode.diameter || workOrder.coil?.diameter}mm</div>
                               <div><strong>Weight:</strong> {parsedBarcode.weight || workOrder.coil?.net_weight}t</div>
                               <div><strong>Style:</strong> {workOrder.coil?.packing_style}</div>
