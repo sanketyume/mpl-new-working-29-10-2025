@@ -8,6 +8,7 @@ import MPLLine from './pages/MPLLine';
 import StationWorkflow from './pages/StationWorkflow';
 import ManagerDashboard from './pages/ManagerDashboard';
 import Reports from './pages/Reports';
+import PackingStyles from './pages/PackingStyles';
 import './App.css';
 
 const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
