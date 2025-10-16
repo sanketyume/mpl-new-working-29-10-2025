@@ -71,6 +71,8 @@ function StationWorkflow() {
       const wo = response.data.find(w => w.id === workOrderId);
       if (wo) {
         setWorkOrder(wo);
+        // If packing just started (step 3), it means Steps 1 & 2 were done in wizard
+        // If resuming (step > 3), load from current step
         setCurrentStep(wo.current_step);
         
         // Fetch materials after step 8 (or if already past it)
