@@ -39,6 +39,12 @@ function Dashboard() {
               Work Orders
             </Link>
           )}
+          {user?.role === 'ADMIN' && (
+            <Link to="/packing-styles" className="nav-item" data-testid="nav-packing-styles">
+              <FileText size={20} />
+              Packing Styles
+            </Link>
+          )}
           {(user?.role === 'MANAGER' || user?.role === 'ADMIN') && (
             <Link to="/manager-dashboard" className="nav-item" data-testid="nav-manager-dashboard">
               <BarChart3 size={20} />
