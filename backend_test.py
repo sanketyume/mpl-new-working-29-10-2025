@@ -1,0 +1,382 @@
+import requests
+import sys
+import json
+from datetime import datetime
+
+class MPLSystemTester:
+    def __init__(self, base_url="https://packflow-5.preview.emergentagent.com/api"):
+        self.base_url = base_url
+        self.tokens = {}  # Store tokens for different users
+        self.tests_run = 0
+        self.tests_passed = 0
+        self.test_results = []
+
+    def run_test(self, name, method, endpoint, expected_status, data=None, headers=None, user_role=None):
+        """Run a single API test"""
+        url = f"{self.base_url}/{endpoint}"
+        test_headers = {'Content-Type': 'application/json'}
+        
+        # Add auth token if user role specified
+        if user_role and user_role in self.tokens:
+            test_headers['Authorization'] = f'Bearer {self.tokens[user_role]}'
+        elif headers:
+            test_headers.update(headers)
+
+        self.tests_run += 1
+        print(f"\n🔍 Testing {name}...")
+        
+        try:
+            if method == 'GET':
+                response = requests.get(url, headers=test_headers, timeout=10)
+            elif method == 'POST':
+                response = requests.post(url, json=data, headers=test_headers, timeout=10)
+            elif method == 'PUT':
+                response = requests.put(url, json=data, headers=test_headers, timeout=10)
+            elif method == 'DELETE':
+                response = requests.delete(url, headers=test_headers, timeout=10)
+
+            success = response.status_code == expected_status
+            if success:
+                self.tests_passed += 1
+                print(f"✅ Passed - Status: {response.status_code}")
+                try:
+                    response_data = response.json() if response.content else {}
+                except:
+                    response_data = {}
+            else:
+                print(f"❌ Failed - Expected {expected_status}, got {response.status_code}")
+                try:
+                    error_detail = response.json().get('detail', 'No detail')
+                    print(f"   Error: {error_detail}")
+                except:
+                    print(f"   Response: {response.text[:200]}")
+                response_data = {}
+
+            self.test_results.append({
+                "name": name,
+                "method": method,
+                "endpoint": endpoint,
+                "expected_status": expected_status,
+                "actual_status": response.status_code,
+                "success": success,
+                "user_role": user_role
+            })
+
+            return success, response_data
+
+        except Exception as e:
+            print(f"❌ Failed - Error: {str(e)}")
+            self.test_results.append({
+                "name": name,
+                "method": method,
+                "endpoint": endpoint,
+                "expected_status": expected_status,
+                "actual_status": "ERROR",
+                "success": False,
+                "error": str(e),
+                "user_role": user_role
+            })
+            return False, {}
+
+    def test_root_endpoint(self):
+        """Test root API endpoint"""
+        success, response = self.run_test("Root API", "GET", "", 200)
+        return success
+
+    def test_authentication(self):
+        """Test authentication for all user roles"""
+        users = [
+            {"username": "admin", "password": "admin123", "role": "admin"},
+            {"username": "planner", "password": "planner123", "role": "planner"},
+            {"username": "operator", "password": "operator123", "role": "operator"},
+            {"username": "manager", "password": "manager123", "role": "manager"}
+        ]
+        
+        auth_success = True
+        for user in users:
+            success, response = self.run_test(
+                f"Login {user['role']}",
+                "POST",
+                "auth/login",
+                200,
+                data={"username": user["username"], "password": user["password"]}
+            )
+            if success and 'access_token' in response:
+                self.tokens[user['role']] = response['access_token']
+                print(f"   Token stored for {user['role']}")
+                
+                # Test /auth/me endpoint
+                me_success, me_response = self.run_test(
+                    f"Get user info {user['role']}",
+                    "GET",
+                    "auth/me",
+                    200,
+                    user_role=user['role']
+                )
+                if not me_success:
+                    auth_success = False
+            else:
+                auth_success = False
+                
+        return auth_success
+
+    def test_coil_management(self):
+        """Test coil management endpoints"""
+        if 'admin' not in self.tokens:
+            print("❌ Admin token not available for coil tests")
+            return False
+
+        # Test import MES coils
+        success, response = self.run_test(
+            "Import MES Coils",
+            "POST",
+            "coils/import-mes",
+            200,
+            user_role='admin'
+        )
+        
+        if not success:
+            return False
+
+        # Test get coils
+        success, response = self.run_test(
+            "Get Coils",
+            "GET",
+            "coils",
+            200,
+            user_role='admin'
+        )
+        
+        return success
+
+    def test_work_orders(self):
+        """Test work order management"""
+        if 'planner' not in self.tokens:
+            print("❌ Planner token not available for work order tests")
+            return False
+
+        # Get work orders
+        success, response = self.run_test(
+            "Get Work Orders",
+            "GET",
+            "work-orders",
+            200,
+            user_role='planner'
+        )
+
+        # Get coils first to assign
+        coil_success, coil_response = self.run_test(
+            "Get Coils for Assignment",
+            "GET",
+            "coils",
+            200,
+            user_role='planner'
+        )
+
+        if coil_success and coil_response:
+            # Try to assign first coil to MPL1
+            coil_ids = [coil['coil_id'] for coil in coil_response[:2]]  # Take first 2 coils
+            if coil_ids:
+                assign_success, assign_response = self.run_test(
+                    "Assign Coils to MPL1",
+                    "POST",
+                    "work-orders/assign",
+                    200,
+                    data={"coil_ids": coil_ids, "mpl": "MPL1"},
+                    user_role='planner'
+                )
+                return assign_success
+
+        return success
+
+    def test_stations(self):
+        """Test station management"""
+        if 'operator' not in self.tokens:
+            print("❌ Operator token not available for station tests")
+            return False
+
+        # Test get stations for each MPL
+        all_success = True
+        for mpl in ["MPL1", "MPL2", "MPL3"]:
+            success, response = self.run_test(
+                f"Get {mpl} Stations",
+                "GET",
+                f"stations/{mpl}",
+                200,
+                user_role='operator'
+            )
+            if not success:
+                all_success = False
+
+        return all_success
+
+    def test_packing_workflow(self):
+        """Test packing workflow endpoints"""
+        if 'operator' not in self.tokens:
+            print("❌ Operator token not available for packing tests")
+            return False
+
+        # Get work orders to find one to start packing
+        success, work_orders = self.run_test(
+            "Get Work Orders for Packing",
+            "GET",
+            "work-orders",
+            200,
+            user_role='operator'
+        )
+
+        if success and work_orders:
+            # Find a work order that's not started
+            available_wo = None
+            for wo in work_orders:
+                if wo.get('packing_status') == 'NOT_STARTED' and wo.get('assigned_mpl'):
+                    available_wo = wo
+                    break
+
+            if available_wo:
+                # Try to start packing
+                start_success, start_response = self.run_test(
+                    "Start Packing",
+                    "POST",
+                    "packing/start",
+                    200,
+                    data={
+                        "work_order_id": available_wo['id'],
+                        "station": "MPS1",
+                        "operator_id": "test-operator-id"
+                    },
+                    user_role='operator'
+                )
+
+                if start_success:
+                    # Test execute step
+                    step_success, step_response = self.run_test(
+                        "Execute Step 1",
+                        "POST",
+                        "packing/execute-step",
+                        200,
+                        data={
+                            "work_order_id": available_wo['id'],
+                            "step_number": 1,
+                            "data": {"confirmation": True}
+                        },
+                        user_role='operator'
+                    )
+
+                    # Test pause
+                    pause_success, pause_response = self.run_test(
+                        "Pause Packing",
+                        "POST",
+                        f"packing/pause/{available_wo['id']}",
+                        200,
+                        user_role='operator'
+                    )
+
+                    return step_success and pause_success
+
+        return False
+
+    def test_dashboard_stats(self):
+        """Test dashboard statistics"""
+        if 'manager' not in self.tokens:
+            print("❌ Manager token not available for dashboard tests")
+            return False
+
+        success, response = self.run_test(
+            "Get Dashboard Stats",
+            "GET",
+            "dashboard/stats",
+            200,
+            user_role='manager'
+        )
+
+        return success
+
+    def test_reports(self):
+        """Test reporting endpoints"""
+        if 'admin' not in self.tokens:
+            print("❌ Admin token not available for report tests")
+            return False
+
+        # Get coils first to test report
+        coil_success, coil_response = self.run_test(
+            "Get Coils for Report",
+            "GET",
+            "coils",
+            200,
+            user_role='admin'
+        )
+
+        if coil_success and coil_response:
+            # Test report for first coil
+            coil_id = coil_response[0]['coil_id']
+            success, response = self.run_test(
+                f"Get Coil Report {coil_id}",
+                "GET",
+                f"reports/coil/{coil_id}",
+                200,
+                user_role='admin'
+            )
+            return success
+
+        return False
+
+def main():
+    print("🚀 Starting MPL System Backend API Tests")
+    print("=" * 50)
+    
+    tester = MPLSystemTester()
+    
+    # Test sequence
+    tests = [
+        ("Root Endpoint", tester.test_root_endpoint),
+        ("Authentication", tester.test_authentication),
+        ("Coil Management", tester.test_coil_management),
+        ("Work Orders", tester.test_work_orders),
+        ("Stations", tester.test_stations),
+        ("Dashboard Stats", tester.test_dashboard_stats),
+        ("Reports", tester.test_reports),
+        ("Packing Workflow", tester.test_packing_workflow),
+    ]
+    
+    failed_tests = []
+    
+    for test_name, test_func in tests:
+        print(f"\n{'='*20} {test_name} {'='*20}")
+        try:
+            result = test_func()
+            if not result:
+                failed_tests.append(test_name)
+        except Exception as e:
+            print(f"❌ {test_name} failed with exception: {str(e)}")
+            failed_tests.append(test_name)
+    
+    # Print final results
+    print(f"\n{'='*50}")
+    print(f"📊 Final Results:")
+    print(f"   Tests Run: {tester.tests_run}")
+    print(f"   Tests Passed: {tester.tests_passed}")
+    print(f"   Success Rate: {(tester.tests_passed/tester.tests_run*100):.1f}%" if tester.tests_run > 0 else "0%")
+    
+    if failed_tests:
+        print(f"\n❌ Failed Test Categories: {', '.join(failed_tests)}")
+    else:
+        print(f"\n✅ All test categories passed!")
+    
+    # Save detailed results
+    with open('/app/test_reports/backend_test_results.json', 'w') as f:
+        json.dump({
+            "timestamp": datetime.now().isoformat(),
+            "summary": {
+                "tests_run": tester.tests_run,
+                "tests_passed": tester.tests_passed,
+                "success_rate": (tester.tests_passed/tester.tests_run*100) if tester.tests_run > 0 else 0,
+                "failed_categories": failed_tests
+            },
+            "detailed_results": tester.test_results
+        }, f, indent=2)
+    
+    return 0 if len(failed_tests) == 0 else 1
+
+if __name__ == "__main__":
+    sys.exit(main())
