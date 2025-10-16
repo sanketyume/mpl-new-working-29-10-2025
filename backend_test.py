@@ -337,7 +337,7 @@ class MPLSystemTester:
             200,
             data={
                 "mpl": "MPL1",
-                "station": "MPS4",
+                "station": "MPS5",
                 "operator_id": "test-operator-123"
             },
             user_role='operator'
