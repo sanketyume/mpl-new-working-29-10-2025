@@ -164,18 +164,9 @@ function StationWorkflow() {
     }
 
     if (step.type === 'photo') {
-      if (!photoFile) {
-        toast.error('Please upload a photo');
-        return;
-      }
-      // Upload photo first
-      const formData = new FormData();
-      formData.append('file', photoFile);
-      try {
-        await axios.post(`${API}/packing/upload-photo/${workOrderId}?step_number=${currentStep}`, formData);
-        toast.success('Photo uploaded');
-      } catch (error) {
-        toast.error('Failed to upload photo');
+      // Check if at least one photo is uploaded
+      if (uploadedPhotos.length === 0) {
+        toast.error('Please upload at least one photo before proceeding');
         return;
       }
     }
