@@ -6,6 +6,7 @@ import Dashboard from './pages/Dashboard';
 import WorkOrders from './pages/WorkOrders';
 import MPLLine from './pages/MPLLine';
 import StartPackingWizard from './pages/StartPackingWizard';
+import DirectStartPacking from './pages/DirectStartPacking';
 import StationWorkflow from './pages/StationWorkflow';
 import ManagerDashboard from './pages/ManagerDashboard';
 import Reports from './pages/Reports';
