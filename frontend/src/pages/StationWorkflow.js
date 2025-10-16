@@ -1,0 +1,485 @@
+import { useState, useEffect, useContext } from 'react';
+import { useParams, useNavigate, Link } from 'react-router-dom';
+import { AuthContext, API } from '../App';
+import axios from 'axios';
+import { toast } from 'sonner';
+import { LayoutDashboard, Package, BarChart3, FileText, Camera, Scale, Printer, CheckCircle, AlertCircle, ArrowRight, ArrowLeft } from 'lucide-react';
+import { Button } from '../components/ui/button';
+import { Input } from '../components/ui/input';
+import { Label } from '../components/ui/label';
+
+const PACKING_STEPS = [
+  { num: 1, name: 'Select MPL', type: 'confirm', description: 'Confirm MPL line selection' },
+  { num: 2, name: 'Scan Station Barcode', type: 'scan', scanType: 'STATION', description: 'Scan station barcode (e.g., MPL1 MPS20)' },
+  { num: 3, name: 'Lift Coil from Yard', type: 'confirm', description: 'Confirm coil lifted from yard' },
+  { num: 4, name: 'Take Net Weight', type: 'weight', weightType: 'NET', description: 'Enter net weight of coil' },
+  { num: 5, name: 'Place Coil on Station', type: 'confirm', description: 'Confirm coil placed on station' },
+  { num: 6, name: 'Remove ID Sticker from Bare Coil', type: 'confirm', description: 'Remove ID sticker from coil' },
+  { num: 7, name: 'Paste ID Sticker on Station Board', type: 'confirm', description: 'Paste ID sticker on station board' },
+  { num: 8, name: 'Scan OD & Station Stickers', type: 'scan', scanType: 'COIL', description: 'Scan OD sticker and Station sticker' },
+  { num: 9, name: 'System Validation', type: 'auto', description: 'System validates coil-station mapping' },
+  { num: 10, name: 'Photo: Bare Coil & Station Stickers', type: 'photo', description: 'Capture photo of stickers' },
+  { num: 11, name: 'Start Packing', type: 'confirm', description: 'Begin packing process' },
+  { num: 12, name: 'Complete Metal Jacketing', type: 'confirm', description: 'Confirm metal jacket application' },
+  { num: 13, name: 'Acknowledge Metal Jacketing', type: 'confirm', description: 'Acknowledge metal jacketing complete' },
+  { num: 14, name: 'Move Sticker to Metal Jacket', type: 'confirm', description: 'Move sticker from station to jacket' },
+  { num: 15, name: 'Write Details on Metal Jacket', type: 'confirm', description: 'Write CoilNo, Thickness, Width on jacket' },
+  { num: 16, name: 'Scan Metal Jacket & Bare Coil Stickers', type: 'scan', scanType: 'METAL_JACKET', description: 'Scan both stickers' },
+  { num: 17, name: 'Photo: Metal Jacket & Bare Coil Stickers', type: 'photo', description: 'Capture photo of stickers' },
+  { num: 18, name: 'Mark Complete Packing', type: 'confirm', description: 'Confirm packing complete' },
+  { num: 19, name: 'Move to Gross Weighing', type: 'confirm', description: 'Move coil to weighing' },
+  { num: 20, name: 'Scan Metal Jacket & Enter Gross Weight', type: 'weight', weightType: 'GROSS', description: 'Enter gross weight' },
+  { num: 21, name: 'Shift to FG Label Pasting', type: 'confirm', description: 'Prepare for FG sticker' },
+  { num: 22, name: 'Generate Final FG Sticker', type: 'label', description: 'Generate and print FG label' },
+  { num: 23, name: 'Scan FG Sticker', type: 'scan', scanType: 'FG_STICKER', description: 'Scan generated FG sticker' },
+  { num: 24, name: 'System Validation', type: 'auto', description: 'Final data integrity check' },
+  { num: 25, name: 'Paste FG Sticker', type: 'confirm', description: 'Paste FG sticker on coil' },
+  { num: 26, name: 'Photo of Final Stickers', type: 'photo', description: 'Capture photo of final coil' },
+  { num: 27, name: 'Complete & Release Station', type: 'confirm', description: 'Mark packing complete and release station' }
+];
+
+function StationWorkflow() {
+  const { workOrderId } = useParams();
+  const { user, logout } = useContext(AuthContext);
+  const navigate = useNavigate();
+  const [workOrder, setWorkOrder] = useState(null);
+  const [currentStep, setCurrentStep] = useState(1);
+  const [scanValue, setScanValue] = useState('');
+  const [weightValue, setWeightValue] = useState('');
+  const [photoFile, setPhotoFile] = useState(null);
+  const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    fetchWorkOrder();
+  }, [workOrderId]);
+
+  const fetchWorkOrder = async () => {
+    try {
+      const response = await axios.get(`${API}/work-orders`);
+      const wo = response.data.find(w => w.id === workOrderId);
+      if (wo) {
+        setWorkOrder(wo);
+        setCurrentStep(wo.current_step);
+      }
+    } catch (error) {
+      console.error('Failed to fetch work order', error);
+    }
+  };
+
+  const executeStep = async () => {
+    const step = PACKING_STEPS.find(s => s.num === currentStep);
+    if (!step) return;
+
+    const stepData = {
+      work_order_id: workOrderId,
+      step_number: currentStep,
+      data: {}
+    };
+
+    // Validate based on step type
+    if (step.type === 'scan') {
+      if (!scanValue) {
+        toast.error('Please enter scan value');
+        return;
+      }
+      stepData.data.scan = scanValue;
+      stepData.data.scan_type = step.scanType;
+    }
+
+    if (step.type === 'weight') {
+      if (!weightValue) {
+        toast.error('Please enter weight value');
+        return;
+      }
+      stepData.data.weight = parseFloat(weightValue);
+      stepData.data.weight_type = step.weightType;
+    }
+
+    if (step.type === 'photo') {
+      if (!photoFile) {
+        toast.error('Please upload a photo');
+        return;
+      }
+      // Upload photo first
+      const formData = new FormData();
+      formData.append('file', photoFile);
+      try {
+        await axios.post(`${API}/packing/upload-photo/${workOrderId}?step_number=${currentStep}`, formData);
+        toast.success('Photo uploaded');
+      } catch (error) {
+        toast.error('Failed to upload photo');
+        return;
+      }
+    }
+
+    setLoading(true);
+    try {
+      const response = await axios.post(`${API}/packing/execute-step`, stepData);
+      toast.success(response.data.message);
+      
+      // Clear inputs
+      setScanValue('');
+      setWeightValue('');
+      setPhotoFile(null);
+
+      if (response.data.completed) {
+        toast.success('Packing completed! Station released.');
+        setTimeout(() => navigate(`/mpl/${workOrder.assigned_mpl}`), 1500);
+      } else {
+        setCurrentStep(response.data.next_step);
+        fetchWorkOrder();
+      }
+    } catch (error) {
+      toast.error(error.response?.data?.detail || 'Failed to execute step');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const pausePacking = async () => {
+    try {
+      await axios.post(`${API}/packing/pause/${workOrderId}`);
+      toast.success('Packing paused');
+      navigate(`/mpl/${workOrder.assigned_mpl}`);
+    } catch (error) {
+      toast.error('Failed to pause packing');
+    }
+  };
+
+  const abortPacking = async () => {
+    const reason = prompt('Enter reason for aborting:');
+    if (!reason) return;
+
+    try {
+      await axios.post(`${API}/packing/abort/${workOrderId}?reason=${encodeURIComponent(reason)}`);
+      toast.success('Packing aborted');
+      navigate(`/mpl/${workOrder.assigned_mpl}`);
+    } catch (error) {
+      toast.error('Failed to abort packing');
+    }
+  };
+
+  if (!workOrder) {
+    return <div className="loading-screen">Loading work order...</div>;
+  }
+
+  const step = PACKING_STEPS.find(s => s.num === currentStep);
+  const progress = (currentStep / 27) * 100;
+
+  return (
+    <div className="page-container" data-testid="station-workflow-page">
+      <div className="sidebar">
+        <div className="sidebar-header">
+          <div className="sidebar-logo">MPL System</div>
+        </div>
+        <nav className="sidebar-nav">
+          <Link to="/" className="nav-item" data-testid="nav-dashboard">
+            <LayoutDashboard size={20} />
+            Dashboard
+          </Link>
+          {(user?.role === 'PLANNER' || user?.role === 'ADMIN' || user?.role === 'SUPERVISOR') && (
+            <Link to="/work-orders" className="nav-item" data-testid="nav-work-orders">
+              <Package size={20} />
+              Work Orders
+            </Link>
+          )}
+        </nav>
+        <div className="sidebar-footer">
+          <div className="user-info">
+            <div className="user-avatar">{user?.full_name?.charAt(0) || 'U'}</div>
+            <div className="user-details">
+              <h4>{user?.full_name}</h4>
+              <p>{user?.role}</p>
+            </div>
+          </div>
+          <button onClick={logout} className="logout-btn" data-testid="logout-btn">Logout</button>
+        </div>
+      </div>
+      <div className="main-content">
+        <div className="content-header">
+          <div>
+            <h1>Station Workflow</h1>
+            <p style={{ fontSize: '0.875rem', color: '#64748B', marginTop: '0.25rem' }}>
+              {workOrder.assigned_mpl} - {workOrder.assigned_station} | Coil: {workOrder.coil_id}
+            </p>
+          </div>
+          <div style={{ display: 'flex', gap: '0.75rem' }}>
+            <Button variant="outline" onClick={pausePacking} data-testid="pause-btn">Pause</Button>
+            <Button variant="destructive" onClick={abortPacking} data-testid="abort-btn">Abort</Button>
+          </div>
+        </div>
+        <div className="content-body">
+          {/* Progress Bar */}
+          <div className="card" style={{ marginBottom: '2rem' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '0.5rem' }}>
+              <span style={{ fontWeight: 600, fontSize: '0.875rem' }}>Step {currentStep} of 27</span>
+              <span style={{ fontSize: '0.875rem', color: '#64748B' }}>{progress.toFixed(0)}% Complete</span>
+            </div>
+            <div style={{ width: '100%', height: '12px', background: '#E2E8F0', borderRadius: '9999px', overflow: 'hidden' }}>
+              <div style={{ width: `${progress}%`, height: '100%', background: 'linear-gradient(90deg, #4A90E2 0%, #357ABD 100%)', transition: 'width 0.5s' }}></div>
+            </div>
+          </div>
+
+          {/* Step Card */}
+          <div className="step-card" data-testid="step-card">
+            <div className="step-header">
+              <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
+                <div className="step-number-badge">{currentStep}</div>
+                <div>
+                  <h2 style={{ fontSize: '1.5rem', fontWeight: 700, marginBottom: '0.25rem' }}>{step?.name}</h2>
+                  <p style={{ color: '#64748B', fontSize: '0.875rem' }}>{step?.description}</p>
+                </div>
+              </div>
+            </div>
+
+            <div className="step-body">
+              {step?.type === 'scan' && (
+                <div>
+                  <Label htmlFor="scan-input">Scan Barcode</Label>
+                  <Input
+                    id="scan-input"
+                    placeholder="Scan or enter barcode"
+                    value={scanValue}
+                    onChange={(e) => setScanValue(e.target.value)}
+                    onKeyPress={(e) => e.key === 'Enter' && executeStep()}
+                    autoFocus
+                    data-testid="scan-input"
+                  />
+                  <div style={{ marginTop: '0.5rem', fontSize: '0.75rem', color: '#64748B' }}>
+                    Expected format: {step.scanType === 'STATION' ? 'MPL1 MPS20' : 'Barcode string'}
+                  </div>
+                </div>
+              )}
+
+              {step?.type === 'weight' && (
+                <div>
+                  <Label htmlFor="weight-input">Enter Weight (tons)</Label>
+                  <div style={{ display: 'flex', gap: '0.75rem', alignItems: 'flex-end' }}>
+                    <div style={{ flex: 1 }}>
+                      <Input
+                        id="weight-input"
+                        type="number"
+                        step="0.1"
+                        placeholder="Enter weight"
+                        value={weightValue}
+                        onChange={(e) => setWeightValue(e.target.value)}
+                        autoFocus
+                        data-testid="weight-input"
+                      />
+                    </div>
+                    <div style={{ display: 'flex', alignItems: 'center', padding: '0.625rem', background: '#F8FAFC', borderRadius: '6px' }}>
+                      <Scale size={20} color="#4A90E2" />
+                      <span style={{ marginLeft: '0.5rem', fontSize: '0.875rem', fontWeight: 500 }}>tons</span>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {step?.type === 'photo' && (
+                <div>
+                  <Label htmlFor="photo-input">Upload Photo</Label>
+                  <div className="photo-upload-area">
+                    <input
+                      id="photo-input"
+                      type="file"
+                      accept="image/*"
+                      capture="environment"
+                      onChange={(e) => setPhotoFile(e.target.files[0])}
+                      style={{ display: 'none' }}
+                      data-testid="photo-input"
+                    />
+                    <label htmlFor="photo-input" className="photo-upload-label">
+                      <Camera size={32} color="#4A90E2" />
+                      <span style={{ marginTop: '0.75rem', fontSize: '0.875rem', color: '#64748B' }}>
+                        {photoFile ? photoFile.name : 'Click to capture or upload photo'}
+                      </span>
+                    </label>
+                  </div>
+                </div>
+              )}
+
+              {step?.type === 'confirm' && (
+                <div style={{ textAlign: 'center', padding: '2rem' }}>
+                  <CheckCircle size={64} color="#10B981" style={{ margin: '0 auto' }} />
+                  <p style={{ marginTop: '1rem', color: '#64748B' }}>Click Next to confirm this step</p>
+                </div>
+              )}
+
+              {step?.type === 'auto' && (
+                <div style={{ textAlign: 'center', padding: '2rem' }}>
+                  <div className="spinner" style={{ margin: '0 auto' }}></div>
+                  <p style={{ marginTop: '1rem', color: '#64748B' }}>System validating...</p>
+                </div>
+              )}
+
+              {step?.type === 'label' && (
+                <div style={{ textAlign: 'center', padding: '2rem' }}>
+                  <Printer size={64} color="#4A90E2" style={{ margin: '0 auto' }} />
+                  <p style={{ marginTop: '1rem', color: '#64748B' }}>FG label will be generated and sent to printer</p>
+                  <div style={{ marginTop: '1rem', padding: '1rem', background: '#F8FAFC', borderRadius: '8px', textAlign: 'left' }}>
+                    <div style={{ fontSize: '0.75rem', color: '#64748B', marginBottom: '0.5rem' }}>Label Preview:</div>
+                    <div style={{ fontWeight: 600 }}>Coil ID: {workOrder.coil_id}</div>
+                    <div style={{ fontSize: '0.875rem' }}>Style: {workOrder.coil?.packing_style}</div>
+                    <div style={{ fontSize: '0.875rem' }}>Dims: {workOrder.coil?.thickness}mm × {workOrder.coil?.width}mm</div>
+                  </div>
+                </div>
+              )}
+            </div>
+
+            <div className="step-footer">
+              <Button onClick={executeStep} disabled={loading} size="lg" style={{ width: '100%' }} data-testid="next-step-btn">
+                {loading ? 'Processing...' : currentStep === 27 ? 'Complete Packing' : 'Next Step'}
+                {!loading && <ArrowRight size={20} style={{ marginLeft: '0.5rem' }} />}
+              </Button>
+            </div>
+          </div>
+
+          {/* Step List */}
+          <div className="card" style={{ marginTop: '2rem' }}>
+            <h3 style={{ marginBottom: '1rem', fontSize: '1.125rem', fontWeight: 600 }}>All Steps</h3>
+            <div className="steps-list">
+              {PACKING_STEPS.map((s) => (
+                <div
+                  key={s.num}
+                  className={`step-item ${s.num < currentStep ? 'completed' : s.num === currentStep ? 'current' : 'pending'}`}
+                  data-testid={`step-item-${s.num}`}
+                >
+                  <div className="step-item-number">{s.num}</div>
+                  <div className="step-item-content">
+                    <div className="step-item-name">{s.name}</div>
+                    <div className="step-item-type">{s.type}</div>
+                  </div>
+                  {s.num < currentStep && <CheckCircle size={20} color="#10B981" />}
+                  {s.num === currentStep && <AlertCircle size={20} color="#4A90E2" />}
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <style jsx>{`
+        .step-card {
+          background: white;
+          border-radius: 16px;
+          box-shadow: 0 4px 6px rgba(0, 0, 0, 0.07);
+          overflow: hidden;
+        }
+        .step-header {
+          padding: 2rem;
+          background: linear-gradient(135deg, #EBF5FF 0%, #FFFFFF 100%);
+          border-bottom: 1px solid #E2E8F0;
+        }
+        .step-number-badge {
+          width: 60px;
+          height: 60px;
+          border-radius: 50%;
+          background: linear-gradient(135deg, #4A90E2 0%, #357ABD 100%);
+          color: white;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          font-size: 1.5rem;
+          font-weight: 700;
+          box-shadow: 0 4px 6px rgba(74, 144, 226, 0.3);
+        }
+        .step-body {
+          padding: 2rem;
+          min-height: 200px;
+        }
+        .step-footer {
+          padding: 1.5rem 2rem;
+          background: #F8FAFC;
+          border-top: 1px solid #E2E8F0;
+        }
+        .photo-upload-area {
+          margin-top: 0.5rem;
+          border: 2px dashed #CBD5E1;
+          border-radius: 12px;
+          padding: 2rem;
+          text-align: center;
+          transition: border-color 0.2s;
+        }
+        .photo-upload-area:hover {
+          border-color: #4A90E2;
+        }
+        .photo-upload-label {
+          display: flex;
+          flex-direction: column;
+          align-items: center;
+          cursor: pointer;
+        }
+        .steps-list {
+          display: flex;
+          flex-direction: column;
+          gap: 0.5rem;
+        }
+        .step-item {
+          display: flex;
+          align-items: center;
+          gap: 1rem;
+          padding: 0.75rem;
+          border-radius: 8px;
+          transition: background 0.2s;
+        }
+        .step-item.completed {
+          background: #F0FDF4;
+        }
+        .step-item.current {
+          background: #EBF5FF;
+          border: 2px solid #4A90E2;
+        }
+        .step-item.pending {
+          background: #F8FAFC;
+        }
+        .step-item-number {
+          width: 32px;
+          height: 32px;
+          border-radius: 50%;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          font-weight: 600;
+          font-size: 0.875rem;
+        }
+        .step-item.completed .step-item-number {
+          background: #D1FAE5;
+          color: #065F46;
+        }
+        .step-item.current .step-item-number {
+          background: #DBEAFE;
+          color: #1E40AF;
+        }
+        .step-item.pending .step-item-number {
+          background: #E2E8F0;
+          color: #64748B;
+        }
+        .step-item-content {
+          flex: 1;
+        }
+        .step-item-name {
+          font-weight: 500;
+          font-size: 0.875rem;
+          color: #1E293B;
+        }
+        .step-item-type {
+          font-size: 0.75rem;
+          color: #64748B;
+        }
+        .spinner {
+          width: 48px;
+          height: 48px;
+          border: 4px solid #E2E8F0;
+          border-top-color: #4A90E2;
+          border-radius: 50%;
+          animation: spin 1s linear infinite;
+        }
+        @keyframes spin {
+          to { transform: rotate(360deg); }
+        }
+      `}</style>
+    </div>
+  );
+}
+
+export default StationWorkflow;
