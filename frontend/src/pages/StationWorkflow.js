@@ -458,10 +458,28 @@ function StationWorkflow() {
             </div>
 
             <div className="step-footer">
-              <Button onClick={executeStep} disabled={loading} size="lg" style={{ width: '100%' }} data-testid="next-step-btn">
-                {loading ? 'Processing...' : currentStep === 27 ? 'Complete Packing' : 'Next Step'}
-                {!loading && <ArrowRight size={20} style={{ marginLeft: '0.5rem' }} />}
-              </Button>
+              <div style={{ display: 'flex', gap: '0.75rem' }}>
+                {currentStep > 3 && (
+                  <Button 
+                    variant="outline" 
+                    onClick={goBack} 
+                    style={{ flex: '0 0 auto' }}
+                    data-testid="step-back-btn"
+                  >
+                    <ArrowLeft size={16} /> Back
+                  </Button>
+                )}
+                <Button 
+                  onClick={executeStep} 
+                  disabled={loading} 
+                  size="lg" 
+                  style={{ flex: 1 }}
+                  data-testid="next-step-btn"
+                >
+                  {loading ? 'Processing...' : currentStep === 27 ? 'Complete Packing' : 'Next Step'}
+                  {!loading && <ArrowRight size={20} style={{ marginLeft: '0.5rem' }} />}
+                </Button>
+              </div>
             </div>
           </div>
 
