@@ -589,6 +589,9 @@ def main():
         ("Dashboard Stats", tester.test_dashboard_stats),
         ("Reports", tester.test_reports),
         ("Packing Workflow", tester.test_packing_workflow),
+        ("Direct Start Packing", tester.test_direct_start_packing),
+        ("Regular Packing Step 8 Validation", tester.test_regular_packing_step8_validation),
+        ("Barcode Format Validation", tester.test_barcode_format_validation),
     ]
     
     failed_tests = []
