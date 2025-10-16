@@ -204,6 +204,27 @@ function StationWorkflow() {
     }
   };
 
+  const goToStep = async (targetStep) => {
+    if (targetStep >= currentStep) {
+      toast.error('Can only go back to previous steps');
+      return;
+    }
+
+    if (!window.confirm(`Go back to step ${targetStep}? This will allow you to re-do this step.`)) {
+      return;
+    }
+
+    try {
+      const response = await axios.post(`${API}/packing/go-back/${workOrderId}?target_step=${targetStep}`);
+      setCurrentStep(response.data.current_step);
+      toast.success(`Moved to step ${response.data.current_step}`);
+      fetchWorkOrder();
+      fetchStepData();
+    } catch (error) {
+      toast.error('Failed to go to step');
+    }
+  };
+
   if (!workOrder) {
     return <div className="loading-screen">Loading work order...</div>;
   }
