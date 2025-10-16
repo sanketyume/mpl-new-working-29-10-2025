@@ -169,6 +169,11 @@ class StartPacking(BaseModel):
     station: str  # Determined from Step 2 barcode scan
     operator_id: str
 
+class DirectStartPacking(BaseModel):
+    mpl: str  # Selected in Step 1
+    station: str  # Determined from Step 2 barcode scan
+    operator_id: str
+
 class StepExecution(BaseModel):
     work_order_id: str
     step_number: int
