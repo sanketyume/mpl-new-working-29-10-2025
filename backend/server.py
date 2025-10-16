@@ -1099,6 +1099,28 @@ async def validate_step(work_order_id: str, step_number: int, current_user: Dict
                 "passed": True,
                 "message": "No duplicate assignments"
             })
+        
+        # Check 7: Coil is from authorized work order list
+        # Ensure the coil being packed was properly assigned (not a random coil)
+        authorized_coil = await db.work_orders.find_one({
+            "coil_id": wo["coil_id"],
+            "assigned_mpl": {"$ne": None},
+            "id": work_order_id
+        })
+        
+        if not authorized_coil:
+            validation_results["checks"].append({
+                "name": "Work Order Authorization",
+                "passed": False,
+                "message": f"Coil {wo['coil_id']} is not properly authorized in work order list"
+            })
+            validation_results["passed"] = False
+        else:
+            validation_results["checks"].append({
+                "name": "Work Order Authorization",
+                "passed": True,
+                "message": f"Coil properly assigned to {wo['assigned_mpl']}"
+            })
     
     elif step_number == 24:
         # Step 24: Final data integrity check
