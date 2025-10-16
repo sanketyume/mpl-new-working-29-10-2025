@@ -67,8 +67,45 @@ function WorkOrders() {
       const response = await axios.post(`${API}/coils/import-mes`);
       toast.success(response.data.message);
       fetchCoils();
+      fetchWorkOrders();
     } catch (error) {
       toast.error('Failed to import MES coils');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const createManualCoil = async () => {
+    // Validation
+    if (!newCoil.coil_id || !newCoil.thickness || !newCoil.width || !newCoil.diameter || !newCoil.net_weight) {
+      toast.error('Please fill all required fields');
+      return;
+    }
+
+    setLoading(true);
+    try {
+      const response = await axios.post(`${API}/coils/create-manual`, {
+        coil_id: newCoil.coil_id,
+        thickness: parseFloat(newCoil.thickness),
+        width: parseFloat(newCoil.width),
+        diameter: parseFloat(newCoil.diameter),
+        net_weight: parseFloat(newCoil.net_weight),
+        packing_style: newCoil.packing_style
+      });
+      toast.success(response.data.message);
+      setShowCreateCoilModal(false);
+      setNewCoil({
+        coil_id: '',
+        thickness: '',
+        width: '',
+        diameter: '',
+        net_weight: '',
+        packing_style: 'DOM1'
+      });
+      fetchCoils();
+      fetchWorkOrders();
+    } catch (error) {
+      toast.error(error.response?.data?.detail || 'Failed to create coil');
     } finally {
       setLoading(false);
     }
