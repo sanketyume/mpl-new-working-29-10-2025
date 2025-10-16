@@ -37,7 +37,7 @@ function Dashboard() {
             <Package size={20} />
             Work Orders
           </Link>
-          <Link to="/start-packing-direct" className="nav-item" data-testid="nav-start-packing-direct">
+          <Link to="/direct-start-packing" className="nav-item" data-testid="nav-start-packing-direct">
             <Package size={20} />
             Start Packing
           </Link>
