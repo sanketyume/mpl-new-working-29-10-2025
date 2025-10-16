@@ -461,6 +461,32 @@ async def unassign_work_order(work_order_id: str, current_user: Dict = Depends(r
     await manager.broadcast({"type": "work_orders_updated"})
     return {"message": "Work order unassigned"}
 
+@api_router.put("/work-orders/{work_order_id}/net-weight")
+async def update_net_weight(work_order_id: str, weight_data: Dict[str, float], current_user: Dict = Depends(get_current_user)):
+    """Update net weight for a work order before packing starts"""
+    wo = await db.work_orders.find_one({"id": work_order_id})
+    if not wo:
+        raise HTTPException(status_code=404, detail="Work order not found")
+    
+    if wo["packing_status"] != "NOT_STARTED":
+        raise HTTPException(status_code=400, detail="Can only update weight before packing starts")
+    
+    net_weight = weight_data.get("net_weight")
+    if not net_weight or net_weight <= 0:
+        raise HTTPException(status_code=400, detail="Invalid weight value")
+    
+    # Update coil net weight
+    await db.coils.update_one(
+        {"coil_id": wo["coil_id"]},
+        {"$set": {"net_weight": net_weight, "updated_at": datetime.now(timezone.utc).isoformat()}}
+    )
+    
+    await log_audit(current_user["sub"], "UPDATE_NET_WEIGHT", "COIL", wo["coil_id"], 
+                   old_value={"net_weight": wo.get("coil", {}).get("net_weight")},
+                   new_value={"net_weight": net_weight})
+    
+    return {"message": "Net weight updated", "net_weight": net_weight}
+
 # Station Routes
 @api_router.get("/stations/{mpl}", response_model=List[Station])
 async def get_stations(mpl: str, current_user: Dict = Depends(get_current_user)):
