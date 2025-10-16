@@ -1,4 +1,5 @@
-from fastapi import FastAPI, APIRouter
+from fastapi import FastAPI, APIRouter, HTTPException, Depends, status, UploadFile, File, WebSocket, WebSocketDisconnect
+from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from dotenv import load_dotenv
 from starlette.middleware.cors import CORSMiddleware
 from motor.motor_asyncio import AsyncIOMotorClient
@@ -6,10 +7,14 @@ import os
 import logging
 from pathlib import Path
 from pydantic import BaseModel, Field, ConfigDict
-from typing import List
+from typing import List, Optional, Dict, Any
 import uuid
-from datetime import datetime, timezone
-
+from datetime import datetime, timezone, timedelta
+import jwt
+import bcrypt
+import hashlib
+import base64
+from enum import Enum
 
 ROOT_DIR = Path(__file__).parent
 load_dotenv(ROOT_DIR / '.env')
@@ -19,54 +24,737 @@ mongo_url = os.environ['MONGO_URL']
 client = AsyncIOMotorClient(mongo_url)
 db = client[os.environ['DB_NAME']]
 
-# Create the main app without a prefix
-app = FastAPI()
+# JWT Configuration
+JWT_SECRET = os.environ.get('JWT_SECRET', 'mpl-secret-key-change-in-production')
+JWT_ALGORITHM = 'HS256'
+JWT_EXPIRATION_HOURS = 24
 
-# Create a router with the /api prefix
+security = HTTPBearer()
+
+# Create the main app
+app = FastAPI()
 api_router = APIRouter(prefix="/api")
 
+# WebSocket connection manager
+class ConnectionManager:
+    def __init__(self):
+        self.active_connections: List[WebSocket] = []
 
-# Define Models
-class StatusCheck(BaseModel):
-    model_config = ConfigDict(extra="ignore")  # Ignore MongoDB's _id field
-    
+    async def connect(self, websocket: WebSocket):
+        await websocket.accept()
+        self.active_connections.append(websocket)
+
+    def disconnect(self, websocket: WebSocket):
+        self.active_connections.remove(websocket)
+
+    async def broadcast(self, message: dict):
+        for connection in self.active_connections:
+            try:
+                await connection.send_json(message)
+            except:
+                pass
+
+manager = ConnectionManager()
+
+# Enums
+class UserRole(str, Enum):
+    ADMIN = "ADMIN"
+    PLANNER = "PLANNER"
+    OPERATOR = "OPERATOR"
+    SUPERVISOR = "SUPERVISOR"
+    MANAGER = "MANAGER"
+
+class MESStatus(str, Enum):
+    ZA = "ZA"  # Available
+    ZR = "ZR"  # Reserved
+    ZP = "ZP"  # In Progress
+    ZC = "ZC"  # Completed
+
+class PackingStatus(str, Enum):
+    NOT_STARTED = "NOT_STARTED"
+    IN_PROGRESS = "IN_PROGRESS"
+    PAUSED = "PAUSED"
+    COMPLETED = "COMPLETED"
+    ABORTED = "ABORTED"
+
+class StationState(str, Enum):
+    IDLE = "IDLE"
+    OCCUPIED = "OCCUPIED"
+    WAITING_APPROVAL = "WAITING_APPROVAL"
+    COMPLETED = "COMPLETED"
+    LOCKED = "LOCKED"
+
+class PackingStyle(str, Enum):
+    DOM1 = "DOM1"
+    DOM2 = "DOM2"
+    EXP1 = "EXP1"
+    EXP2 = "EXP2"
+
+# Models
+class UserLogin(BaseModel):
+    username: str
+    password: str
+
+class UserCreate(BaseModel):
+    username: str
+    password: str
+    role: UserRole
+    full_name: str
+
+class User(BaseModel):
+    model_config = ConfigDict(extra="ignore")
     id: str = Field(default_factory=lambda: str(uuid.uuid4()))
-    client_name: str
+    username: str
+    role: UserRole
+    full_name: str
+    status: str = "ACTIVE"
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    last_login: Optional[datetime] = None
+
+class TokenResponse(BaseModel):
+    access_token: str
+    token_type: str = "bearer"
+    user: User
+
+class Coil(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    coil_id: str  # e.g., "24AC40002"
+    mes_status: MESStatus = MESStatus.ZA
+    thickness: float  # mm
+    width: float  # mm
+    diameter: float  # mm
+    net_weight: float  # tons
+    gross_weight: Optional[float] = None
+    packing_style: PackingStyle
+    customer: Optional[str] = None
+    order_number: Optional[str] = None
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    updated_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+
+class CoilCreate(BaseModel):
+    coil_id: str
+    thickness: float
+    width: float
+    diameter: float
+    net_weight: float
+    packing_style: PackingStyle
+    customer: Optional[str] = None
+    order_number: Optional[str] = None
+
+class WorkOrder(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    coil_id: str
+    coil: Optional[Dict[str, Any]] = None
+    assigned_mpl: Optional[str] = None  # MPL1, MPL2, MPL3
+    assigned_station: Optional[str] = None  # MPS1-MPS20
+    packing_status: PackingStatus = PackingStatus.NOT_STARTED
+    current_step: int = 0
+    assigned_by: Optional[str] = None
+    assigned_at: Optional[datetime] = None
+    started_at: Optional[datetime] = None
+    completed_at: Optional[datetime] = None
+    operator_id: Optional[str] = None
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    updated_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+
+class AssignWorkOrder(BaseModel):
+    coil_ids: List[str]
+    mpl: str  # MPL1, MPL2, or MPL3
+
+class StartPacking(BaseModel):
+    work_order_id: str
+    station: str  # e.g., "MPS1"
+    operator_id: str
+
+class StepExecution(BaseModel):
+    work_order_id: str
+    step_number: int
+    data: Dict[str, Any]  # Flexible data for scans, weights, confirmations
+
+class Station(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    mpl: str  # MPL1, MPL2, MPL3
+    station_number: int  # 1-20
+    station_code: str  # MPS1-MPS20
+    state: StationState = StationState.IDLE
+    current_work_order_id: Optional[str] = None
+    current_coil_id: Optional[str] = None
+    operator_id: Optional[str] = None
+    locked_reason: Optional[str] = None
+    updated_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+
+class ScanRecord(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    work_order_id: str
+    step_number: int
+    scan_type: str  # "COIL", "STATION", "METAL_JACKET", "FG_STICKER"
+    barcode: str
+    operator_id: str
     timestamp: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
 
-class StatusCheckCreate(BaseModel):
-    client_name: str
+class PhotoRecord(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    work_order_id: str
+    step_number: int
+    filename: str
+    file_path: str
+    file_hash: str
+    operator_id: str
+    timestamp: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
 
-# Add your routes to the router instead of directly to app
-@api_router.get("/")
-async def root():
-    return {"message": "Hello World"}
+class WeightRecord(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    work_order_id: str
+    weight_type: str  # "NET", "GROSS", "TARE"
+    weight_value: float  # tons
+    operator_id: str
+    timestamp: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
 
-@api_router.post("/status", response_model=StatusCheck)
-async def create_status_check(input: StatusCheckCreate):
-    status_dict = input.model_dump()
-    status_obj = StatusCheck(**status_dict)
-    
-    # Convert to dict and serialize datetime to ISO string for MongoDB
-    doc = status_obj.model_dump()
+class AuditLog(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    user_id: str
+    action: str
+    entity_type: str
+    entity_id: str
+    old_value: Optional[Dict[str, Any]] = None
+    new_value: Optional[Dict[str, Any]] = None
+    reason: Optional[str] = None
+    timestamp: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+
+class DashboardStats(BaseModel):
+    total_coils: int
+    completed_today: int
+    in_progress: int
+    avg_pack_time_minutes: float
+    utilization_percentage: float
+    mpl_stats: Dict[str, Any]
+
+# Helper Functions
+def create_jwt_token(user: User) -> str:
+    payload = {
+        "sub": user.id,
+        "username": user.username,
+        "role": user.role,
+        "exp": datetime.now(timezone.utc) + timedelta(hours=JWT_EXPIRATION_HOURS)
+    }
+    return jwt.encode(payload, JWT_SECRET, algorithm=JWT_ALGORITHM)
+
+async def get_current_user(credentials: HTTPAuthorizationCredentials = Depends(security)) -> Dict[str, Any]:
+    try:
+        token = credentials.credentials
+        payload = jwt.decode(token, JWT_SECRET, algorithms=[JWT_ALGORITHM])
+        return payload
+    except jwt.ExpiredSignatureError:
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Token expired")
+    except jwt.InvalidTokenError:
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid token")
+
+async def require_role(required_roles: List[UserRole]):
+    async def role_checker(current_user: Dict[str, Any] = Depends(get_current_user)):
+        if current_user.get("role") not in required_roles:
+            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Insufficient permissions")
+        return current_user
+    return role_checker
+
+async def log_audit(user_id: str, action: str, entity_type: str, entity_id: str, old_value: Optional[Dict] = None, new_value: Optional[Dict] = None, reason: Optional[str] = None):
+    audit = AuditLog(
+        user_id=user_id,
+        action=action,
+        entity_type=entity_type,
+        entity_id=entity_id,
+        old_value=old_value,
+        new_value=new_value,
+        reason=reason
+    )
+    doc = audit.model_dump()
     doc['timestamp'] = doc['timestamp'].isoformat()
-    
-    _ = await db.status_checks.insert_one(doc)
-    return status_obj
+    await db.audit_logs.insert_one(doc)
 
-@api_router.get("/status", response_model=List[StatusCheck])
-async def get_status_checks():
-    # Exclude MongoDB's _id field from the query results
-    status_checks = await db.status_checks.find({}, {"_id": 0}).to_list(1000)
+# Auth Routes
+@api_router.post("/auth/register", response_model=User)
+async def register(user_data: UserCreate):
+    # Check if user exists
+    existing = await db.users.find_one({"username": user_data.username})
+    if existing:
+        raise HTTPException(status_code=400, detail="Username already exists")
     
-    # Convert ISO string timestamps back to datetime objects
-    for check in status_checks:
-        if isinstance(check['timestamp'], str):
-            check['timestamp'] = datetime.fromisoformat(check['timestamp'])
+    # Hash password
+    hashed_password = bcrypt.hashpw(user_data.password.encode('utf-8'), bcrypt.gensalt())
     
-    return status_checks
+    user = User(
+        username=user_data.username,
+        role=user_data.role,
+        full_name=user_data.full_name
+    )
+    
+    doc = user.model_dump()
+    doc['created_at'] = doc['created_at'].isoformat()
+    doc['password_hash'] = hashed_password.decode('utf-8')
+    
+    await db.users.insert_one(doc)
+    return user
 
-# Include the router in the main app
+@api_router.post("/auth/login", response_model=TokenResponse)
+async def login(credentials: UserLogin):
+    user_doc = await db.users.find_one({"username": credentials.username})
+    if not user_doc:
+        raise HTTPException(status_code=401, detail="Invalid credentials")
+    
+    if not bcrypt.checkpw(credentials.password.encode('utf-8'), user_doc['password_hash'].encode('utf-8')):
+        raise HTTPException(status_code=401, detail="Invalid credentials")
+    
+    # Update last login
+    await db.users.update_one(
+        {"username": credentials.username},
+        {"$set": {"last_login": datetime.now(timezone.utc).isoformat()}}
+    )
+    
+    user = User(
+        id=user_doc['id'],
+        username=user_doc['username'],
+        role=user_doc['role'],
+        full_name=user_doc['full_name'],
+        status=user_doc.get('status', 'ACTIVE')
+    )
+    
+    token = create_jwt_token(user)
+    return TokenResponse(access_token=token, user=user)
+
+@api_router.get("/auth/me", response_model=User)
+async def get_me(current_user: Dict[str, Any] = Depends(get_current_user)):
+    user_doc = await db.users.find_one({"id": current_user["sub"]}, {"_id": 0})
+    if not user_doc:
+        raise HTTPException(status_code=404, detail="User not found")
+    return User(**user_doc)
+
+# Coil Routes (Mock MES Integration)
+@api_router.post("/coils", response_model=Coil)
+async def create_coil(coil_data: CoilCreate, current_user: Dict = Depends(get_current_user)):
+    coil = Coil(**coil_data.model_dump())
+    doc = coil.model_dump()
+    doc['created_at'] = doc['created_at'].isoformat()
+    doc['updated_at'] = doc['updated_at'].isoformat()
+    await db.coils.insert_one(doc)
+    
+    await log_audit(current_user["sub"], "CREATE", "COIL", coil.id, new_value=doc)
+    return coil
+
+@api_router.get("/coils", response_model=List[Coil])
+async def get_coils(current_user: Dict = Depends(get_current_user)):
+    coils = await db.coils.find({}, {"_id": 0}).to_list(1000)
+    return coils
+
+@api_router.post("/coils/import-mes")
+async def import_mes_coils(current_user: Dict = Depends(require_role([UserRole.ADMIN, UserRole.PLANNER]))):
+    # Mock MES import - generate sample coils
+    sample_coils = [
+        CoilCreate(coil_id=f"24AC{40000 + i}", thickness=3.6, width=1250, diameter=1500, net_weight=23.6, packing_style=PackingStyle.DOM1)
+        for i in range(1, 11)
+    ]
+    
+    imported_count = 0
+    for coil_data in sample_coils:
+        existing = await db.coils.find_one({"coil_id": coil_data.coil_id})
+        if not existing:
+            coil = Coil(**coil_data.model_dump())
+            doc = coil.model_dump()
+            doc['created_at'] = doc['created_at'].isoformat()
+            doc['updated_at'] = doc['updated_at'].isoformat()
+            await db.coils.insert_one(doc)
+            imported_count += 1
+    
+    return {"message": f"Imported {imported_count} coils from MES", "count": imported_count}
+
+# Work Order Routes
+@api_router.get("/work-orders", response_model=List[WorkOrder])
+async def get_work_orders(current_user: Dict = Depends(get_current_user)):
+    work_orders = await db.work_orders.find({}, {"_id": 0}).to_list(1000)
+    
+    # Enrich with coil data
+    for wo in work_orders:
+        coil = await db.coils.find_one({"coil_id": wo["coil_id"]}, {"_id": 0})
+        if coil:
+            wo["coil"] = coil
+    
+    return work_orders
+
+@api_router.post("/work-orders/assign")
+async def assign_work_orders(assignment: AssignWorkOrder, current_user: Dict = Depends(require_role([UserRole.PLANNER, UserRole.SUPERVISOR]))):
+    # Validate MPL
+    if assignment.mpl not in ["MPL1", "MPL2", "MPL3"]:
+        raise HTTPException(status_code=400, detail="Invalid MPL")
+    
+    assigned_count = 0
+    for coil_id in assignment.coil_ids:
+        # Check if coil exists
+        coil = await db.coils.find_one({"coil_id": coil_id})
+        if not coil:
+            continue
+        
+        # Check if already assigned
+        existing_wo = await db.work_orders.find_one({
+            "coil_id": coil_id,
+            "packing_status": {"$in": ["NOT_STARTED", "IN_PROGRESS", "PAUSED"]}
+        })
+        if existing_wo:
+            continue
+        
+        # Create work order
+        wo = WorkOrder(
+            coil_id=coil_id,
+            assigned_mpl=assignment.mpl,
+            assigned_by=current_user["sub"],
+            assigned_at=datetime.now(timezone.utc)
+        )
+        doc = wo.model_dump()
+        doc['assigned_at'] = doc['assigned_at'].isoformat()
+        doc['created_at'] = doc['created_at'].isoformat()
+        doc['updated_at'] = doc['updated_at'].isoformat()
+        await db.work_orders.insert_one(doc)
+        
+        await log_audit(current_user["sub"], "ASSIGN", "WORK_ORDER", wo.id, new_value={"coil_id": coil_id, "mpl": assignment.mpl})
+        assigned_count += 1
+    
+    await manager.broadcast({"type": "work_orders_updated"})
+    return {"message": f"Assigned {assigned_count} coils to {assignment.mpl}", "count": assigned_count}
+
+@api_router.post("/work-orders/unassign/{work_order_id}")
+async def unassign_work_order(work_order_id: str, current_user: Dict = Depends(require_role([UserRole.PLANNER, UserRole.SUPERVISOR]))):
+    wo = await db.work_orders.find_one({"id": work_order_id})
+    if not wo:
+        raise HTTPException(status_code=404, detail="Work order not found")
+    
+    if wo["packing_status"] == "IN_PROGRESS":
+        raise HTTPException(status_code=400, detail="Cannot unassign work order in progress")
+    
+    await db.work_orders.delete_one({"id": work_order_id})
+    await log_audit(current_user["sub"], "UNASSIGN", "WORK_ORDER", work_order_id, old_value=wo)
+    
+    await manager.broadcast({"type": "work_orders_updated"})
+    return {"message": "Work order unassigned"}
+
+# Station Routes
+@api_router.get("/stations/{mpl}", response_model=List[Station])
+async def get_stations(mpl: str, current_user: Dict = Depends(get_current_user)):
+    if mpl not in ["MPL1", "MPL2", "MPL3"]:
+        raise HTTPException(status_code=400, detail="Invalid MPL")
+    
+    # Initialize stations if not exist
+    existing_count = await db.stations.count_documents({"mpl": mpl})
+    if existing_count == 0:
+        for i in range(1, 21):
+            station = Station(
+                mpl=mpl,
+                station_number=i,
+                station_code=f"MPS{i}"
+            )
+            doc = station.model_dump()
+            doc['updated_at'] = doc['updated_at'].isoformat()
+            await db.stations.insert_one(doc)
+    
+    stations = await db.stations.find({"mpl": mpl}, {"_id": 0}).sort("station_number", 1).to_list(20)
+    return stations
+
+# Packing Workflow Routes
+@api_router.post("/packing/start")
+async def start_packing(start_data: StartPacking, current_user: Dict = Depends(require_role([UserRole.OPERATOR, UserRole.SUPERVISOR]))):
+    # Get work order
+    wo = await db.work_orders.find_one({"id": start_data.work_order_id})
+    if not wo:
+        raise HTTPException(status_code=404, detail="Work order not found")
+    
+    if wo["packing_status"] not in ["NOT_STARTED", "PAUSED"]:
+        raise HTTPException(status_code=400, detail="Work order cannot be started")
+    
+    # Get station
+    station = await db.stations.find_one({
+        "mpl": wo["assigned_mpl"],
+        "station_code": start_data.station
+    })
+    if not station:
+        raise HTTPException(status_code=404, detail="Station not found")
+    
+    if station["state"] not in ["IDLE", "COMPLETED"]:
+        raise HTTPException(status_code=400, detail="Station is not available")
+    
+    # Update work order
+    await db.work_orders.update_one(
+        {"id": start_data.work_order_id},
+        {"$set": {
+            "packing_status": "IN_PROGRESS",
+            "assigned_station": start_data.station,
+            "operator_id": start_data.operator_id,
+            "started_at": datetime.now(timezone.utc).isoformat(),
+            "current_step": 1,
+            "updated_at": datetime.now(timezone.utc).isoformat()
+        }}
+    )
+    
+    # Update station
+    await db.stations.update_one(
+        {"id": station["id"]},
+        {"$set": {
+            "state": "OCCUPIED",
+            "current_work_order_id": start_data.work_order_id,
+            "current_coil_id": wo["coil_id"],
+            "operator_id": start_data.operator_id,
+            "updated_at": datetime.now(timezone.utc).isoformat()
+        }}
+    )
+    
+    await log_audit(current_user["sub"], "START_PACKING", "WORK_ORDER", start_data.work_order_id)
+    await manager.broadcast({"type": "packing_started", "work_order_id": start_data.work_order_id, "mpl": wo["assigned_mpl"]})
+    
+    return {"message": "Packing started", "current_step": 1}
+
+@api_router.post("/packing/execute-step")
+async def execute_step(step_data: StepExecution, current_user: Dict = Depends(require_role([UserRole.OPERATOR, UserRole.SUPERVISOR]))):
+    wo = await db.work_orders.find_one({"id": step_data.work_order_id})
+    if not wo:
+        raise HTTPException(status_code=404, detail="Work order not found")
+    
+    if wo["packing_status"] != "IN_PROGRESS":
+        raise HTTPException(status_code=400, detail="Packing not in progress")
+    
+    # Validate step sequence
+    if step_data.step_number != wo["current_step"]:
+        raise HTTPException(status_code=400, detail=f"Invalid step. Expected step {wo['current_step']}")
+    
+    # Process step data (scans, photos, weights)
+    if "scan" in step_data.data:
+        scan = ScanRecord(
+            work_order_id=step_data.work_order_id,
+            step_number=step_data.step_number,
+            scan_type=step_data.data.get("scan_type", "GENERIC"),
+            barcode=step_data.data["scan"],
+            operator_id=wo["operator_id"]
+        )
+        scan_doc = scan.model_dump()
+        scan_doc['timestamp'] = scan_doc['timestamp'].isoformat()
+        await db.scans.insert_one(scan_doc)
+    
+    if "weight" in step_data.data:
+        weight = WeightRecord(
+            work_order_id=step_data.work_order_id,
+            weight_type=step_data.data.get("weight_type", "NET"),
+            weight_value=step_data.data["weight"],
+            operator_id=wo["operator_id"]
+        )
+        weight_doc = weight.model_dump()
+        weight_doc['timestamp'] = weight_doc['timestamp'].isoformat()
+        await db.weights.insert_one(weight_doc)
+    
+    # Update to next step
+    next_step = step_data.step_number + 1 if step_data.step_number < 27 else 27
+    update_data = {
+        "current_step": next_step,
+        "updated_at": datetime.now(timezone.utc).isoformat()
+    }
+    
+    # If final step, mark as completed
+    if step_data.step_number == 27:
+        update_data["packing_status"] = "COMPLETED"
+        update_data["completed_at"] = datetime.now(timezone.utc).isoformat()
+        
+        # Release station
+        await db.stations.update_one(
+            {"current_work_order_id": step_data.work_order_id},
+            {"$set": {
+                "state": "IDLE",
+                "current_work_order_id": None,
+                "current_coil_id": None,
+                "operator_id": None,
+                "updated_at": datetime.now(timezone.utc).isoformat()
+            }}
+        )
+    
+    await db.work_orders.update_one({"id": step_data.work_order_id}, {"$set": update_data})
+    
+    await log_audit(current_user["sub"], f"STEP_{step_data.step_number}_COMPLETED", "WORK_ORDER", step_data.work_order_id, new_value=step_data.data)
+    await manager.broadcast({"type": "step_completed", "work_order_id": step_data.work_order_id, "step": step_data.step_number})
+    
+    return {"message": f"Step {step_data.step_number} completed", "next_step": next_step, "completed": step_data.step_number == 27}
+
+@api_router.post("/packing/pause/{work_order_id}")
+async def pause_packing(work_order_id: str, current_user: Dict = Depends(require_role([UserRole.OPERATOR, UserRole.SUPERVISOR]))):
+    await db.work_orders.update_one(
+        {"id": work_order_id},
+        {"$set": {"packing_status": "PAUSED", "updated_at": datetime.now(timezone.utc).isoformat()}}
+    )
+    await log_audit(current_user["sub"], "PAUSE_PACKING", "WORK_ORDER", work_order_id)
+    await manager.broadcast({"type": "packing_paused", "work_order_id": work_order_id})
+    return {"message": "Packing paused"}
+
+@api_router.post("/packing/abort/{work_order_id}")
+async def abort_packing(work_order_id: str, reason: str, current_user: Dict = Depends(require_role([UserRole.OPERATOR, UserRole.SUPERVISOR]))):
+    wo = await db.work_orders.find_one({"id": work_order_id})
+    if wo:
+        # Release station
+        await db.stations.update_one(
+            {"current_work_order_id": work_order_id},
+            {"$set": {
+                "state": "IDLE",
+                "current_work_order_id": None,
+                "current_coil_id": None,
+                "operator_id": None,
+                "updated_at": datetime.now(timezone.utc).isoformat()
+            }}
+        )
+    
+    await db.work_orders.update_one(
+        {"id": work_order_id},
+        {"$set": {
+            "packing_status": "ABORTED",
+            "current_step": 0,
+            "assigned_station": None,
+            "updated_at": datetime.now(timezone.utc).isoformat()
+        }}
+    )
+    await log_audit(current_user["sub"], "ABORT_PACKING", "WORK_ORDER", work_order_id, reason=reason)
+    await manager.broadcast({"type": "packing_aborted", "work_order_id": work_order_id})
+    return {"message": "Packing aborted"}
+
+@api_router.post("/packing/upload-photo/{work_order_id}")
+async def upload_photo(work_order_id: str, step_number: int, file: UploadFile = File(...), current_user: Dict = Depends(require_role([UserRole.OPERATOR, UserRole.SUPERVISOR]))):
+    # Create uploads directory
+    upload_dir = Path("/app/uploads")
+    upload_dir.mkdir(exist_ok=True)
+    
+    # Read file and calculate hash
+    contents = await file.read()
+    file_hash = hashlib.sha256(contents).hexdigest()
+    
+    # Save file
+    filename = f"{work_order_id}_step{step_number}_{datetime.now(timezone.utc).timestamp()}.jpg"
+    file_path = upload_dir / filename
+    with open(file_path, "wb") as f:
+        f.write(contents)
+    
+    # Store photo record
+    wo = await db.work_orders.find_one({"id": work_order_id})
+    photo = PhotoRecord(
+        work_order_id=work_order_id,
+        step_number=step_number,
+        filename=filename,
+        file_path=str(file_path),
+        file_hash=file_hash,
+        operator_id=wo["operator_id"] if wo else current_user["sub"]
+    )
+    photo_doc = photo.model_dump()
+    photo_doc['timestamp'] = photo_doc['timestamp'].isoformat()
+    await db.photos.insert_one(photo_doc)
+    
+    await log_audit(current_user["sub"], "UPLOAD_PHOTO", "PHOTO", photo.id, new_value={"step": step_number, "file": filename})
+    
+    return {"message": "Photo uploaded", "photo_id": photo.id, "hash": file_hash}
+
+# Dashboard Routes
+@api_router.get("/dashboard/stats", response_model=DashboardStats)
+async def get_dashboard_stats(current_user: Dict = Depends(get_current_user)):
+    total_coils = await db.coils.count_documents({})
+    
+    # Completed today
+    today_start = datetime.now(timezone.utc).replace(hour=0, minute=0, second=0, microsecond=0)
+    completed_today = await db.work_orders.count_documents({
+        "packing_status": "COMPLETED",
+        "completed_at": {"$gte": today_start.isoformat()}
+    })
+    
+    in_progress = await db.work_orders.count_documents({"packing_status": "IN_PROGRESS"})
+    
+    # Average pack time (mock calculation)
+    completed_orders = await db.work_orders.find({
+        "packing_status": "COMPLETED",
+        "started_at": {"$exists": True},
+        "completed_at": {"$exists": True}
+    }, {"_id": 0}).to_list(100)
+    
+    avg_pack_time = 0
+    if completed_orders:
+        times = []
+        for order in completed_orders:
+            if isinstance(order.get("started_at"), str) and isinstance(order.get("completed_at"), str):
+                start = datetime.fromisoformat(order["started_at"])
+                end = datetime.fromisoformat(order["completed_at"])
+                times.append((end - start).total_seconds() / 60)
+        if times:
+            avg_pack_time = sum(times) / len(times)
+    
+    # Utilization
+    total_stations = 60  # 3 MPLs * 20 stations
+    occupied_stations = await db.stations.count_documents({"state": "OCCUPIED"})
+    utilization = (occupied_stations / total_stations) * 100 if total_stations > 0 else 0
+    
+    # Per-MPL stats
+    mpl_stats = {}
+    for mpl in ["MPL1", "MPL2", "MPL3"]:
+        mpl_in_progress = await db.work_orders.count_documents({
+            "assigned_mpl": mpl,
+            "packing_status": "IN_PROGRESS"
+        })
+        mpl_completed = await db.work_orders.count_documents({
+            "assigned_mpl": mpl,
+            "packing_status": "COMPLETED"
+        })
+        mpl_stats[mpl] = {
+            "in_progress": mpl_in_progress,
+            "completed": mpl_completed
+        }
+    
+    return DashboardStats(
+        total_coils=total_coils,
+        completed_today=completed_today,
+        in_progress=in_progress,
+        avg_pack_time_minutes=round(avg_pack_time, 2),
+        utilization_percentage=round(utilization, 2),
+        mpl_stats=mpl_stats
+    )
+
+# Reports
+@api_router.get("/reports/coil/{coil_id}")
+async def get_coil_report(coil_id: str, current_user: Dict = Depends(get_current_user)):
+    coil = await db.coils.find_one({"coil_id": coil_id}, {"_id": 0})
+    if not coil:
+        raise HTTPException(status_code=404, detail="Coil not found")
+    
+    work_orders = await db.work_orders.find({"coil_id": coil_id}, {"_id": 0}).to_list(100)
+    
+    report_data = {"coil": coil, "work_orders": []}
+    
+    for wo in work_orders:
+        scans = await db.scans.find({"work_order_id": wo["id"]}, {"_id": 0}).to_list(100)
+        photos = await db.photos.find({"work_order_id": wo["id"]}, {"_id": 0}).to_list(100)
+        weights = await db.weights.find({"work_order_id": wo["id"]}, {"_id": 0}).to_list(100)
+        audit = await db.audit_logs.find({"entity_id": wo["id"]}, {"_id": 0}).to_list(100)
+        
+        report_data["work_orders"].append({
+            "work_order": wo,
+            "scans": scans,
+            "photos": photos,
+            "weights": weights,
+            "audit_trail": audit
+        })
+    
+    return report_data
+
+# WebSocket
+@app.websocket("/ws")
+async def websocket_endpoint(websocket: WebSocket):
+    await manager.connect(websocket)
+    try:
+        while True:
+            await websocket.receive_text()
+    except WebSocketDisconnect:
+        manager.disconnect(websocket)
+
+# Include router
 app.include_router(api_router)
 
 app.add_middleware(
@@ -77,7 +765,6 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-# Configure logging
 logging.basicConfig(
     level=logging.INFO,
     format='%(asctime)s - %(name)s - %(levelname)s - %(message)s'
