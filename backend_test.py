@@ -524,7 +524,7 @@ class MPLSystemTester:
             200,
             data={
                 "mpl": "MPL2",
-                "station": "MPS02",
+                "station": "MPS1",
                 "operator_id": "test-operator-barcode"
             },
             user_role='operator'
