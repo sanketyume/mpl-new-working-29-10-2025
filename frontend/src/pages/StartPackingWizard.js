@@ -59,14 +59,26 @@ function StartPackingWizard() {
 
     setLoading(true);
     try {
-      const response = await axios.post(`${API}/packing/start`, {
-        work_order_id: workOrder.id,
-        mpl: selectedMPL,
-        station: scannedStation,
-        operator_id: user.id
-      });
-
-      toast.success('Packing started! Proceeding to workflow...');
+      // Check if this is a restart (work order already in progress)
+      if (workOrder.packing_status === 'IN_PROGRESS') {
+        // Update MPL and station, then reset to step 3
+        await axios.post(`${API}/packing/restart`, {
+          work_order_id: workOrder.id,
+          mpl: selectedMPL,
+          station: scannedStation,
+          operator_id: user.id
+        });
+        toast.success('Restarting packing with new MPL/Station...');
+      } else {
+        // Normal start
+        await axios.post(`${API}/packing/start`, {
+          work_order_id: workOrder.id,
+          mpl: selectedMPL,
+          station: scannedStation,
+          operator_id: user.id
+        });
+        toast.success('Packing started!');
+      }
       
       // Navigate to station workflow
       navigate(`/station/${workOrder.id}`, { 
