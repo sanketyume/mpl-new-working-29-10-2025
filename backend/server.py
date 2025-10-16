@@ -391,7 +391,7 @@ async def get_work_orders(current_user: Dict = Depends(get_current_user)):
     return work_orders
 
 @api_router.post("/work-orders/assign")
-async def assign_work_orders(assignment: AssignWorkOrder, current_user: Dict = Depends(require_role([UserRole.PLANNER, UserRole.SUPERVISOR]))):
+async def assign_work_orders(assignment: AssignWorkOrder, current_user: Dict = Depends(require_role([UserRole.ADMIN, UserRole.PLANNER, UserRole.SUPERVISOR]))):
     # Validate MPL
     if assignment.mpl not in ["MPL1", "MPL2", "MPL3"]:
         raise HTTPException(status_code=400, detail="Invalid MPL")
