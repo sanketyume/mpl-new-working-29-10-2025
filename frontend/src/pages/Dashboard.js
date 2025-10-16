@@ -33,12 +33,10 @@ function Dashboard() {
             <LayoutDashboard size={20} />
             Dashboard
           </Link>
-          {(user?.role === 'PLANNER' || user?.role === 'ADMIN' || user?.role === 'SUPERVISOR') && (
-            <Link to="/work-orders" className="nav-item" data-testid="nav-work-orders">
-              <Package size={20} />
-              Work Orders
-            </Link>
-          )}
+          <Link to="/work-orders" className="nav-item" data-testid="nav-work-orders">
+            <Package size={20} />
+            Work Orders
+          </Link>
           {user?.role === 'ADMIN' && (
             <Link to="/packing-styles" className="nav-item" data-testid="nav-packing-styles">
               <FileText size={20} />
