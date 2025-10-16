@@ -256,7 +256,7 @@ function WorkOrders() {
           display: flex;
           align-items: center;
           justify-content: center;
-          z-index: 1000;
+          z-index: 9999;
         }
         .modal-content {
           background: white;
@@ -266,6 +266,7 @@ function WorkOrders() {
           width: 90%;
           max-height: 80vh;
           overflow-y: auto;
+          z-index: 10000;
         }
       `}</style>
     </div>
