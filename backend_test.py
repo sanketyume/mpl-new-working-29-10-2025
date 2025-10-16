@@ -321,6 +321,258 @@ class MPLSystemTester:
 
         return False
 
+    def test_direct_start_packing(self):
+        """Test direct start packing feature"""
+        if 'operator' not in self.tokens:
+            print("❌ Operator token not available for direct start packing tests")
+            return False
+
+        print("\n🔍 Testing Direct Start Packing Feature...")
+        
+        # Test 1: Valid direct start packing request
+        direct_start_success, direct_start_response = self.run_test(
+            "Direct Start Packing - Valid Request",
+            "POST",
+            "packing/direct-start",
+            200,
+            data={
+                "mpl": "MPL1",
+                "station": "MPS01",
+                "operator_id": "test-operator-123"
+            },
+            user_role='operator'
+        )
+
+        if not direct_start_success:
+            return False
+
+        work_order_id = direct_start_response.get('work_order_id')
+        if not work_order_id:
+            print("❌ No work_order_id returned from direct start")
+            return False
+
+        print(f"   ✅ Created work order: {work_order_id}")
+
+        # Test 2: Invalid MPL
+        invalid_mpl_success, _ = self.run_test(
+            "Direct Start Packing - Invalid MPL",
+            "POST",
+            "packing/direct-start",
+            400,
+            data={
+                "mpl": "INVALID_MPL",
+                "station": "MPS01",
+                "operator_id": "test-operator-123"
+            },
+            user_role='operator'
+        )
+
+        # Test 3: Invalid Station
+        invalid_station_success, _ = self.run_test(
+            "Direct Start Packing - Invalid Station",
+            "POST",
+            "packing/direct-start",
+            404,
+            data={
+                "mpl": "MPL1",
+                "station": "INVALID_STATION",
+                "operator_id": "test-operator-123"
+            },
+            user_role='operator'
+        )
+
+        # Test 4: Step 8 barcode parsing for direct start
+        # Valid barcode format
+        step8_valid_success, step8_valid_response = self.run_test(
+            "Step 8 - Valid Barcode Parsing (Direct Start)",
+            "POST",
+            "packing/execute-step",
+            200,
+            data={
+                "work_order_id": work_order_id,
+                "step_number": 8,
+                "data": {
+                    "scan": "24AC40002 3.6X1250X1500 23.6",
+                    "scan_type": "COIL"
+                }
+            },
+            user_role='operator'
+        )
+
+        # Test 5: Invalid barcode format
+        invalid_barcode_success, _ = self.run_test(
+            "Step 8 - Invalid Barcode Format",
+            "POST",
+            "packing/execute-step",
+            400,
+            data={
+                "work_order_id": work_order_id,
+                "step_number": 8,
+                "data": {
+                    "scan": "INVALID_BARCODE_FORMAT",
+                    "scan_type": "COIL"
+                }
+            },
+            user_role='operator'
+        )
+
+        # Test 6: Coil not found in system
+        coil_not_found_success, _ = self.run_test(
+            "Step 8 - Coil Not Found",
+            "POST",
+            "packing/execute-step",
+            404,
+            data={
+                "work_order_id": work_order_id,
+                "step_number": 8,
+                "data": {
+                    "scan": "99XX99999 3.6X1250X1500 23.6",
+                    "scan_type": "COIL"
+                }
+            },
+            user_role='operator'
+        )
+
+        return (direct_start_success and invalid_mpl_success and 
+                invalid_station_success and step8_valid_success and 
+                invalid_barcode_success and coil_not_found_success)
+
+    def test_regular_packing_step8_validation(self):
+        """Test Step 8 validation for regular (non-direct start) packing"""
+        if 'operator' not in self.tokens:
+            print("❌ Operator token not available for regular packing Step 8 tests")
+            return False
+
+        print("\n🔍 Testing Regular Packing Step 8 Validation...")
+
+        # First, get work orders to find a regular one
+        success, work_orders = self.run_test(
+            "Get Work Orders for Regular Packing Test",
+            "GET",
+            "work-orders",
+            200,
+            user_role='operator'
+        )
+
+        if not success or not work_orders:
+            print("❌ No work orders available for regular packing test")
+            return False
+
+        # Find a work order that's not direct start and is in progress
+        regular_wo = None
+        for wo in work_orders:
+            if (wo.get('packing_status') == 'IN_PROGRESS' and 
+                not wo.get('is_direct_start') and 
+                wo.get('coil_id') != 'PENDING'):
+                regular_wo = wo
+                break
+
+        if not regular_wo:
+            print("❌ No suitable regular work order found for Step 8 validation test")
+            return True  # Skip this test if no suitable work order
+
+        # Test matching coil barcode (should pass)
+        coil_id = regular_wo['coil_id']
+        matching_barcode_success, _ = self.run_test(
+            "Step 8 - Matching Coil Barcode (Regular Packing)",
+            "POST",
+            "packing/execute-step",
+            200,
+            data={
+                "work_order_id": regular_wo['id'],
+                "step_number": 8,
+                "data": {
+                    "scan": f"{coil_id} 3.6X1250X1500 23.6",
+                    "scan_type": "COIL"
+                }
+            },
+            user_role='operator'
+        )
+
+        # Test non-matching coil barcode (should fail)
+        non_matching_barcode_success, _ = self.run_test(
+            "Step 8 - Non-Matching Coil Barcode (Regular Packing)",
+            "POST",
+            "packing/execute-step",
+            400,
+            data={
+                "work_order_id": regular_wo['id'],
+                "step_number": 8,
+                "data": {
+                    "scan": "24AC99999 3.6X1250X1500 23.6",
+                    "scan_type": "COIL"
+                }
+            },
+            user_role='operator'
+        )
+
+        return matching_barcode_success and non_matching_barcode_success
+
+    def test_barcode_format_validation(self):
+        """Test various barcode format validations"""
+        if 'operator' not in self.tokens:
+            print("❌ Operator token not available for barcode format tests")
+            return False
+
+        print("\n🔍 Testing Barcode Format Validation...")
+
+        # Create a direct start work order for testing
+        direct_start_success, direct_start_response = self.run_test(
+            "Create Direct Start for Barcode Testing",
+            "POST",
+            "packing/direct-start",
+            200,
+            data={
+                "mpl": "MPL2",
+                "station": "MPS02",
+                "operator_id": "test-operator-barcode"
+            },
+            user_role='operator'
+        )
+
+        if not direct_start_success:
+            return False
+
+        work_order_id = direct_start_response.get('work_order_id')
+
+        # Test various barcode formats
+        barcode_tests = [
+            # Valid formats
+            ("24AC40001 3.6X1250X1500 23.6", 200, "Valid Standard Format"),
+            ("24AC40002 2.5X1000X1200 18.5", 200, "Valid Different Dimensions"),
+            
+            # Invalid formats
+            ("24AC40001", 400, "Missing Dimensions and Weight"),
+            ("24AC40001 3.6X1250", 400, "Missing Diameter and Weight"),
+            ("24AC40001 3.6X1250X1500", 400, "Missing Weight"),
+            ("3.6X1250X1500 23.6", 400, "Missing Coil ID"),
+            ("24AC40001  3.6X1250X1500 23.6", 400, "Extra Spaces"),
+            ("24AC40001 3.6-1250-1500 23.6", 400, "Wrong Separator"),
+            ("24AC40001 3.6X1250X1500X23.6", 400, "Too Many X Separators"),
+        ]
+
+        all_tests_passed = True
+        for barcode, expected_status, test_name in barcode_tests:
+            success, _ = self.run_test(
+                f"Barcode Format - {test_name}",
+                "POST",
+                "packing/execute-step",
+                expected_status,
+                data={
+                    "work_order_id": work_order_id,
+                    "step_number": 8,
+                    "data": {
+                        "scan": barcode,
+                        "scan_type": "COIL"
+                    }
+                },
+                user_role='operator'
+            )
+            if not success:
+                all_tests_passed = False
+
+        return all_tests_passed
+
 def main():
     print("🚀 Starting MPL System Backend API Tests")
     print("=" * 50)
