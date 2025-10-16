@@ -575,7 +575,7 @@ async def start_packing(start_data: StartPacking, current_user: Dict = Depends(g
     return {"message": "Packing started", "current_step": 3, "mpl": start_data.mpl, "station": start_data.station}
 
 @api_router.post("/packing/execute-step")
-async def execute_step(step_data: StepExecution, current_user: Dict = Depends(require_role([UserRole.OPERATOR, UserRole.SUPERVISOR]))):
+async def execute_step(step_data: StepExecution, current_user: Dict = Depends(get_current_user)):
     wo = await db.work_orders.find_one({"id": step_data.work_order_id})
     if not wo:
         raise HTTPException(status_code=404, detail="Work order not found")
