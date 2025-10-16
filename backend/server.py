@@ -419,13 +419,13 @@ async def assign_work_orders(assignment: AssignWorkOrder, current_user: Dict = D
         if not coil:
             continue
         
-        # Check if already assigned
+        # Check if already assigned to ANY MPL (prevent duplicate assignment)
         existing_wo = await db.work_orders.find_one({
             "coil_id": coil_id,
             "packing_status": {"$in": ["NOT_STARTED", "IN_PROGRESS", "PAUSED"]}
         })
         if existing_wo:
-            continue
+            raise HTTPException(status_code=400, detail=f"Coil {coil_id} is already assigned to {existing_wo['assigned_mpl']}")
         
         # Create work order
         wo = WorkOrder(
