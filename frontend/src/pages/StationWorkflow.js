@@ -286,10 +286,10 @@ function StationWorkflow() {
             </div>
             
             {/* Quick navigation to previous steps */}
-            {currentStep > 3 && (
+            {currentStep >= 3 && (
               <div style={{ marginTop: '1rem', display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
                 <span style={{ fontSize: '0.75rem', color: '#64748B', alignSelf: 'center' }}>Jump to step:</span>
-                {Array.from({ length: currentStep - 1 }, (_, i) => i + 3).map(stepNum => (
+                {Array.from({ length: currentStep - 1 }, (_, i) => i + 3).filter(s => s >= 3).map(stepNum => (
                   <button
                     key={stepNum}
                     onClick={() => goToStep(stepNum)}
