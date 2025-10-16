@@ -18,6 +18,7 @@ function WorkOrders() {
   const [loading, setLoading] = useState(false);
   const [showAssignModal, setShowAssignModal] = useState(false);
   const [showWeightModal, setShowWeightModal] = useState(false);
+  const [showCreateCoilModal, setShowCreateCoilModal] = useState(false);
   const [selectedMPL, setSelectedMPL] = useState('MPL1');
   const [currentPage, setCurrentPage] = useState(1);
   const [filters, setFilters] = useState({
@@ -27,6 +28,14 @@ function WorkOrders() {
   });
   const [selectedWorkOrder, setSelectedWorkOrder] = useState(null);
   const [netWeight, setNetWeight] = useState('');
+  const [newCoil, setNewCoil] = useState({
+    coil_id: '',
+    thickness: '',
+    width: '',
+    diameter: '',
+    net_weight: '',
+    packing_style: 'DOM1'
+  });
   const itemsPerPage = 10;
 
   useEffect(() => {
