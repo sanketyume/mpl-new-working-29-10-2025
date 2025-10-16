@@ -70,6 +70,7 @@ function App() {
             <Route path="/" element={user ? <Dashboard /> : <Navigate to="/login" />} />
             <Route path="/work-orders" element={user ? <WorkOrders /> : <Navigate to="/login" />} />
             <Route path="/mpl/:mplId" element={user ? <MPLLine /> : <Navigate to="/login" />} />
+            <Route path="/start-packing" element={user ? <StartPackingWizard /> : <Navigate to="/login" />} />
             <Route path="/station/:workOrderId" element={user ? <StationWorkflow /> : <Navigate to="/login" />} />
             <Route path="/manager-dashboard" element={user ? <ManagerDashboard /> : <Navigate to="/login" />} />
             <Route path="/reports" element={user ? <Reports /> : <Navigate to="/login" />} />
