@@ -46,7 +46,10 @@ function StationWorkflow() {
   const [currentStep, setCurrentStep] = useState(1);
   const [scanValue, setScanValue] = useState('');
   const [weightValue, setWeightValue] = useState('');
-  const [photoFile, setPhotoFile] = useState(null);
+  const [photoFiles, setPhotoFiles] = useState([]);
+  const [uploadedPhotos, setUploadedPhotos] = useState([]);
+  const [selectedPhotoPreview, setSelectedPhotoPreview] = useState(null);
+  const [uploading, setUploading] = useState(false);
   const [loading, setLoading] = useState(false);
   const [materials, setMaterials] = useState(null);
   const [stepData, setStepData] = useState({ scans: [], photos: [], weights: [] });
@@ -56,6 +59,24 @@ function StationWorkflow() {
     fetchWorkOrder();
     fetchStepData();
   }, [workOrderId]);
+
+  useEffect(() => {
+    // Fetch photos when on a photo step
+    const step = PACKING_STEPS.find(s => s.num === currentStep);
+    if (step?.type === 'photo') {
+      fetchPhotosForStep(currentStep);
+    }
+  }, [currentStep]);
+
+  const fetchPhotosForStep = async (stepNumber) => {
+    try {
+      const response = await axios.get(`${API}/packing/photos/${workOrderId}/${stepNumber}`);
+      setUploadedPhotos(response.data || []);
+    } catch (error) {
+      console.error('Failed to fetch photos', error);
+      setUploadedPhotos([]);
+    }
+  };
 
   const parseCoilBarcode = (barcode) => {
     // Format: "24AC40002 3.6X1250X1500 23.6"
