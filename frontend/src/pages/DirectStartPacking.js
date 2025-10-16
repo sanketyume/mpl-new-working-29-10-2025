@@ -49,15 +49,22 @@ function DirectStartPacking() {
       return;
     }
 
-    // Navigate to coil selection (Step 8 will determine which coil)
-    toast.success('Station confirmed! Proceed to scan coil barcode in Step 8');
-    navigate('/direct-workflow', { 
-      state: { 
-        mpl: selectedMPL, 
+    setLoading(true);
+    try {
+      // Create placeholder work order for direct packing
+      const response = await axios.post(`${API}/packing/direct-start`, {
+        mpl: selectedMPL,
         station: scannedStation,
-        operatorId: user.id
-      } 
-    });
+        operator_id: user.id
+      });
+
+      toast.success('Station confirmed! Proceeding to workflow...');
+      // Navigate to station workflow with the created work order
+      navigate(`/station/${response.data.work_order_id}`);
+    } catch (error) {
+      toast.error(error.response?.data?.detail || 'Failed to start packing');
+      setLoading(false);
+    }
   };
 
   return (
