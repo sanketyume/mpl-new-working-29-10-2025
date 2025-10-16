@@ -409,7 +409,10 @@ async def get_work_orders(current_user: Dict = Depends(get_current_user)):
 
 @api_router.post("/work-orders/assign")
 async def assign_work_orders(assignment: AssignWorkOrder, current_user: Dict = Depends(require_role([UserRole.ADMIN, UserRole.PLANNER, UserRole.SUPERVISOR]))):
-    """Assign coils to system for packing - MPL and station selected during workflow"""
+    """Assign coils to MPL for reference - operator will select actual MPL in packing workflow Step 1"""
+    # Validate MPL
+    if assignment.mpl not in ["MPL1", "MPL2", "MPL3"]:
+        raise HTTPException(status_code=400, detail="Invalid MPL")
     
     assigned_count = 0
     for coil_id in assignment.coil_ids:
@@ -426,10 +429,10 @@ async def assign_work_orders(assignment: AssignWorkOrder, current_user: Dict = D
         if existing_wo:
             raise HTTPException(status_code=400, detail=f"Coil {coil_id} is already assigned for packing")
         
-        # Create work order without MPL assignment
+        # Create work order with suggested MPL (can be changed in workflow)
         wo = WorkOrder(
             coil_id=coil_id,
-            assigned_mpl=None,  # Will be selected in Step 1
+            assigned_mpl=assignment.mpl,  # Suggested MPL, operator can choose different one in Step 1
             assigned_by=current_user["sub"],
             assigned_at=datetime.now(timezone.utc)
         )
@@ -439,11 +442,11 @@ async def assign_work_orders(assignment: AssignWorkOrder, current_user: Dict = D
         doc['updated_at'] = doc['updated_at'].isoformat()
         await db.work_orders.insert_one(doc)
         
-        await log_audit(current_user["sub"], "ASSIGN", "WORK_ORDER", wo.id, new_value={"coil_id": coil_id})
+        await log_audit(current_user["sub"], "ASSIGN", "WORK_ORDER", wo.id, new_value={"coil_id": coil_id, "suggested_mpl": assignment.mpl})
         assigned_count += 1
     
     await manager.broadcast({"type": "work_orders_updated"})
-    return {"message": f"Assigned {assigned_count} coils for packing", "count": assigned_count}
+    return {"message": f"Assigned {assigned_count} coils to {assignment.mpl}", "count": assigned_count}
 
 @api_router.post("/work-orders/unassign/{work_order_id}")
 async def unassign_work_order(work_order_id: str, current_user: Dict = Depends(require_role([UserRole.ADMIN, UserRole.PLANNER, UserRole.SUPERVISOR]))):
