@@ -53,7 +53,17 @@ function StationWorkflow() {
 
   useEffect(() => {
     fetchWorkOrder();
+    fetchStepData();
   }, [workOrderId]);
+
+  const fetchStepData = async () => {
+    try {
+      const response = await axios.get(`${API}/packing/step-data/${workOrderId}`);
+      setStepData(response.data);
+    } catch (error) {
+      console.error('Failed to fetch step data', error);
+    }
+  };
 
   const fetchWorkOrder = async () => {
     try {
@@ -62,9 +72,23 @@ function StationWorkflow() {
       if (wo) {
         setWorkOrder(wo);
         setCurrentStep(wo.current_step);
+        
+        // Fetch materials after step 8 (or if already past it)
+        if (wo.current_step >= 9 && wo.coil?.packing_style) {
+          fetchMaterials(wo.coil.packing_style);
+        }
       }
     } catch (error) {
       console.error('Failed to fetch work order', error);
+    }
+  };
+
+  const fetchMaterials = async (packingStyle) => {
+    try {
+      const response = await axios.get(`${API}/packing-styles/${packingStyle}/materials`);
+      setMaterials(response.data);
+    } catch (error) {
+      console.error('Failed to fetch materials', error);
     }
   };
 
