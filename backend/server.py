@@ -574,6 +574,78 @@ async def start_packing(start_data: StartPacking, current_user: Dict = Depends(g
     
     return {"message": "Packing started", "current_step": 3, "mpl": start_data.mpl, "station": start_data.station}
 
+@api_router.post("/packing/restart")
+async def restart_packing(start_data: StartPacking, current_user: Dict = Depends(get_current_user)):
+    """Restart packing with new MPL/Station (when operator goes back from Step 3)"""
+    # Get work order
+    wo = await db.work_orders.find_one({"id": start_data.work_order_id})
+    if not wo:
+        raise HTTPException(status_code=404, detail="Work order not found")
+    
+    # Release old station if exists
+    if wo.get("assigned_station"):
+        old_station = await db.stations.find_one({
+            "mpl": wo.get("assigned_mpl"),
+            "station_code": wo["assigned_station"]
+        })
+        if old_station and old_station.get("current_work_order_id") == start_data.work_order_id:
+            await db.stations.update_one(
+                {"id": old_station["id"]},
+                {"$set": {
+                    "state": "IDLE",
+                    "current_work_order_id": None,
+                    "current_coil_id": None,
+                    "operator_id": None,
+                    "updated_at": datetime.now(timezone.utc).isoformat()
+                }}
+            )
+    
+    # Validate new MPL
+    if start_data.mpl not in ["MPL1", "MPL2", "MPL3"]:
+        raise HTTPException(status_code=400, detail="Invalid MPL selected")
+    
+    # Get new station
+    new_station = await db.stations.find_one({
+        "mpl": start_data.mpl,
+        "station_code": start_data.station
+    })
+    if not new_station:
+        raise HTTPException(status_code=404, detail=f"Station {start_data.station} not found in {start_data.mpl}")
+    
+    if new_station["state"] not in ["IDLE", "COMPLETED"]:
+        raise HTTPException(status_code=400, detail=f"Station {start_data.station} is not available")
+    
+    # Update work order with new MPL and station, reset to step 3
+    await db.work_orders.update_one(
+        {"id": start_data.work_order_id},
+        {"$set": {
+            "assigned_mpl": start_data.mpl,
+            "assigned_station": start_data.station,
+            "packing_status": "IN_PROGRESS",
+            "operator_id": start_data.operator_id,
+            "current_step": 3,  # Reset to Step 3
+            "updated_at": datetime.now(timezone.utc).isoformat()
+        }}
+    )
+    
+    # Update new station
+    await db.stations.update_one(
+        {"id": new_station["id"]},
+        {"$set": {
+            "state": "OCCUPIED",
+            "current_work_order_id": start_data.work_order_id,
+            "current_coil_id": wo["coil_id"],
+            "operator_id": start_data.operator_id,
+            "updated_at": datetime.now(timezone.utc).isoformat()
+        }}
+    )
+    
+    await log_audit(current_user["sub"], "RESTART_PACKING", "WORK_ORDER", start_data.work_order_id, 
+                   old_value={"mpl": wo.get("assigned_mpl"), "station": wo.get("assigned_station")},
+                   new_value={"mpl": start_data.mpl, "station": start_data.station})
+    
+    return {"message": "Packing restarted with new MPL/Station", "current_step": 3}
+
 @api_router.post("/packing/execute-step")
 async def execute_step(step_data: StepExecution, current_user: Dict = Depends(get_current_user)):
     wo = await db.work_orders.find_one({"id": step_data.work_order_id})
