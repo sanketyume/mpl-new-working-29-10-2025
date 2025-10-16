@@ -1208,6 +1208,27 @@ async def validate_step(work_order_id: str, step_number: int, current_user: Dict
             })
         else:
             validation_results["passed"] = False
+        
+        # Check 4: Final work order authorization check
+        authorized_coil = await db.work_orders.find_one({
+            "coil_id": wo["coil_id"],
+            "assigned_mpl": {"$ne": None},
+            "id": work_order_id
+        })
+        
+        if not authorized_coil:
+            validation_results["checks"].append({
+                "name": "Work Order Authorization",
+                "passed": False,
+                "message": f"Coil {wo['coil_id']} is not properly authorized"
+            })
+            validation_results["passed"] = False
+        else:
+            validation_results["checks"].append({
+                "name": "Work Order Authorization",
+                "passed": True,
+                "message": "Coil properly authorized and assigned"
+            })
     
     return validation_results
 
