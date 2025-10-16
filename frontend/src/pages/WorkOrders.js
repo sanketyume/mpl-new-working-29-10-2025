@@ -464,6 +464,104 @@ function WorkOrders() {
         </div>
       )}
 
+      {/* Create Manual Coil Modal */}
+      {showCreateCoilModal && (
+        <div className="modal-overlay" onClick={() => setShowCreateCoilModal(false)} data-testid="create-coil-modal">
+          <div className="modal-content" onClick={(e) => e.stopPropagation()}>
+            <h2 style={{ marginBottom: '1.5rem' }}>Create Manual Coil</h2>
+            
+            <div style={{ marginBottom: '1rem' }}>
+              <Label htmlFor="coil-id">Coil ID *</Label>
+              <Input
+                id="coil-id"
+                placeholder="e.g., 24AC40001"
+                value={newCoil.coil_id}
+                onChange={(e) => setNewCoil({...newCoil, coil_id: e.target.value})}
+                data-testid="new-coil-id"
+              />
+            </div>
+
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem', marginBottom: '1rem' }}>
+              <div>
+                <Label htmlFor="thickness">Thickness (mm) *</Label>
+                <Input
+                  id="thickness"
+                  type="number"
+                  step="0.1"
+                  placeholder="e.g., 3.6"
+                  value={newCoil.thickness}
+                  onChange={(e) => setNewCoil({...newCoil, thickness: e.target.value})}
+                  data-testid="new-coil-thickness"
+                />
+              </div>
+              <div>
+                <Label htmlFor="width">Width (mm) *</Label>
+                <Input
+                  id="width"
+                  type="number"
+                  placeholder="e.g., 1250"
+                  value={newCoil.width}
+                  onChange={(e) => setNewCoil({...newCoil, width: e.target.value})}
+                  data-testid="new-coil-width"
+                />
+              </div>
+            </div>
+
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem', marginBottom: '1rem' }}>
+              <div>
+                <Label htmlFor="diameter">Diameter (mm) *</Label>
+                <Input
+                  id="diameter"
+                  type="number"
+                  placeholder="e.g., 1500"
+                  value={newCoil.diameter}
+                  onChange={(e) => setNewCoil({...newCoil, diameter: e.target.value})}
+                  data-testid="new-coil-diameter"
+                />
+              </div>
+              <div>
+                <Label htmlFor="net-weight">Net Weight (tons) *</Label>
+                <Input
+                  id="net-weight"
+                  type="number"
+                  step="0.1"
+                  placeholder="e.g., 23.6"
+                  value={newCoil.net_weight}
+                  onChange={(e) => setNewCoil({...newCoil, net_weight: e.target.value})}
+                  data-testid="new-coil-weight"
+                />
+              </div>
+            </div>
+
+            <div style={{ marginBottom: '1.5rem' }}>
+              <Label htmlFor="packing-style">Packing Style *</Label>
+              <select
+                id="packing-style"
+                value={newCoil.packing_style}
+                onChange={(e) => setNewCoil({...newCoil, packing_style: e.target.value})}
+                style={{ width: '100%', padding: '0.5rem', borderRadius: '6px', border: '1px solid #E2E8F0' }}
+                data-testid="new-coil-packing-style"
+              >
+                <option value="DOM1">DOM1 - Domestic 1</option>
+                <option value="DOM2">DOM2 - Domestic 2</option>
+                <option value="EXP1">EXP1 - Export 1</option>
+                <option value="EXP2">EXP2 - Export 2</option>
+              </select>
+            </div>
+
+            <div style={{ padding: '1rem', background: '#EBF5FF', borderRadius: '8px', fontSize: '0.875rem', marginBottom: '1.5rem' }}>
+              <strong>Barcode Format:</strong><br/>
+              {newCoil.coil_id || 'CoilID'} {newCoil.thickness || '0.0'}X{newCoil.width || '0'}X{newCoil.diameter || '0'} {newCoil.net_weight || '0.0'}
+            </div>
+
+            <div style={{ display: 'flex', gap: '0.75rem', justifyContent: 'flex-end' }}>
+              <Button variant="outline" onClick={() => setShowCreateCoilModal(false)} data-testid="cancel-create-coil-btn">Cancel</Button>
+              <Button onClick={createManualCoil} disabled={loading} data-testid="confirm-create-coil-btn">Create Coil</Button>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Assign Modal */}
       {showAssignModal && (
         <div className="modal-overlay" onClick={() => setShowAssignModal(false)} data-testid="assign-modal">
