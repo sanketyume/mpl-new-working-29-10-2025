@@ -100,7 +100,7 @@ class Step14ValidationTester:
         print("   Assigning coil to work order...")
         response = requests.post(
             f"{self.base_url}/work-orders/assign",
-            json={"coil_ids": [test_coil_id], "mpl": "MPL2"},
+            json={"coil_ids": [test_coil_id], "mpl": "MPL3"},
             headers=self.get_headers(),
             timeout=10
         )
