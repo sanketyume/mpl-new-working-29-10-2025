@@ -1,7 +1,11 @@
 #!/usr/bin/env python3
 """
-Step 14 Manual Data Entry Validation Test
-Tests the updated validation logic for Step 14 manual data entry against coil data from Step 3.
+CRITICAL VALIDATION BUG TEST - Step 14 Precision Issue
+
+This test reproduces the exact bug reported by the user:
+- Entering thickness 3.61 when actual is 3.6 (should FAIL but currently PASSES)
+- Entering width 1251 when actual is 1250 (should FAIL but currently PASSES)
+- Entering thickness 3.60 when actual is 3.6 (should PASS - numeric equivalence)
 """
 
 import requests
@@ -13,40 +17,16 @@ class Step14ValidationTester:
     def __init__(self, base_url="https://mpl-validation.preview.emergentagent.com/api"):
         self.base_url = base_url
         self.token = None
-        self.tests_run = 0
-        self.tests_passed = 0
         self.test_results = []
-        self.work_order_id = None
-        self.coil_data = None
-
-    def log_test(self, name, success, details=""):
-        """Log test result"""
-        self.tests_run += 1
-        if success:
-            self.tests_passed += 1
-            print(f"✅ {name}")
-        else:
-            print(f"❌ {name}")
         
-        if details:
-            print(f"   {details}")
-        
-        self.test_results.append({
-            "name": name,
-            "success": success,
-            "details": details,
-            "timestamp": datetime.now().isoformat()
-        })
-
     def authenticate(self):
-        """Authenticate as admin for full permissions"""
+        """Authenticate as admin to create test data"""
         print("🔐 Authenticating as admin...")
         
-        response = requests.post(
-            f"{self.base_url}/auth/login",
-            json={"username": "admin", "password": "admin123"},
-            timeout=10
-        )
+        response = requests.post(f"{self.base_url}/auth/login", json={
+            "username": "admin",
+            "password": "admin123"
+        })
         
         if response.status_code == 200:
             data = response.json()
