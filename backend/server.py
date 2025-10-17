@@ -1385,84 +1385,147 @@ async def execute_step(step_data: StepExecution, current_user: Dict = Depends(ge
     elif step_data.step_number == 9:
         # System validation step - comprehensive checks
         validation_results = []
+        all_passed = True
         
         # Check 1: Step 2 Station scan
         step2_scan = await db.scans.find_one({"work_order_id": step_data.work_order_id, "step_number": 2})
+        station_ok = step2_scan is not None
+        all_passed = all_passed and station_ok
         validation_results.append({
             "check": "Step 2: Station Barcode Scanned",
-            "passed": step2_scan is not None,
+            "passed": station_ok,
             "message": f"Station: {step2_scan['barcode']}" if step2_scan else "Not scanned"
         })
         
         # Check 2: Step 3 Coil identity scan
         step3_scan = await db.scans.find_one({"work_order_id": step_data.work_order_id, "step_number": 3})
+        coil_identity_ok = step3_scan is not None
+        all_passed = all_passed and coil_identity_ok
         validation_results.append({
             "check": "Step 3: Coil Identity Binding",
-            "passed": step3_scan is not None,
+            "passed": coil_identity_ok,
             "message": f"Coil: {wo['coil_id']}" if step3_scan else "Not scanned"
         })
         
         # Check 3: Step 4 Net weight captured
         net_weight = await db.weights.find_one({"work_order_id": step_data.work_order_id, "weight_type": "NET"})
+        weight_ok = net_weight is not None and net_weight['weight_value'] > 0
+        all_passed = all_passed and weight_ok
         validation_results.append({
             "check": "Step 4: Net Weight Captured",
-            "passed": net_weight is not None,
+            "passed": weight_ok,
             "message": f"{net_weight['weight_value']}t" if net_weight else "Not captured"
         })
         
         # Check 4: Step 8 Duo-scan complete (OD + Station)
         step8_scans = await db.scans.count_documents({"work_order_id": step_data.work_order_id, "step_number": 8})
+        duo_scan_ok = step8_scans == 2
+        all_passed = all_passed and duo_scan_ok
         validation_results.append({
             "check": "Step 8: Duo-Scan Complete (OD + Station)",
-            "passed": step8_scans == 2,
+            "passed": duo_scan_ok,
             "message": f"{step8_scans}/2 scans" if step8_scans < 2 else "Complete"
         })
         
         # Check 5: Identity chain validation (Step 3 ↔ Step 8)
-        if step3_scan and step8_scans == 2:
+        identity_ok = False
+        if step3_scan and duo_scan_ok:
             step8_od = await db.scans.find_one({"work_order_id": step_data.work_order_id, "step_number": 8, "scan_type": "OD"})
             if step8_od:
                 identity_check = await validate_identity_chain(step_data.work_order_id, step8_od["barcode"], 9)
+                identity_ok = identity_check["valid"]
+                all_passed = all_passed and identity_ok
                 validation_results.append({
                     "check": "Identity Chain: Step 3 ↔ Step 8 Match",
-                    "passed": identity_check["valid"],
-                    "message": f"Coil {wo['coil_id']} consistent" if identity_check["valid"] else identity_check.get("error_message", "Mismatch")
+                    "passed": identity_ok,
+                    "message": f"Coil {wo['coil_id']} consistent" if identity_ok else identity_check.get("error_message", "Mismatch")
                 })
         
-        # Check 6: Coil parameters match database
-        if wo.get("coil"):
-            coil = wo["coil"]
+        # Check 6: Parse Step 8 OD barcode and validate coil parameters
+        if duo_scan_ok:
+            step8_od = await db.scans.find_one({"work_order_id": step_data.work_order_id, "step_number": 8, "scan_type": "OD"})
+            if step8_od:
+                # Parse barcode
+                pattern = r'^(\S+)\s+([\d.]+)X([\d.]+)X([\d.]+)\s+([\d.]+)$'
+                match = re.match(pattern, step8_od["barcode"])
+                
+                if match and wo.get("coil"):
+                    scanned_coil_id = match.group(1)
+                    scanned_thickness = float(match.group(2))
+                    scanned_width = float(match.group(3))
+                    scanned_diameter = float(match.group(4))
+                    
+                    coil = wo["coil"]
+                    
+                    # Validate each parameter
+                    thickness_match = abs(scanned_thickness - coil.get("thickness", 0)) <= 0.1
+                    width_match = abs(scanned_width - coil.get("width", 0)) <= 2.0
+                    diameter_match = abs(scanned_diameter - coil.get("diameter", 0)) <= 15.0
+                    coil_id_match = scanned_coil_id == wo["coil_id"]
+                    
+                    params_ok = thickness_match and width_match and diameter_match and coil_id_match
+                    all_passed = all_passed and params_ok
+                    
+                    validation_results.append({
+                        "check": "Coil Parameters Validated from Step 8 Barcode",
+                        "passed": params_ok,
+                        "message": f"ID:{scanned_coil_id}{'✓' if coil_id_match else '✗'} | {scanned_thickness}mm{'✓' if thickness_match else '✗'} × {scanned_width}mm{'✓' if width_match else '✗'} × {scanned_diameter}mm{'✓' if diameter_match else '✗'}"
+                    })
+                else:
+                    all_passed = False
+                    validation_results.append({
+                        "check": "Coil Parameters Validated from Step 8 Barcode",
+                        "passed": False,
+                        "message": "Unable to parse barcode or coil data missing"
+                    })
+        
+        # Check 7: MPL & MPS linkage in work order
+        mpl_ok = wo.get("assigned_mpl") is not None and wo.get("assigned_station") is not None
+        all_passed = all_passed and mpl_ok
+        validation_results.append({
+            "check": "MPL & Station Linked to Coil",
+            "passed": mpl_ok,
+            "message": f"{wo.get('assigned_mpl')}-{wo.get('assigned_station')} linked to Coil {wo.get('coil_id')}" if mpl_ok else "Not linked"
+        })
+        
+        # Check 8: Station lock active
+        station_ok = False
+        if mpl_ok:
+            station = await db.stations.find_one({
+                "mpl": wo.get("assigned_mpl"),
+                "station_code": wo.get("assigned_station")
+            })
+            station_ok = station and station.get("current_work_order_id") == step_data.work_order_id and station.get("current_coil_id") == wo.get("coil_id")
+            all_passed = all_passed and station_ok
             validation_results.append({
-                "check": "Coil Parameters Validated",
-                "passed": True,
-                "message": f"{coil.get('thickness')}mm × {coil.get('width')}mm × {coil.get('diameter')}mm"
+                "check": "Station Lock Active with Correct Coil",
+                "passed": station_ok,
+                "message": f"{wo.get('assigned_mpl')}-{wo.get('assigned_station')} locked to {wo.get('coil_id')}" if station_ok else "Not locked or wrong coil"
             })
         
-        # Check 7: Station lock active
-        station = await db.stations.find_one({
-            "mpl": wo.get("assigned_mpl"),
-            "station_code": wo.get("assigned_station")
+        # Check 9: No duplicate work orders for this coil
+        duplicate_check = await db.work_orders.find_one({
+            "coil_id": wo.get("coil_id"),
+            "packing_status": {"$in": ["NOT_STARTED", "IN_PROGRESS", "PAUSED"]},
+            "id": {"$ne": step_data.work_order_id}
         })
+        no_duplicates = duplicate_check is None
+        all_passed = all_passed and no_duplicates
         validation_results.append({
-            "check": "Station Lock Active",
-            "passed": station and station.get("current_work_order_id") == step_data.work_order_id,
-            "message": f"{wo.get('assigned_mpl')}-{wo.get('assigned_station')}" if station else "Not locked"
+            "check": "No Duplicate Work Orders",
+            "passed": no_duplicates,
+            "message": f"Coil {wo.get('coil_id')} has only one active work order" if no_duplicates else f"⚠️ Duplicate found for coil {wo.get('coil_id')}"
         })
         
-        # Check 8: Photos captured (Step 10 requirement preview)
-        step10_photos = await db.photos.count_documents({"work_order_id": step_data.work_order_id, "step_number": 10})
-        validation_results.append({
-            "check": "Ready for Step 10: Photo Evidence",
-            "passed": True,
-            "message": f"{step10_photos} photo(s) ready" if step10_photos > 0 else "Photos pending (will be captured in Step 10)"
-        })
-        
-        all_passed = all(v["passed"] for v in validation_results)
         response_data["validation_results"] = validation_results
         response_data["validation_passed"] = all_passed
         
         if not all_passed and not has_override:
-            raise HTTPException(status_code=400, detail="Validation failed. Check scan records.")
+            failed_checks = [v["check"] for v in validation_results if not v["passed"]]
+            raise HTTPException(
+                status_code=400, 
+                detail=f"Validation failed. {len(failed_checks)} check(s) failed:\n" + "\n".join(f"• {c}" for c in failed_checks)
+            )
     
     # ===== STEP 10-14: Manual operations and photo capture =====
     elif step_data.step_number in [10, 11, 12, 13]:
