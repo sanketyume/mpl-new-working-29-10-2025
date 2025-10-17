@@ -34,7 +34,7 @@ WEIGHT_TOLERANCE = {
 
 # Barcode Uniqueness Configuration
 BARCODE_UNIQUENESS = {
-    "retention_days": 365,  # 12 months
+    "retention_days": 2,  # 2 days as per Phase 1 requirements
     "scope": "PLANT_WIDE",  # Check across all MPLs
     "check_types": ["COIL", "FG"],  # Which barcode types to enforce uniqueness
 }
