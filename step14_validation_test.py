@@ -85,8 +85,16 @@ class Step14ValidationTester:
             print("❌ No coils available")
             return False
         
-        # Use first coil for testing
-        test_coil = coils[0]
+        # Find a coil that's not in progress
+        test_coil = None
+        for coil in coils:
+            if coil['coil_id'] not in ['24AC40001']:  # Skip coils that might be in progress
+                test_coil = coil
+                break
+        
+        if not test_coil:
+            test_coil = coils[0]  # Fallback to first coil
+        
         self.coil_data = test_coil
         print(f"   Using test coil: {test_coil['coil_id']} (Thickness: {test_coil['thickness']}mm, Width: {test_coil['width']}mm)")
         
