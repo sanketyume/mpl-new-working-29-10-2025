@@ -224,7 +224,7 @@ class Step14ValidationTester:
             json={
                 "work_order_id": self.work_order_id,
                 "step_number": 4,
-                "data": {"weight": test_coil['net_weight']}
+                "data": {"weight": self.coil_data['net_weight']}
             },
             headers=self.get_headers(),
             timeout=10
