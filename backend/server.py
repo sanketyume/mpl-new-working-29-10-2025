@@ -1088,23 +1088,25 @@ async def validate_step(work_order_id: str, step_number: int, current_user: Dict
                 "message": "Station barcode verified"
             })
         
-        # Check 4: Coil barcode scanned (Step 8)
+        # Check 4: Coil barcode scanned (Step 3)
         coil_scan = await db.scans.find_one({
             "work_order_id": work_order_id,
-            "step_number": 8,
+            "step_number": 3,
             "scan_type": "COIL"
         })
         if not coil_scan:
             validation_results["checks"].append({
                 "name": "Coil Barcode Scan",
                 "passed": False,
-                "message": "Coil barcode not scanned"
+                "message": "Coil barcode not scanned at Step 3"
             })
             validation_results["passed"] = False
         else:
             validation_results["checks"].append({
                 "name": "Coil Barcode Scan",
                 "passed": True,
+                "message": "Coil barcode verified at Step 3"
+            })
                 "message": "Coil barcode verified"
             })
         
