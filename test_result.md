@@ -164,6 +164,18 @@ backend:
       - working: true
         agent: "testing"
         comment: "✅ VERIFIED: Comprehensive execute_step testing successful (96% pass rate). Key steps working: Step 3 (coil identity binding + barcode uniqueness + parameter validation), Step 4 (net weight with device/timestamp), Step 8 (tri-scan OD+ID+Station with OD==ID validation and identity chain), Step 9 (system validation), Step 15 (duo-scan Jacket+OD with identity chain), Step 16 (sequence validation), Step 20 (duo-scan+weight with ±2% tolerance validation). Multi-scan format validation working (expects data['scans'] array, validates scan count). Supervisor override working with valid PIN. Identity chain validation enforces Step 3 coil_id matches all subsequent scans. Barcode uniqueness prevents duplicate coil processing (shows 'already being packed' which is correct behavior)."
+  
+  - task: "Step 14 manual data entry validation against coil data"
+    implemented: true
+    working: "NA"
+    file: "/app/backend/server.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: true
+    status_history:
+      - working: "NA"
+        agent: "main"
+        comment: "Updated Step 14 validation logic: (1) Case-insensitive coil number comparison using .upper(), (2) Exact match required for thickness (removed ±0.1mm tolerance), (3) Exact match required for width (removed ±2mm tolerance), (4) Updated error message to prompt user to cross-check Metal Jacket manually. Validation blocks progression if entered values don't match coil data from Step 3."
 
 frontend:
   - task: "Update StationWorkflow for multi-scan UI (Step 8, 15, 20, 23)"
