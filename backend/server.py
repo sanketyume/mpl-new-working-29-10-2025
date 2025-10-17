@@ -17,6 +17,37 @@ import base64
 from enum import Enum
 from config import WEIGHT_TOLERANCE, BARCODE_UNIQUENESS, STATION_LOCKING, MULTI_SCAN_STEPS, SUPERVISOR_PIN
 
+# Packing Steps Configuration (for audit trail)
+PACKING_STEPS = {
+    1: {"name": "Select MPL", "description": "Confirm MPL line for packing"},
+    2: {"name": "Scan Station Barcode", "description": "Scan station barcode"},
+    3: {"name": "Identify Coil (Pre-Weighing)", "description": "Scan coil barcode to bind identity"},
+    4: {"name": "Take Bare (Net) Weight", "description": "Enter net weight"},
+    5: {"name": "Place Coil on Manual Station", "description": "Physical control matches digital lock"},
+    6: {"name": "Remove Duplicate ID Barcode", "description": "Remove ID sticker (duplicate of OD)"},
+    7: {"name": "Park ID Sticker on Station Board", "description": "Paste ID sticker on station board"},
+    8: {"name": "Link Coil ↔ Station (Duo-Scan)", "description": "Scan OD on coil + Station barcode"},
+    9: {"name": "System Validation", "description": "Validate labels, link, identity chain"},
+    10: {"name": "Photo Evidence (Bare Stage)", "description": "Photo showing OD on coil + ID on board"},
+    11: {"name": "Start Packing to Metal Jacketing", "description": "Progress only after identity locked"},
+    12: {"name": "Acknowledge Ready for Metal Jacketing", "description": "Explicit human checkpoint"},
+    13: {"name": "Move ID Sticker to Metal Jacket", "description": "Keep continuous identity"},
+    14: {"name": "Write Coil Details on Jacket", "description": "Write CoilNo, Thickness, Width"},
+    15: {"name": "Scan Jacket + OD (Duo-Scan)", "description": "Scan Metal Jacket sticker + Coil OD"},
+    16: {"name": "System Validation", "description": "Sequence & consistency validation"},
+    17: {"name": "Photo Evidence (Jacket Stage)", "description": "Photo showing jacket label + OD"},
+    18: {"name": "Mark Complete Packing (Pre-Gross)", "description": "Formal checkpoint before weight closure"},
+    19: {"name": "Lift Coil to Gross Weight Station", "description": "Control flow"},
+    20: {"name": "Scan Jacket + Gross Weight", "description": "Scan jacket + capture gross weight"},
+    21: {"name": "Move to FG Label Pasting Station", "description": "Final labeling in controlled zone"},
+    22: {"name": "Generate Final FG Sticker", "description": "Create unique shipping identity"},
+    23: {"name": "Scan FG + Jacket (Duo-Scan)", "description": "Bind new shipping identity to coil"},
+    24: {"name": "System Validation", "description": "Final FG & Jacket validation"},
+    25: {"name": "Paste FG Sticker on Coil", "description": "Physical label matches validated digital state"},
+    26: {"name": "Photo Final Evidence", "description": "Photo of FG label on coil"},
+    27: {"name": "Close Session & Release Station", "description": "Final audit, unlock station"}
+}
+
 ROOT_DIR = Path(__file__).parent
 load_dotenv(ROOT_DIR / '.env')
 
@@ -36,7 +67,7 @@ security = HTTPBearer()
 app = FastAPI()
 api_router = APIRouter(prefix="/api")
 
-# WebSocket connection manager
+# WebSocket Connection Manager
 class ConnectionManager:
     def __init__(self):
         self.active_connections: List[WebSocket] = []
