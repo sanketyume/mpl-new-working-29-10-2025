@@ -1567,11 +1567,14 @@ async def execute_step(step_data: StepExecution, current_user: Dict = Depends(ge
         
         # Check 7: Barcode uniqueness (plant-wide)
         if tri_scan_ok and step3_scan:
-            # Check if any of the scanned barcodes are duplicates within 2-day window (excluding this work order)
+            # Check if any of the LATEST scanned barcodes are duplicates (excluding this work order)
             all_unique = True
             duplicate_info = []
             
-            for scan in step8_scans + [step3_scan]:
+            # Use only the latest scan of each type to avoid checking old/deleted scans
+            scans_to_check = step8_scans + [step3_scan]  # step8_scans already deduplicated
+            
+            for scan in scans_to_check:
                 is_unique = await check_barcode_uniqueness(scan["barcode"], "COIL", step_data.work_order_id)
                 if not is_unique:
                     all_unique = False
@@ -1584,6 +1587,9 @@ async def execute_step(step_data: StepExecution, current_user: Dict = Depends(ge
                 "passed": uniqueness_ok,
                 "message": "All barcodes unique" if uniqueness_ok else f"Duplicates found: {', '.join(duplicate_info)}"
             })
+        else:
+            # Skip uniqueness check if prerequisites not met
+            pass
         
         # Check 8: Coil NOT previously FG-labeled
         existing_fg = await db.work_orders.find_one({
