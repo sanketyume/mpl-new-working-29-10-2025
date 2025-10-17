@@ -68,35 +68,105 @@ class Step14ValidationTester:
         """Set up a work order that reaches Step 14"""
         print("\n🔧 Setting up test environment...")
         
-        # 1. Get available coils
-        print("   Getting available coils...")
-        response = requests.get(
-            f"{self.base_url}/coils",
+        # 1. Create a fresh test coil
+        import random
+        test_coil_id = f"TEST{random.randint(10000, 99999)}"
+        print(f"   Creating fresh test coil: {test_coil_id}...")
+        
+        response = requests.post(
+            f"{self.base_url}/coils/create-manual",
+            json={
+                "coil_id": test_coil_id,
+                "thickness": 3.6,
+                "width": 1250.0,
+                "diameter": 1500.0,
+                "net_weight": 23.6,
+                "packing_style": "DOM1"
+            },
             headers=self.get_headers(),
             timeout=10
         )
         
         if response.status_code != 200:
-            print(f"❌ Failed to get coils: {response.status_code}")
+            print(f"❌ Failed to create test coil: {response.status_code}")
+            try:
+                error_detail = response.json().get('detail', 'No detail')
+                print(f"   Error: {error_detail}")
+            except:
+                print(f"   Response: {response.text[:200]}")
             return False
         
-        coils = response.json()
-        if not coils:
-            print("❌ No coils available")
+        # 2. Assign the coil to a work order
+        print("   Assigning coil to work order...")
+        response = requests.post(
+            f"{self.base_url}/work-orders/assign",
+            json={"coil_ids": [test_coil_id], "mpl": "MPL2"},
+            headers=self.get_headers(),
+            timeout=10
+        )
+        
+        if response.status_code != 200:
+            print(f"❌ Failed to assign work order: {response.status_code}")
             return False
         
-        # Find a coil that's not in progress
-        test_coil = None
-        for coil in coils:
-            if coil['coil_id'] not in ['24AC40001']:  # Skip coils that might be in progress
-                test_coil = coil
+        # 3. Get the work order
+        print("   Getting work order...")
+        response = requests.get(
+            f"{self.base_url}/work-orders",
+            headers=self.get_headers(),
+            timeout=10
+        )
+        
+        if response.status_code != 200:
+            print(f"❌ Failed to get work orders: {response.status_code}")
+            return False
+        
+        work_orders = response.json()
+        test_wo = None
+        for wo in work_orders:
+            if wo.get('coil_id') == test_coil_id and wo.get('packing_status') == 'NOT_STARTED':
+                test_wo = wo
                 break
         
-        if not test_coil:
-            test_coil = coils[0]  # Fallback to first coil
+        if not test_wo:
+            print("❌ Could not find assigned work order")
+            return False
         
-        self.coil_data = test_coil
-        print(f"   Using test coil: {test_coil['coil_id']} (Thickness: {test_coil['thickness']}mm, Width: {test_coil['width']}mm)")
+        # Store coil data for testing
+        self.coil_data = {
+            'coil_id': test_coil_id,
+            'thickness': 3.6,
+            'width': 1250.0,
+            'diameter': 1500.0,
+            'net_weight': 23.6
+        }
+        print(f"   Using test coil: {test_coil_id} (Thickness: 3.6mm, Width: 1250.0mm)")
+        
+        # 4. Start packing
+        print("   Starting packing...")
+        response = requests.post(
+            f"{self.base_url}/packing/start",
+            json={
+                "work_order_id": test_wo['id'],
+                "mpl": "MPL2",
+                "station": "MPS1",
+                "operator_id": "test-operator-step14"
+            },
+            headers=self.get_headers(),
+            timeout=10
+        )
+        
+        if response.status_code != 200:
+            print(f"❌ Failed to start packing: {response.status_code}")
+            try:
+                error_detail = response.json().get('detail', 'No detail')
+                print(f"   Error: {error_detail}")
+            except:
+                print(f"   Response: {response.text[:200]}")
+            return False
+        
+        self.work_order_id = test_wo['id']
+        print(f"   Started packing with work order: {self.work_order_id}")
         
         # 2. Start direct packing
         print("   Starting direct packing...")
