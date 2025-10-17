@@ -56,6 +56,13 @@ function StationWorkflow() {
   const [materials, setMaterials] = useState(null);
   const [stepData, setStepData] = useState({ scans: [], photos: [], weights: [] });
   const [parsedBarcode, setParsedBarcode] = useState(null);
+  const [multiScans, setMultiScans] = useState([]);
+  const [currentScanIndex, setCurrentScanIndex] = useState(0);
+  const [showSupervisorModal, setShowSupervisorModal] = useState(false);
+  const [supervisorPin, setSupervisorPin] = useState('');
+  const [overrideReason, setOverrideReason] = useState('');
+  const [manualData, setManualData] = useState({ coilNo: '', thickness: '', width: '' });
+  const [generatedFgCode, setGeneratedFgCode] = useState(null);
 
   useEffect(() => {
     fetchWorkOrder();
