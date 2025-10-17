@@ -240,9 +240,9 @@ class Step14ValidationTester:
                 # Multi-scan step: ID + Station + OD
                 step_data = {
                     "scans": [
-                        {"type": "ID", "barcode": f"{test_coil['coil_id']} ID_STICKER"},
-                        {"type": "STATION", "barcode": "MPL1 MPS1"},
-                        {"type": "OD", "barcode": f"{test_coil['coil_id']} OD_LABEL"}
+                        {"type": "ID", "barcode": f"{self.coil_data['coil_id']} ID_STICKER"},
+                        {"type": "STATION", "barcode": "MPL2 MPS1"},
+                        {"type": "OD", "barcode": f"{self.coil_data['coil_id']} OD_LABEL"}
                     ]
                 }
             elif step == 9:
