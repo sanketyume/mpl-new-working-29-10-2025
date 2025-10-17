@@ -1817,18 +1817,84 @@ async def execute_step(step_data: StepExecution, current_user: Dict = Depends(ge
                 detail=f"❌ Step 9 Validation Failed\n\n{len(failed_checks)} check(s) failed:\n" + "\n".join(f"• {c}" for c in failed_checks) + "\n\nPlease review and correct before proceeding."
             )
     
-    # ===== STEP 10-14: Manual operations and photo capture =====
-    elif step_data.step_number in [10, 11, 12, 13]:
-        pass  # Acknowledgment and manual steps
-    
+    # ===== STEP 14: Manual data entry with validation =====
     elif step_data.step_number == 14:
         # Manual data entry: coil_no, thickness, width
         if "manual_data" not in step_data.data:
             raise HTTPException(status_code=400, detail="Manual coil data required")
         
         manual_data = step_data.data["manual_data"]
-        # Store manual entry (can be validated later)
+        
+        # Validate against actual coil data
+        if not wo.get("coil"):
+            raise HTTPException(status_code=400, detail="Coil data not found in work order")
+        
+        coil = wo["coil"]
+        validation_errors = []
+        
+        # Validate Coil Number
+        entered_coil_no = manual_data.get("coilNo", "").strip()
+        if entered_coil_no != wo.get("coil_id"):
+            validation_errors.append(
+                f"❌ COIL NUMBER MISMATCH\n"
+                f"   Entered: {entered_coil_no}\n"
+                f"   Actual: {wo.get('coil_id')}\n"
+                f"   (From Step 3 scan)"
+            )
+        
+        # Validate Thickness (±0.1mm tolerance)
+        try:
+            entered_thickness = float(manual_data.get("thickness", 0))
+            actual_thickness = coil.get("thickness", 0)
+            thickness_diff = abs(entered_thickness - actual_thickness)
+            
+            if thickness_diff > 0.1:
+                validation_errors.append(
+                    f"❌ THICKNESS MISMATCH\n"
+                    f"   Entered: {entered_thickness}mm\n"
+                    f"   Actual: {actual_thickness}mm\n"
+                    f"   Difference: {thickness_diff:.2f}mm (Tolerance: ±0.1mm)"
+                )
+        except (ValueError, TypeError):
+            validation_errors.append("❌ THICKNESS: Invalid number format")
+        
+        # Validate Width (±2mm tolerance)
+        try:
+            entered_width = float(manual_data.get("width", 0))
+            actual_width = coil.get("width", 0)
+            width_diff = abs(entered_width - actual_width)
+            
+            if width_diff > 2.0:
+                validation_errors.append(
+                    f"❌ WIDTH MISMATCH\n"
+                    f"   Entered: {entered_width}mm\n"
+                    f"   Actual: {actual_width}mm\n"
+                    f"   Difference: {width_diff:.0f}mm (Tolerance: ±2mm)"
+                )
+        except (ValueError, TypeError):
+            validation_errors.append("❌ WIDTH: Invalid number format")
+        
+        # If validation errors exist and no supervisor override, block progression
+        if validation_errors and not has_override:
+            error_message = (
+                "🚨 MANUAL ENTRY VALIDATION FAILED\n\n"
+                "The details you wrote on the metal jacket DO NOT MATCH the coil scanned in Step 3.\n\n"
+                + "\n\n".join(validation_errors) +
+                "\n\n⚠️ ACTION REQUIRED:\n"
+                "1. Verify what you wrote on the jacket\n"
+                "2. Re-enter the correct values matching the coil barcode\n"
+                "3. Or contact supervisor if you believe the coil data is incorrect\n\n"
+                "Human-readable must mirror machine-readable!"
+            )
+            raise HTTPException(status_code=400, detail=error_message)
+        
+        # Store manual entry (validated or overridden)
         response_data["manual_entry"] = manual_data
+        response_data["validation_status"] = {
+            "coil_number_match": entered_coil_no == wo.get("coil_id"),
+            "thickness_match": thickness_diff <= 0.1 if 'thickness_diff' in locals() else False,
+            "width_match": width_diff <= 2.0 if 'width_diff' in locals() else False
+        }
     
     # ===== STEP 15: Scan Metal Jacket Sticker + Coil OD (DUO-SCAN) =====
     elif step_data.step_number == 15:
