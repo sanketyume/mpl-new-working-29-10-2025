@@ -2050,19 +2050,136 @@ async def execute_step(step_data: StepExecution, current_user: Dict = Depends(ge
     
     # ===== STEP 16: System Validation (Sequence & Consistency) =====
     elif step_data.step_number == 16:
-        # Check all mandatory scans present
+        # Comprehensive validation similar to Step 9
         validation_results = []
+        all_passed = True
         
-        for required_step in [2, 3, 8, 15]:
-            scan_count = await db.scans.count_documents({"work_order_id": step_data.work_order_id, "step_number": required_step})
-            expected = 3 if required_step == 8 else 2 if required_step == 15 else 1
-            validation_results.append({"check": f"Step {required_step} Scans", "passed": scan_count >= expected})
+        # Check 1: Step 2 Station scan
+        step2_scan = await db.scans.find_one({"work_order_id": step_data.work_order_id, "step_number": 2})
+        station_ok = step2_scan is not None
+        all_passed = all_passed and station_ok
+        validation_results.append({
+            "check": "Step 2: Station Barcode Scanned",
+            "passed": station_ok,
+            "message": f"Station: {step2_scan['barcode']}" if step2_scan else "Not scanned"
+        })
         
-        all_passed = all(v["passed"] for v in validation_results)
+        # Check 2: Step 3 Coil identity scan
+        step3_scan = await db.scans.find_one({"work_order_id": step_data.work_order_id, "step_number": 3})
+        coil_identity_ok = step3_scan is not None
+        all_passed = all_passed and coil_identity_ok
+        validation_results.append({
+            "check": "Step 3: Coil Identity Binding",
+            "passed": coil_identity_ok,
+            "message": f"Coil: {wo['coil_id']}" if step3_scan else "Not scanned"
+        })
+        
+        # Check 3: Step 8 Tri-scan complete (ID + STATION + OD)
+        step8_scans_raw = await db.scans.find({"work_order_id": step_data.work_order_id, "step_number": 8}, {"_id": 0}).to_list(None)
+        step8_scans = []
+        seen_types = set()
+        for scan in step8_scans_raw:
+            if scan["scan_type"] not in seen_types:
+                step8_scans.append(scan)
+                seen_types.add(scan["scan_type"])
+        
+        tri_scan_ok = len(step8_scans) >= 3
+        all_passed = all_passed and tri_scan_ok
+        validation_results.append({
+            "check": "Step 8: Tri-Scan Complete (ID + Station + OD)",
+            "passed": tri_scan_ok,
+            "message": f"{len(step8_scans)}/3 unique scan types" if len(step8_scans) < 3 else "Complete"
+        })
+        
+        # Check 4: Step 15 Duo-scan complete (JACKET + OD)
+        step15_scans_raw = await db.scans.find({"work_order_id": step_data.work_order_id, "step_number": 15}, {"_id": 0}).to_list(None)
+        step15_scans = []
+        seen_types = set()
+        for scan in step15_scans_raw:
+            if scan["scan_type"] not in seen_types:
+                step15_scans.append(scan)
+                seen_types.add(scan["scan_type"])
+        
+        duo_scan_ok = len(step15_scans) >= 2
+        all_passed = all_passed and duo_scan_ok
+        validation_results.append({
+            "check": "Step 15: Duo-Scan Complete (JACKET + OD)",
+            "passed": duo_scan_ok,
+            "message": f"{len(step15_scans)}/2 unique scan types" if len(step15_scans) < 2 else "Complete"
+        })
+        
+        # Check 5: CRITICAL - ID (Step 8) matches JACKET (Step 15)
+        # The ID sticker from Step 8 should have been moved to the metal jacket
+        step8_id_scan = next((s for s in step8_scans if s["scan_type"] == "ID"), None)
+        step15_jacket_scan = next((s for s in step15_scans if s["scan_type"] == "JACKET"), None)
+        
+        id_jacket_match = False
+        if step8_id_scan and step15_jacket_scan:
+            step8_id_barcode = step8_id_scan["barcode"].strip().upper()
+            step15_jacket_barcode = step15_jacket_scan["barcode"].strip().upper()
+            id_jacket_match = step8_id_barcode == step15_jacket_barcode
+            
+            all_passed = all_passed and id_jacket_match
+            validation_results.append({
+                "check": "Step 8 ID → Step 15 JACKET Match",
+                "passed": id_jacket_match,
+                "message": f"Match: {step8_id_barcode[:20]}..." if id_jacket_match else f"ID: {step8_id_barcode[:20]}... ≠ JACKET: {step15_jacket_barcode[:20]}..."
+            })
+        else:
+            all_passed = False
+            validation_results.append({
+                "check": "Step 8 ID → Step 15 JACKET Match",
+                "passed": False,
+                "message": "Missing ID or JACKET scan"
+            })
+        
+        # Check 6: CRITICAL - OD (Step 8) matches OD (Step 15)
+        # The OD on the coil should remain the same
+        step8_od_scan = next((s for s in step8_scans if s["scan_type"] == "OD"), None)
+        step15_od_scan = next((s for s in step15_scans if s["scan_type"] == "OD"), None)
+        
+        od_match = False
+        if step8_od_scan and step15_od_scan:
+            step8_od_barcode = step8_od_scan["barcode"].strip().upper()
+            step15_od_barcode = step15_od_scan["barcode"].strip().upper()
+            od_match = step8_od_barcode == step15_od_barcode
+            
+            all_passed = all_passed and od_match
+            validation_results.append({
+                "check": "Step 8 OD → Step 15 OD Match",
+                "passed": od_match,
+                "message": f"Match: {step8_od_barcode[:20]}..." if od_match else f"Step 8: {step8_od_barcode[:20]}... ≠ Step 15: {step15_od_barcode[:20]}..."
+            })
+        else:
+            all_passed = False
+            validation_results.append({
+                "check": "Step 8 OD → Step 15 OD Match",
+                "passed": False,
+                "message": "Missing OD scan in Step 8 or Step 15"
+            })
+        
+        # Check 7: Step 14 Manual entry completed
+        step14_execution = await db.step_executions.find_one({
+            "work_order_id": step_data.work_order_id,
+            "step_number": 14
+        })
+        manual_entry_ok = step14_execution is not None and "step_data" in step14_execution and "manual_data" in step14_execution["step_data"]
+        all_passed = all_passed and manual_entry_ok
+        validation_results.append({
+            "check": "Step 14: Manual Entry Completed",
+            "passed": manual_entry_ok,
+            "message": "Coil details written on jacket" if manual_entry_ok else "Not completed"
+        })
+        
         response_data["validation_results"] = validation_results
+        response_data["validation_passed"] = all_passed
         
         if not all_passed and not has_override:
-            raise HTTPException(status_code=400, detail="Sequence validation failed")
+            failed_checks = [v["check"] for v in validation_results if not v["passed"]]
+            raise HTTPException(
+                status_code=400, 
+                detail=f"🚨 STEP 16 VALIDATION FAILED\n\nFailed checks:\n" + "\n".join(f"• {check}" for check in failed_checks) + "\n\nSupervisor override required to proceed."
+            )
     
     # ===== STEP 17-19: Manual operations =====
     elif step_data.step_number in [17, 18, 19]:
