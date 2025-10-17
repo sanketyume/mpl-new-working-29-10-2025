@@ -1285,10 +1285,11 @@ function StationWorkflow() {
                         {uploadedPhotos.map((photo, index) => (
                           <div key={photo.id} style={{ position: 'relative', borderRadius: '8px', overflow: 'hidden', border: '2px solid #10B981' }}>
                             <img 
-                              src={`${API}/packing/photo-file/${photo.filename}`}
+                              src={`${API}/packing/photo-file/${photo.id}`}
                               alt={`Uploaded ${index + 1}`}
                               style={{ width: '100%', height: '100px', objectFit: 'cover', cursor: 'pointer' }}
-                              onClick={() => setSelectedPhotoPreview(`${API}/packing/photo-file/${photo.filename}`)}
+                              onClick={() => setSelectedPhotoPreview(`${API}/packing/photo-file/${photo.id}`)}
+                              data-testid={`photo-thumbnail-${photo.id}`}
                             />
                             <button
                               onClick={() => deletePhoto(photo.id)}
