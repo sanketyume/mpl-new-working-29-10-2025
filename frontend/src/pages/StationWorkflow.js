@@ -11,7 +11,7 @@ import { Label } from '../components/ui/label';
 const PACKING_STEPS = [
   { num: 1, name: 'Select MPL', type: 'mpl_select', description: 'Confirm MPL line for packing' },
   { num: 2, name: 'Scan Station Barcode', type: 'scan', scanType: 'STATION', description: 'Scan station barcode (e.g., MPL1 MPS20)' },
-  { num: 3, name: 'Lift Coil from Yard', type: 'confirm', description: 'Confirm coil lifted from yard' },
+  { num: 3, name: 'Lift Coil from Yard & Scan Coil Barcode', type: 'scan', scanType: 'COIL', description: 'Scan coil ID barcode to validate coil (e.g., 24AC40002 3.6X1250X1500 23.6)' },
   { num: 4, name: 'Take Net Weight', type: 'weight', weightType: 'NET', description: 'Enter net weight of coil' },
   { num: 5, name: 'Place Coil on Station', type: 'confirm', description: 'Confirm coil placed on station' },
   { num: 6, name: 'Remove ID Sticker from Bare Coil', type: 'confirm', description: 'Remove ID sticker from coil' },
