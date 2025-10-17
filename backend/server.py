@@ -1819,17 +1819,22 @@ async def execute_step(step_data: StepExecution, current_user: Dict = Depends(ge
     
     # ===== STEP 14: Manual data entry with validation =====
     elif step_data.step_number == 14:
+        print(f"[DEBUG] ====== STEP 14 ENTERED ======")
+        print(f"[DEBUG] step_data.data = {step_data.data}")
+        
         # Manual data entry: coil_no, thickness, width
         if "manual_data" not in step_data.data:
             raise HTTPException(status_code=400, detail="Manual coil data required")
         
         manual_data = step_data.data["manual_data"]
+        print(f"[DEBUG] manual_data = {manual_data}")
         
         # Validate against actual coil data
         if not wo.get("coil"):
             raise HTTPException(status_code=400, detail="Coil data not found in work order")
         
         coil = wo["coil"]
+        print(f"[DEBUG] coil from work order = {coil}")
         validation_errors = []
         
         # Validate Coil Number (case-insensitive)
