@@ -963,6 +963,23 @@ async def execute_step(step_data: StepExecution, current_user: Dict = Depends(ge
         weight_doc = weight.model_dump()
         weight_doc['timestamp'] = weight_doc['timestamp'].isoformat()
         await db.weights.insert_one(weight_doc)
+        
+        # Update coil net_weight if this is Step 4 (NET weight)
+        if step_data.step_number == 4 and weight.weight_type == "NET":
+            await db.coils.update_one(
+                {"coil_id": wo["coil_id"]},
+                {"$set": {
+                    "net_weight": weight.weight_value,
+                    "updated_at": datetime.now(timezone.utc).isoformat()
+                }}
+            )
+            # Also update the work order's coil object
+            updated_coil = await db.coils.find_one({"coil_id": wo["coil_id"]}, {"_id": 0})
+            if updated_coil:
+                await db.work_orders.update_one(
+                    {"id": step_data.work_order_id},
+                    {"$set": {"coil": updated_coil}}
+                )
     
     # Update to next step
     next_step = step_data.step_number + 1 if step_data.step_number < 27 else 27
