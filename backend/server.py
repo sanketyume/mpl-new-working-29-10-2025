@@ -1886,6 +1886,7 @@ async def execute_step(step_data: StepExecution, current_user: Dict = Depends(ge
             validation_errors.append("❌ WIDTH: Invalid number format")
         
         # If validation errors exist and no supervisor override, block progression
+        print(f"[DEBUG] Step 14 Validation Summary - Errors: {len(validation_errors)}, Has Override: {has_override}, Validation Errors: {validation_errors}")
         logger.info(f"Step 14 Validation Summary - Errors: {len(validation_errors)}, Has Override: {has_override}, Validation Errors: {validation_errors}")
         
         if validation_errors and not has_override:
