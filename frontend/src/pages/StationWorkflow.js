@@ -18,7 +18,7 @@ const PACKING_STEPS = [
   { num: 7, name: 'Park ID Sticker on Station Board', type: 'confirm', description: 'Paste ID sticker on station board for custody' },
   { num: 8, name: 'Link Coil ↔ Station (Tri-Scan)', type: 'multi_scan', scanTypes: ['ID', 'STATION', 'OD'], scanCount: 3, description: 'Scan: ID on board + Station + OD on coil (verify identity chain)' },
   { num: 9, name: 'System Validation', type: 'validation', description: 'Validate labels, link, identity chain' },
-  { num: 10, name: 'Photo Evidence (Bare Stage)', type: 'photo', description: 'Photo showing OD on coil + ID on board (readable)' },
+  { num: 10, name: 'Photo Evidence (Bare Stage)', type: 'photo', description: 'Capture 2+ photos: (1) OD on coil + (2) ID on board (both readable)' },
   { num: 11, name: 'Start Packing to Metal Jacketing', type: 'confirm', description: 'Progress only after identity & evidence locked' },
   { num: 12, name: 'Acknowledge Ready for Metal Jacketing', type: 'confirm', description: 'Explicit human checkpoint' },
   { num: 13, name: 'Move ID Sticker to Metal Jacket', type: 'confirm', description: 'Keep continuous identity from bare coil to jacket' },
