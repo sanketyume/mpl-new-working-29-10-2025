@@ -228,6 +228,12 @@ function StationWorkflow() {
     setLoading(true);
     try {
       const response = await axios.post(`${API}/packing/execute-step`, stepData);
+      
+      // Check for weight warning from Step 3
+      if (currentStep === 3 && response.data.weight_warning) {
+        toast.warning(response.data.weight_warning, { duration: 8000 });
+      }
+      
       toast.success(response.data.message);
       
       // Clear inputs
