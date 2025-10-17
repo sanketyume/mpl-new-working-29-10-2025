@@ -209,6 +209,9 @@ function WorkOrders() {
 
   // Apply filters
   const filteredWorkOrders = workOrders.filter(wo => {
+    // Exclude PENDING coils (from direct start packing - not yet assigned)
+    if (wo.coil_id === 'PENDING') return false;
+    
     if (filters.coilId && !wo.coil_id.toLowerCase().includes(filters.coilId.toLowerCase())) return false;
     
     // MPL filter
