@@ -168,32 +168,7 @@ class Step14ValidationTester:
         self.work_order_id = test_wo['id']
         print(f"   Started packing with work order: {self.work_order_id}")
         
-        # 2. Start direct packing
-        print("   Starting direct packing...")
-        response = requests.post(
-            f"{self.base_url}/packing/direct-start",
-            json={
-                "mpl": "MPL2",
-                "station": "MPS1",
-                "operator_id": "test-operator-step14"
-            },
-            headers=self.get_headers(),
-            timeout=10
-        )
-        
-        if response.status_code != 200:
-            print(f"❌ Failed to start direct packing: {response.status_code}")
-            try:
-                error_detail = response.json().get('detail', 'No detail')
-                print(f"   Error: {error_detail}")
-            except:
-                print(f"   Response: {response.text[:200]}")
-            return False
-        
-        self.work_order_id = response.json().get('work_order_id')
-        print(f"   Created work order: {self.work_order_id}")
-        
-        # 6. Progress through steps 3-13 to reach Step 14
+        # 5. Progress through steps 3-13 to reach Step 14
         print("   Progressing through steps 3-13...")
         
         # Step 3: Coil identity scan
