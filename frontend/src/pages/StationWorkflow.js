@@ -757,9 +757,19 @@ function StationWorkflow() {
                   <p style={{ marginTop: '1rem', color: '#64748B' }}>FG label will be generated and sent to printer</p>
                   <div style={{ marginTop: '1rem', padding: '1rem', background: '#F8FAFC', borderRadius: '8px', textAlign: 'left' }}>
                     <div style={{ fontSize: '0.75rem', color: '#64748B', marginBottom: '0.5rem' }}>Label Preview:</div>
-                    <div style={{ fontWeight: 600 }}>Coil ID: {workOrder.coil_id}</div>
-                    <div style={{ fontSize: '0.875rem' }}>Style: {workOrder.coil?.packing_style}</div>
-                    <div style={{ fontSize: '0.875rem' }}>Dims: {workOrder.coil?.thickness}mm × {workOrder.coil?.width}mm</div>
+                    <div style={{ fontWeight: 600, fontSize: '1.125rem', marginBottom: '0.5rem' }}>
+                      {workOrder.coil_id} {workOrder.coil?.thickness}×{workOrder.coil?.width}×{workOrder.coil?.diameter} {workOrder.coil?.gross_weight || workOrder.coil?.net_weight}
+                    </div>
+                    <div style={{ fontSize: '0.875rem', color: '#64748B' }}>
+                      Style: {workOrder.coil?.packing_style} | 
+                      Thickness: {workOrder.coil?.thickness}mm | 
+                      Width: {workOrder.coil?.width}mm | 
+                      Diameter: {workOrder.coil?.diameter}mm
+                    </div>
+                    <div style={{ fontSize: '0.875rem', color: '#64748B' }}>
+                      Gross Weight: {workOrder.coil?.gross_weight ? `${workOrder.coil.gross_weight}t` : 'Not recorded'} | 
+                      Net Weight: {workOrder.coil?.net_weight}t
+                    </div>
                   </div>
                 </div>
               )}
