@@ -1481,19 +1481,19 @@ async def execute_step(step_data: StepExecution, current_user: Dict = Depends(ge
             "message": f"{net_weight['weight_value']}t" if net_weight else "Not captured"
         })
         
-        # Check 4: Step 8 Duo-scan complete (OD + Station)
+        # Check 4: Step 8 Tri-scan complete (ID + Station + OD)
         step8_scans = await db.scans.count_documents({"work_order_id": step_data.work_order_id, "step_number": 8})
-        duo_scan_ok = step8_scans == 2
-        all_passed = all_passed and duo_scan_ok
+        tri_scan_ok = step8_scans == 3
+        all_passed = all_passed and tri_scan_ok
         validation_results.append({
-            "check": "Step 8: Duo-Scan Complete (OD + Station)",
-            "passed": duo_scan_ok,
-            "message": f"{step8_scans}/2 scans" if step8_scans < 2 else "Complete"
+            "check": "Step 8: Tri-Scan Complete (ID + Station + OD)",
+            "passed": tri_scan_ok,
+            "message": f"{step8_scans}/3 scans" if step8_scans < 3 else "Complete"
         })
         
         # Check 5: Identity chain validation (Step 3 ↔ Step 8)
         identity_ok = False
-        if step3_scan and duo_scan_ok:
+        if step3_scan and tri_scan_ok:
             step8_od = await db.scans.find_one({"work_order_id": step_data.work_order_id, "step_number": 8, "scan_type": "OD"})
             if step8_od:
                 identity_check = await validate_identity_chain(step_data.work_order_id, step8_od["barcode"], 9)
