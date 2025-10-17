@@ -47,8 +47,13 @@ class Step14ValidationTester:
         """Create a test coil with specific dimensions for the bug test"""
         print("\n📦 Creating test coil with thickness=3.6, width=1250.0...")
         
+        # Use timestamp to make coil ID unique
+        import time
+        timestamp = int(time.time())
+        self.test_coil_id = f"TEST14BUG{timestamp}"
+        
         coil_data = {
-            "coil_id": "TEST14BUG",
+            "coil_id": self.test_coil_id,
             "thickness": 3.6,  # This is the key value for testing
             "width": 1250.0,   # This is the key value for testing
             "diameter": 1500.0,
