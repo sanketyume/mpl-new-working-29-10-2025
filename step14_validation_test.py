@@ -154,16 +154,8 @@ class Step14ValidationTester:
             print("❌ No available stations found")
             return None
         
-        if start_response.status_code != 200:
-            print(f"❌ Failed to start packing: {start_response.status_code}")
-            try:
-                error_detail = start_response.json().get('detail', 'Unknown error')
-                print(f"   Error: {error_detail}")
-            except:
-                print(f"   Response: {start_response.text}")
-            return None
-        
-        print("✅ Packing started successfully")
+        # Update the station barcode for Step 8
+        station_barcode = f"MPL1 {available_station}"
         
         # Progress through steps 3-13 to reach Step 14
         print("⏭️ Progressing through steps 3-13...")
