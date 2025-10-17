@@ -1848,13 +1848,17 @@ async def execute_step(step_data: StepExecution, current_user: Dict = Depends(ge
             entered_thickness = float(manual_data.get("thickness", 0))
             actual_thickness = float(coil.get("thickness", 0))
             
+            # Debug logging
+            logger.info(f"Step 14 Thickness Validation - Entered: {entered_thickness} (type: {type(entered_thickness)}), Actual: {actual_thickness} (type: {type(actual_thickness)}), Match: {entered_thickness == actual_thickness}")
+            
             if entered_thickness != actual_thickness:
                 validation_errors.append(
                     f"❌ THICKNESS MISMATCH\n"
                     f"   Entered: {entered_thickness}mm\n"
                     f"   Actual: {actual_thickness}mm"
                 )
-        except (ValueError, TypeError):
+        except (ValueError, TypeError) as e:
+            logger.error(f"Step 14 Thickness Validation Error: {e}")
             validation_errors.append("❌ THICKNESS: Invalid number format")
         
         # Validate Width (exact match required)
