@@ -231,13 +231,22 @@ class Step14ValidationTester:
                 # Simple confirmation
                 step_data = {"confirmation": True}
             
+            request_data = {
+                "work_order_id": self.work_order_id,
+                "step_number": step,
+                "data": step_data
+            }
+            
+            # Add supervisor override for step 9
+            if step == 9:
+                request_data["supervisor_override"] = {
+                    "pin": "0000",
+                    "reason": "Testing Step 14 validation - bypassing Step 9 validation"
+                }
+            
             response = requests.post(
                 f"{self.base_url}/packing/execute-step",
-                json={
-                    "work_order_id": self.work_order_id,
-                    "step_number": step,
-                    "data": step_data
-                },
+                json=request_data,
                 headers=self.get_headers(),
                 timeout=10
             )
