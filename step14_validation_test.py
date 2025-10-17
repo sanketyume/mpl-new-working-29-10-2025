@@ -401,11 +401,6 @@ class Step14ValidationTester:
         """Scenario 4: Width mismatch (should fail)"""
         print("\n📋 Testing Scenario 4: Width mismatch")
         
-        # Reset to Step 14
-        if not self.setup_fresh_work_order_for_step14():
-            self.log_test("Scenario 4: Width mismatch", False, "Failed to setup fresh work order")
-            return False
-        
         manual_data = {
             "coilNo": self.coil_data['coil_id'],
             "thickness": self.coil_data['thickness'],
