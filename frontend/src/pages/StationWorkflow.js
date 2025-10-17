@@ -529,7 +529,14 @@ function StationWorkflow() {
 
               {step?.type === 'scan' && (
                 <div>
-                  <Label htmlFor="scan-input">Scan Barcode</Label>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.5rem' }}>
+                    <Label htmlFor="scan-input">Scan Barcode</Label>
+                    {scanValue && stepData.scans.find(s => s.step_number === step.num) && (
+                      <span style={{ fontSize: '0.75rem', color: '#10B981', fontWeight: 600 }}>
+                        ✓ Previously saved
+                      </span>
+                    )}
+                  </div>
                   <Input
                     id="scan-input"
                     placeholder="Scan or enter barcode"
@@ -544,6 +551,7 @@ function StationWorkflow() {
                     onKeyPress={(e) => e.key === 'Enter' && executeStep()}
                     autoFocus
                     data-testid="scan-input"
+                    style={scanValue && stepData.scans.find(s => s.step_number === step.num) ? { borderColor: '#10B981', borderWidth: '2px' } : {}}
                   />
                   <div style={{ marginTop: '0.5rem', fontSize: '0.75rem', color: '#64748B' }}>
                     Expected format: {step.scanType === 'STATION' ? 'MPL1 MPS20' : step.num === 8 ? '24AC40002 3.6X1250X1500 23.6' : 'Barcode string'}
