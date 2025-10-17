@@ -304,25 +304,10 @@ function StationWorkflow() {
           const failedCount = response.data.validation_results.filter(v => !v.passed).length;
           toast.error(`❌ ${failedCount} validation(s) failed. Please review.`, { duration: 5000 });
         }
+      } else if (!response.data.validation_results && !response.data.audit_results) {
+        // Only show generic success if not a validation step
+        toast.success(response.data.message);
       }
-
-      if (response.data.audit_results) {
-        const auditData = {
-          ...response.data,
-          validation_passed: response.data.validation_passed ?? response.data.audit_results.every(v => v.passed)
-        };
-        setValidationStatus(auditData);
-        
-        // Show toast based on audit result
-        if (auditData.validation_passed) {
-          toast.success(`✅ All ${response.data.audit_results.length} audit checks passed!`, { duration: 5000 });
-        } else {
-          const failedCount = response.data.audit_results.filter(v => !v.passed).length;
-          toast.error(`❌ ${failedCount} audit check(s) failed. Please review.`, { duration: 5000 });
-        }
-      }
-      
-      toast.success(response.data.message);
       
       // Clear inputs
       setScanValue('');
