@@ -506,6 +506,35 @@ function StationWorkflow() {
             </div>
 
             <div className="step-body">
+              {/* Show notification when viewing previously completed step */}
+              {((step?.type === 'scan' && stepData.scans.find(s => s.step_number === currentStep)) ||
+                (step?.type === 'weight' && stepData.weights.find(w => w.weight_type === step.weightType)) ||
+                (step?.type === 'photo' && uploadedPhotos.length > 0)) && (
+                <div style={{ 
+                  padding: '1rem', 
+                  background: '#EBF5FF', 
+                  border: '2px solid #3B82F6', 
+                  borderRadius: '8px', 
+                  marginBottom: '1.5rem',
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '0.75rem'
+                }}>
+                  <div style={{ fontSize: '1.5rem' }}>ℹ️</div>
+                  <div>
+                    <div style={{ fontWeight: 600, color: '#1E40AF', marginBottom: '0.25rem' }}>
+                      Previously Saved Data Loaded
+                    </div>
+                    <div style={{ fontSize: '0.875rem', color: '#1E40AF' }}>
+                      You're viewing a previously completed step. The data below has been auto-loaded from the database for verification.
+                      {step?.type === 'scan' && ' You can scan again to update.'}
+                      {step?.type === 'weight' && ' You can enter a new weight to update.'}
+                      {step?.type === 'photo' && ' You can upload additional photos or delete existing ones.'}
+                    </div>
+                  </div>
+                </div>
+              )}
+
               {step?.type === 'mpl_select' && (
                 <div>
                   <Label htmlFor="mpl-select">Select Manual Packing Line</Label>
