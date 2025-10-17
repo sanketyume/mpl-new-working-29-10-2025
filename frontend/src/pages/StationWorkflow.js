@@ -417,6 +417,39 @@ function StationWorkflow() {
     }
   };
 
+  const addMultiScan = () => {
+    const step = PACKING_STEPS.find(s => s.num === currentStep);
+    if (!step || (!step.type.includes('multi_scan'))) return;
+
+    if (!scanValue.trim()) {
+      toast.error('Please enter scan value');
+      return;
+    }
+
+    if (multiScans.length >= step.scanCount) {
+      toast.error(`Maximum ${step.scanCount} scans allowed`);
+      return;
+    }
+
+    setMultiScans([...multiScans, scanValue.trim()]);
+    setScanValue('');
+    setCurrentScanIndex(multiScans.length + 1);
+    toast.success(`Scan ${multiScans.length + 1}/${step.scanCount} added`);
+  };
+
+  const removeMultiScan = (index) => {
+    setMultiScans(multiScans.filter((_, i) => i !== index));
+    setCurrentScanIndex(Math.max(0, multiScans.length - 2));
+  };
+
+  const handleSupervisorOverride = () => {
+    if (!supervisorPin || !overrideReason) {
+      toast.error('Please provide PIN and reason');
+      return;
+    }
+    executeStep(true);
+  };
+
   const runValidation = async () => {
     setValidationRunning(true);
     try {
