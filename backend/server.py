@@ -1217,8 +1217,8 @@ async def execute_step(step_data: StepExecution, current_user: Dict = Depends(ge
         scanned_diameter = float(match.group(4))
         scanned_weight = float(match.group(5))
         
-        # Check barcode uniqueness (plant-wide, 2-day retention)
-        is_unique = await check_barcode_uniqueness(scanned_coil_id, "COIL")
+        # Check barcode uniqueness (plant-wide, 2-day retention, exclude current work order)
+        is_unique = await check_barcode_uniqueness(scanned_coil_id, "COIL", step_data.work_order_id)
         if not is_unique and not has_override:
             raise HTTPException(
                 status_code=400, 
