@@ -39,12 +39,12 @@ class Step14ValidationTester:
         })
 
     def authenticate(self):
-        """Authenticate as operator"""
-        print("🔐 Authenticating as operator...")
+        """Authenticate as admin for full permissions"""
+        print("🔐 Authenticating as admin...")
         
         response = requests.post(
             f"{self.base_url}/auth/login",
-            json={"username": "operator", "password": "operator123"},
+            json={"username": "admin", "password": "admin123"},
             timeout=10
         )
         
