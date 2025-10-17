@@ -1945,6 +1945,34 @@ async def execute_step(step_data: StepExecution, current_user: Dict = Depends(ge
     
     return response_data
 
+@api_router.delete("/packing/delete-scan/{work_order_id}/{step_number}/{scan_type}")
+async def delete_scan(work_order_id: str, step_number: int, scan_type: str, current_user: Dict = Depends(get_current_user)):
+    """Delete a specific scan to allow re-scanning"""
+    wo = await db.work_orders.find_one({"id": work_order_id})
+    if not wo:
+        raise HTTPException(status_code=404, detail="Work order not found")
+    
+    # Delete the scan
+    result = await db.scans.delete_one({
+        "work_order_id": work_order_id,
+        "step_number": step_number,
+        "scan_type": scan_type
+    })
+    
+    if result.deleted_count == 0:
+        raise HTTPException(status_code=404, detail="Scan not found")
+    
+    # Log audit
+    await log_audit(
+        current_user["sub"],
+        "DELETE_SCAN",
+        "SCAN",
+        f"{work_order_id}_step{step_number}_{scan_type}",
+        old_value={"work_order_id": work_order_id, "step": step_number, "type": scan_type}
+    )
+    
+    return {"message": f"Scan {scan_type} deleted successfully"}
+
 @api_router.get("/packing/step-history/{work_order_id}")
 async def get_step_execution_history(work_order_id: str, current_user: Dict = Depends(get_current_user)):
     """Get complete step execution history for a work order with timestamps"""
