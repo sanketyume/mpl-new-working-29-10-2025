@@ -1350,6 +1350,11 @@ async def execute_step(step_data: StepExecution, current_user: Dict = Depends(ge
     Execute a step in the 27-step packing process with comprehensive validation.
     Supports multi-scan steps, identity chain validation, weight tolerance checks, and supervisor overrides.
     """
+    print(f"[DEBUG] ========================================")
+    print(f"[DEBUG] execute_step called with step_number: {step_data.step_number}")
+    print(f"[DEBUG] step_data: {step_data}")
+    print(f"[DEBUG] ========================================")
+    
     wo = await db.work_orders.find_one({"id": step_data.work_order_id})
     if not wo:
         raise HTTPException(status_code=404, detail="Work order not found")
