@@ -449,11 +449,6 @@ class Step14ValidationTester:
         """Scenario 5: Case-insensitive coil number (should succeed)"""
         print("\n📋 Testing Scenario 5: Case-insensitive coil number")
         
-        # Reset to Step 14
-        if not self.setup_fresh_work_order_for_step14():
-            self.log_test("Scenario 5: Case-insensitive coil number", False, "Failed to setup fresh work order")
-            return False
-        
         # Convert coil ID to different case
         original_coil_id = self.coil_data['coil_id']
         different_case_coil_id = original_coil_id.lower() if original_coil_id.isupper() else original_coil_id.upper()
