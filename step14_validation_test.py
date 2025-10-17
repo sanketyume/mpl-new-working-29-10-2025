@@ -127,17 +127,32 @@ class Step14ValidationTester:
         work_order_id = test_wo['id']
         print(f"✅ Found test work order: {work_order_id}")
         
-        # Start packing
-        start_response = requests.post(
-            f"{self.base_url}/packing/start",
-            json={
-                "work_order_id": work_order_id,
-                "mpl": "MPL1",
-                "station": "MPS1",
-                "operator_id": "test-operator-step14"
-            },
-            headers=self.get_headers()
-        )
+        # Try different stations until we find an available one
+        available_station = None
+        for station_num in range(10, 20):  # Try MPS10-MPS19
+            station_code = f"MPS{station_num}"
+            start_response = requests.post(
+                f"{self.base_url}/packing/start",
+                json={
+                    "work_order_id": work_order_id,
+                    "mpl": "MPL1",
+                    "station": station_code,
+                    "operator_id": "test-operator-step14"
+                },
+                headers=self.get_headers()
+            )
+            
+            if start_response.status_code == 200:
+                available_station = station_code
+                print(f"✅ Packing started successfully on station {station_code}")
+                break
+            elif start_response.status_code == 400:
+                # Try next station
+                continue
+        
+        if not available_station:
+            print("❌ No available stations found")
+            return None
         
         if start_response.status_code != 200:
             print(f"❌ Failed to start packing: {start_response.status_code}")
