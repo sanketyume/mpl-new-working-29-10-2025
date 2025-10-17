@@ -2472,7 +2472,6 @@ async def execute_step(step_data: StepExecution, current_user: Dict = Depends(ge
         response_data["gross_weight"] = gross_weight
         response_data["net_weight"] = net_weight
         response_data["weight_difference"] = gross_weight - net_weight
-        )
     
     # ===== STEP 21-22: Manual operations and FG generation =====
     elif step_data.step_number in [21, 22]:
