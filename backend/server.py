@@ -1867,6 +1867,35 @@ async def execute_step(step_data: StepExecution, current_user: Dict = Depends(ge
     
     return response_data
 
+@api_router.get("/packing/step-data/{work_order_id}/{step_number}")
+async def get_step_data(work_order_id: str, step_number: int, current_user: Dict = Depends(get_current_user)):
+    """Get all data for a specific step (scans, weights, photos, etc.)"""
+    wo = await db.work_orders.find_one({"id": work_order_id})
+    if not wo:
+        raise HTTPException(status_code=404, detail="Work order not found")
+    
+    step_data = {
+        "step_number": step_number,
+        "scans": [],
+        "weights": [],
+        "photos": [],
+        "manual_data": None
+    }
+    
+    # Get scans for this step
+    scans = await db.scans.find({"work_order_id": work_order_id, "step_number": step_number}, {"_id": 0}).to_list(None)
+    step_data["scans"] = scans
+    
+    # Get weights for this step
+    weights = await db.weights.find({"work_order_id": work_order_id}, {"_id": 0}).to_list(None)
+    step_data["weights"] = weights
+    
+    # Get photos for this step
+    photos = await db.photos.find({"work_order_id": work_order_id, "step_number": step_number}, {"_id": 0}).to_list(None)
+    step_data["photos"] = photos
+    
+    return step_data
+
 @api_router.post("/packing/go-back/{work_order_id}")
 async def go_back_step(work_order_id: str, target_step: int, current_user: Dict = Depends(get_current_user)):
     """Allow operator to go back to a previous step to fix mistakes"""
