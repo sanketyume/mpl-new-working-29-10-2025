@@ -237,7 +237,7 @@ class Step14ValidationTester:
             {
                 "name": "CONTROL TEST: All exact matches (should PASS)",
                 "manual_data": {
-                    "coilNo": "TEST14BUG",
+                    "coilNo": self.test_coil_id,
                     "thickness": "3.6",   # Exact match
                     "width": "1250"       # Exact match  
                 },
