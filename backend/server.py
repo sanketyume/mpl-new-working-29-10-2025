@@ -1745,11 +1745,11 @@ async def execute_step(step_data: StepExecution, current_user: Dict = Depends(ge
             # Generate FG sticker (unique barcode)
             fg_code = f"FG{uuid.uuid4().hex[:12].upper()}"
             
-            # Check uniqueness
-            is_unique = await check_barcode_uniqueness(fg_code, "FG")
+            # Check uniqueness (exclude current work order for redo scenarios)
+            is_unique = await check_barcode_uniqueness(fg_code, "FG", step_data.work_order_id)
             while not is_unique:
                 fg_code = f"FG{uuid.uuid4().hex[:12].upper()}"
-                is_unique = await check_barcode_uniqueness(fg_code, "FG")
+                is_unique = await check_barcode_uniqueness(fg_code, "FG", step_data.work_order_id)
             
             # Store FG code in work order
             await db.work_orders.update_one(
