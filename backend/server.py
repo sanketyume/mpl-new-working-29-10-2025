@@ -2650,8 +2650,8 @@ async def delete_photo(photo_id: str, current_user: Dict = Depends(get_current_u
     return {"message": "Photo deleted"}
 
 @api_router.get("/packing/photo-file/{photo_id}")
-async def get_photo_file(photo_id: str, current_user: Dict = Depends(get_current_user)):
-    """Serve a photo file"""
+async def get_photo_file(photo_id: str):
+    """Serve a photo file (public endpoint for image display)"""
     from fastapi.responses import FileResponse
     
     photo = await db.photos.find_one({"id": photo_id})
