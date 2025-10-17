@@ -112,9 +112,10 @@ class PackingStatus(str, Enum):
 
 # Helper Functions for Phase 1 (Ship-Safe)
 
-async def check_barcode_uniqueness(barcode: str, barcode_type: str = "COIL") -> bool:
+async def check_barcode_uniqueness(barcode: str, barcode_type: str = "COIL", current_work_order_id: str = None) -> bool:
     """
-    Check if barcode is unique within retention period (12 months, plant-wide).
+    Check if barcode is unique within retention period (2 days, plant-wide).
+    Excludes scans from current work order (for redo scenarios).
     Returns True if unique (safe to use), False if duplicate found.
     """
     if barcode_type not in BARCODE_UNIQUENESS["check_types"]:
@@ -123,21 +124,31 @@ async def check_barcode_uniqueness(barcode: str, barcode_type: str = "COIL") -> 
     retention_days = BARCODE_UNIQUENESS["retention_days"]
     cutoff_date = datetime.now(timezone.utc) - timedelta(days=retention_days)
     
-    # Check in scans collection
-    duplicate_scan = await db.scans.find_one({
+    # Check in scans collection (exclude current work order)
+    query = {
         "barcode": barcode,
         "timestamp": {"$gte": cutoff_date.isoformat()}
-    })
+    }
+    
+    # Exclude scans from current work order to allow redo
+    if current_work_order_id:
+        query["work_order_id"] = {"$ne": current_work_order_id}
+    
+    duplicate_scan = await db.scans.find_one(query)
     
     if duplicate_scan:
         return False
     
-    # Check in work_orders for FG codes
+    # Check in work_orders for FG codes (exclude current work order)
     if barcode_type == "FG":
-        duplicate_fg = await db.work_orders.find_one({
+        fg_query = {
             "fg_code": barcode,
             "created_at": {"$gte": cutoff_date.isoformat()}
-        })
+        }
+        if current_work_order_id:
+            fg_query["id"] = {"$ne": current_work_order_id}
+        
+        duplicate_fg = await db.work_orders.find_one(fg_query)
         if duplicate_fg:
             return False
     
