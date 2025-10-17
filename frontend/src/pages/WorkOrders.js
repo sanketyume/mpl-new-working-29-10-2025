@@ -175,11 +175,25 @@ function WorkOrders() {
       return;
     }
 
+    // Show confirmation for assigned coils
+    if (selectedWorkOrder.packing_status === 'NOT_STARTED') {
+      const confirmed = window.confirm(
+        `⚠️ Warning: You are updating the net weight for a coil that has already been assigned to ${selectedWorkOrder.assigned_mpl}.\n\n` +
+        `Current Weight: ${selectedWorkOrder.coil?.net_weight}t\n` +
+        `New Weight: ${netWeight}t\n\n` +
+        `This may affect packing calculations. Are you sure you want to proceed?`
+      );
+      
+      if (!confirmed) {
+        return;
+      }
+    }
+
     try {
       await axios.put(`${API}/work-orders/${selectedWorkOrder.id}/net-weight`, {
         net_weight: parseFloat(netWeight)
       });
-      toast.success('Net weight updated');
+      toast.success('Net weight updated successfully');
       setShowWeightModal(false);
       setNetWeight('');
       fetchWorkOrders();
