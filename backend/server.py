@@ -1934,6 +1934,33 @@ async def execute_step(step_data: StepExecution, current_user: Dict = Depends(ge
     
     return response_data
 
+@api_router.get("/packing/step-history/{work_order_id}")
+async def get_step_execution_history(work_order_id: str, current_user: Dict = Depends(get_current_user)):
+    """Get complete step execution history for a work order with timestamps"""
+    wo = await db.work_orders.find_one({"id": work_order_id})
+    if not wo:
+        raise HTTPException(status_code=404, detail="Work order not found")
+    
+    # Get all step executions
+    step_executions = await db.step_executions.find(
+        {"work_order_id": work_order_id}, 
+        {"_id": 0}
+    ).sort("step_number", 1).to_list(None)
+    
+    # Get audit logs for this work order
+    audit_logs = await db.audit_logs.find(
+        {"entity_id": work_order_id, "action": {"$regex": "^STEP_"}},
+        {"_id": 0}
+    ).sort("timestamp", 1).to_list(None)
+    
+    return {
+        "work_order_id": work_order_id,
+        "coil_id": wo.get("coil_id"),
+        "step_executions": step_executions,
+        "audit_logs": audit_logs,
+        "total_steps_completed": len(step_executions)
+    }
+
 @api_router.get("/packing/step-data/{work_order_id}/{step_number}")
 async def get_step_data(work_order_id: str, step_number: int, current_user: Dict = Depends(get_current_user)):
     """Get all data for a specific step (scans, weights, photos, etc.)"""
