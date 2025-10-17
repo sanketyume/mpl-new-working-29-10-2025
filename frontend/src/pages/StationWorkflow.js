@@ -1399,6 +1399,100 @@ function StationWorkflow() {
         </div>
       )}
 
+      {/* Supervisor Override Modal */}
+      {showSupervisorModal && (
+        <div style={{
+          position: 'fixed',
+          top: 0,
+          left: 0,
+          right: 0,
+          bottom: 0,
+          background: 'rgba(0, 0, 0, 0.5)',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          zIndex: 1000
+        }}
+        onClick={() => setShowSupervisorModal(false)}
+        >
+          <div style={{
+            background: 'white',
+            borderRadius: '16px',
+            padding: '2rem',
+            maxWidth: '500px',
+            width: '90%',
+            boxShadow: '0 10px 25px rgba(0, 0, 0, 0.2)'
+          }}
+          onClick={(e) => e.stopPropagation()}
+          >
+            <h2 style={{ fontSize: '1.5rem', fontWeight: 700, marginBottom: '1rem', color: '#DC2626' }}>
+              ⚠️ Supervisor Override Required
+            </h2>
+            <p style={{ fontSize: '0.875rem', color: '#64748B', marginBottom: '1.5rem' }}>
+              This validation requires supervisor authorization to proceed. Enter PIN and reason for override.
+            </p>
+            
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+              <div>
+                <Label htmlFor="supervisor-pin">Supervisor PIN</Label>
+                <Input
+                  id="supervisor-pin"
+                  type="password"
+                  placeholder="Enter 4-digit PIN"
+                  value={supervisorPin}
+                  onChange={(e) => setSupervisorPin(e.target.value)}
+                  autoFocus
+                  data-testid="supervisor-pin-input"
+                />
+              </div>
+              
+              <div>
+                <Label htmlFor="override-reason">Reason for Override</Label>
+                <textarea
+                  id="override-reason"
+                  placeholder="Enter detailed reason for override..."
+                  value={overrideReason}
+                  onChange={(e) => setOverrideReason(e.target.value)}
+                  style={{
+                    width: '100%',
+                    padding: '0.75rem',
+                    borderRadius: '8px',
+                    border: '2px solid #E2E8F0',
+                    fontSize: '0.875rem',
+                    minHeight: '80px',
+                    fontFamily: 'inherit'
+                  }}
+                  data-testid="override-reason-input"
+                />
+              </div>
+              
+              <div style={{ display: 'flex', gap: '0.75rem', marginTop: '0.5rem' }}>
+                <Button 
+                  variant="outline" 
+                  onClick={() => {
+                    setShowSupervisorModal(false);
+                    setSupervisorPin('');
+                    setOverrideReason('');
+                  }}
+                  style={{ flex: 1 }}
+                  data-testid="cancel-override-btn"
+                >
+                  Cancel
+                </Button>
+                <Button 
+                  onClick={handleSupervisorOverride}
+                  disabled={!supervisorPin || !overrideReason}
+                  style={{ flex: 1, background: '#DC2626' }}
+                  data-testid="confirm-override-btn"
+                >
+                  Confirm Override
+                </Button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
       <style jsx>{`
         .step-card {
           background: white;
