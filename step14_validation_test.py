@@ -47,10 +47,12 @@ class Step14ValidationTester:
         """Create a test coil with specific dimensions for the bug test"""
         print("\n📦 Creating test coil with thickness=3.6, width=1250.0...")
         
-        # Use timestamp to make coil ID unique
+        # Use timestamp and random number to make coil ID unique
         import time
+        import random
         timestamp = int(time.time())
-        self.test_coil_id = f"TEST14BUG{timestamp}"
+        random_num = random.randint(1000, 9999)
+        self.test_coil_id = f"BUG14T{timestamp}{random_num}"
         
         coil_data = {
             "coil_id": self.test_coil_id,
