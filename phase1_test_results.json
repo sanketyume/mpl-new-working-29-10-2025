@@ -1,0 +1,118 @@
+{
+  "timestamp": "2025-10-17T07:59:45.712368",
+  "summary": {
+    "tests_run": 18,
+    "tests_passed": 9,
+    "success_rate": 50.0
+  },
+  "detailed_results": [
+    {
+      "name": "Authentication",
+      "success": true,
+      "details": "",
+      "timestamp": "2025-10-17T07:59:44.648385"
+    },
+    {
+      "name": "Config: BARCODE_UNIQUENESS.retention_days = 2",
+      "success": true,
+      "details": "Expected 2, got 2",
+      "timestamp": "2025-10-17T07:59:44.648869"
+    },
+    {
+      "name": "Config: WEIGHT_TOLERANCE \u00b12% percentage guard",
+      "success": true,
+      "details": "Enabled: True, Max: 2.0%",
+      "timestamp": "2025-10-17T07:59:44.648880"
+    },
+    {
+      "name": "Config: SUPERVISOR_PIN = '0000'",
+      "success": true,
+      "details": "Expected '0000', got '0000'",
+      "timestamp": "2025-10-17T07:59:44.648884"
+    },
+    {
+      "name": "Barcode uniqueness: First scan (unique)",
+      "success": false,
+      "details": "Coil 24AC40010 already being packed",
+      "timestamp": "2025-10-17T07:59:44.755015"
+    },
+    {
+      "name": "Weight tolerance: Step 3 setup",
+      "success": false,
+      "details": "Could not scan coil",
+      "timestamp": "2025-10-17T07:59:44.873218"
+    },
+    {
+      "name": "Supervisor PIN: Valid PIN '0000'",
+      "success": true,
+      "details": "",
+      "timestamp": "2025-10-17T07:59:44.909300"
+    },
+    {
+      "name": "Supervisor PIN: Invalid PIN '1234' (should fail)",
+      "success": true,
+      "details": "",
+      "timestamp": "2025-10-17T07:59:44.981939"
+    },
+    {
+      "name": "Station unlock: Occupied station with valid PIN",
+      "success": true,
+      "details": "",
+      "timestamp": "2025-10-17T07:59:45.054047"
+    },
+    {
+      "name": "Station unlock: Work order abortion",
+      "success": true,
+      "details": "Should mention aborted work order 5270cb55-c8a7-403c-b9a4-2701197b070a",
+      "timestamp": "2025-10-17T07:59:45.054059"
+    },
+    {
+      "name": "Station unlock: Non-existent station (should fail)",
+      "success": true,
+      "details": "",
+      "timestamp": "2025-10-17T07:59:45.091121"
+    },
+    {
+      "name": "Step 3: Coil barcode scan with identity binding",
+      "success": false,
+      "details": "",
+      "timestamp": "2025-10-17T07:59:45.165095"
+    },
+    {
+      "name": "Multi-scan: Missing scans array (should fail)",
+      "success": false,
+      "details": "",
+      "timestamp": "2025-10-17T07:59:45.418990"
+    },
+    {
+      "name": "Multi-scan: Wrong number of scans (should fail)",
+      "success": false,
+      "details": "",
+      "timestamp": "2025-10-17T07:59:45.451908"
+    },
+    {
+      "name": "Multi-scan: Correct format (should pass)",
+      "success": false,
+      "details": "",
+      "timestamp": "2025-10-17T07:59:45.488258"
+    },
+    {
+      "name": "Supervisor override: Barcode duplicate with valid PIN",
+      "success": false,
+      "details": "",
+      "timestamp": "2025-10-17T07:59:45.564122"
+    },
+    {
+      "name": "Supervisor override: No override for duplicate (should fail)",
+      "success": false,
+      "details": "",
+      "timestamp": "2025-10-17T07:59:45.639351"
+    },
+    {
+      "name": "Identity chain: Step 3 setup",
+      "success": false,
+      "details": "Could not establish identity",
+      "timestamp": "2025-10-17T07:59:45.712028"
+    }
+  ]
+}
