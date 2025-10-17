@@ -832,6 +832,34 @@ async def execute_step(step_data: StepExecution, current_user: Dict = Depends(ge
         if not existing_coil:
             raise HTTPException(status_code=404, detail=f"Coil {coil_id} not found in system")
         
+        # VALIDATE: Scanned barcode parameters must match database coil parameters
+        validation_errors = []
+        tolerance = 0.1  # Allow 0.1 unit tolerance for floating point comparisons
+        
+        if abs(thickness - existing_coil["thickness"]) > tolerance:
+            validation_errors.append(f"Thickness mismatch: Scanned {thickness}mm vs Database {existing_coil['thickness']}mm")
+        
+        if abs(width - existing_coil["width"]) > tolerance:
+            validation_errors.append(f"Width mismatch: Scanned {width}mm vs Database {existing_coil['width']}mm")
+        
+        if abs(diameter - existing_coil["diameter"]) > tolerance:
+            validation_errors.append(f"Diameter mismatch: Scanned {diameter}mm vs Database {existing_coil['diameter']}mm")
+        
+        # Weight can be either net or gross, check both
+        weight_match = (
+            abs(weight - existing_coil["net_weight"]) <= tolerance or 
+            (existing_coil.get("gross_weight") and abs(weight - existing_coil["gross_weight"]) <= tolerance)
+        )
+        if not weight_match:
+            validation_errors.append(
+                f"Weight mismatch: Scanned {weight}t vs Database Net:{existing_coil['net_weight']}t" + 
+                (f" Gross:{existing_coil.get('gross_weight', 'N/A')}t" if existing_coil.get('gross_weight') else "")
+            )
+        
+        if validation_errors:
+            error_msg = f"Barcode validation failed for coil {coil_id}:\n" + "\n".join(validation_errors)
+            raise HTTPException(status_code=400, detail=error_msg)
+        
         # IMPORTANT: Check if coil has been assigned to a work order (not just any coil in database)
         # For direct start, we need to verify this coil is in the work order list
         coil_work_order = await db.work_orders.find_one({
