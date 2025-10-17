@@ -218,6 +218,77 @@ async def check_station_availability(station_id: str, mpl: str) -> Dict[str, Any
     
     return {"available": True}
 
+def validate_supervisor_pin(pin: str) -> bool:
+    """
+    Validate supervisor PIN.
+    Returns True if PIN is valid.
+    """
+    # In production, this should check against hashed PINs in database
+    # For now, using configured default PIN
+    return pin == SUPERVISOR_PIN["default_pin"]
+
+async def validate_identity_chain(work_order_id: str, new_scan: str, step_number: int) -> Dict[str, Any]:
+    """
+    Validate that scanned barcode matches the coil_id from Step 3 throughout the packing process.
+    This enforces the identity chain: Step 3 coil_id must equal all subsequent coil-related scans.
+    
+    Returns: {
+        "valid": bool,
+        "step3_coil_id": str,
+        "scanned_coil_id": str,
+        "error_message": str (if invalid)
+    }
+    """
+    # Get Step 3 coil scan to establish identity
+    step3_scan = await db.scans.find_one({
+        "work_order_id": work_order_id,
+        "step_number": 3,
+        "scan_type": "COIL"
+    })
+    
+    if not step3_scan:
+        return {
+            "valid": False,
+            "error_message": "No Step 3 coil scan found. Identity chain cannot be validated."
+        }
+    
+    # Parse Step 3 barcode to extract coil_id
+    import re
+    pattern = r'^(\S+)\s+'
+    step3_match = re.match(pattern, step3_scan["barcode"])
+    
+    if not step3_match:
+        return {
+            "valid": False,
+            "error_message": "Step 3 barcode format invalid. Cannot extract coil ID."
+        }
+    
+    step3_coil_id = step3_match.group(1)
+    
+    # Parse new scan to extract coil_id
+    new_scan_match = re.match(pattern, new_scan)
+    
+    if not new_scan_match:
+        # If no pattern match, assume the scan IS the coil_id (for jacket/FG scans)
+        scanned_coil_id = new_scan
+    else:
+        scanned_coil_id = new_scan_match.group(1)
+    
+    # Compare
+    if step3_coil_id != scanned_coil_id:
+        return {
+            "valid": False,
+            "step3_coil_id": step3_coil_id,
+            "scanned_coil_id": scanned_coil_id,
+            "error_message": f"Identity chain broken! Step 3 coil: {step3_coil_id}, Current scan: {scanned_coil_id}"
+        }
+    
+    return {
+        "valid": True,
+        "step3_coil_id": step3_coil_id,
+        "scanned_coil_id": scanned_coil_id
+    }
+
 class StationState(str, Enum):
     IDLE = "IDLE"
     OCCUPIED = "OCCUPIED"
