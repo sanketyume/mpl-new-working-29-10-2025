@@ -217,7 +217,7 @@ class Step14ValidationTester:
             {
                 "name": "BUG TEST 2: width 1251 vs actual 1250 (should FAIL)", 
                 "manual_data": {
-                    "coilNo": "TEST14BUG",
+                    "coilNo": self.test_coil_id,
                     "thickness": "3.6",   # Correct thickness
                     "width": "1251"       # String input as from frontend
                 },
