@@ -104,7 +104,7 @@ class Step14ValidationTester:
             f"{self.base_url}/packing/direct-start",
             json={
                 "mpl": "MPL2",
-                "station": "MPS5",
+                "station": "MPS1",
                 "operator_id": "test-operator-step14"
             },
             headers=self.get_headers(),
