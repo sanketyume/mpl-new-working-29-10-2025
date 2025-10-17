@@ -181,9 +181,12 @@ function WorkOrders() {
       });
       toast.success('Net weight updated');
       setShowWeightModal(false);
+      setNetWeight('');
       fetchWorkOrders();
     } catch (error) {
-      toast.error('Failed to update net weight');
+      const errorMsg = error.response?.data?.detail || 'Failed to update net weight';
+      toast.error(errorMsg);
+      console.error('Update weight error:', error.response?.data);
     }
   };
 
