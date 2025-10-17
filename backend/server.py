@@ -1945,15 +1945,20 @@ async def execute_step(step_data: StepExecution, current_user: Dict = Depends(ge
         if not all([jacket_scan, od_scan]):
             raise HTTPException(status_code=400, detail="Missing JACKET or OD scan")
         
+        # Get the full barcodes
+        jacket_barcode = jacket_scan["barcode"].strip()
+        od_barcode = od_scan["barcode"].strip()
+        
         # Parse coil IDs from both barcodes
         # Format: "24AC40001 3.6X1250X1500 23.6" or just "24AC40001"
         pattern = r'^(\S+)'
-        jacket_match = re.match(pattern, jacket_scan["barcode"])
-        od_match = re.match(pattern, od_scan["barcode"])
+        jacket_match = re.match(pattern, jacket_barcode)
+        od_match = re.match(pattern, od_barcode)
         
-        jacket_coil_id = jacket_match.group(1) if jacket_match else jacket_scan["barcode"]
-        od_coil_id = od_match.group(1) if od_match else od_scan["barcode"]
+        jacket_coil_id = jacket_match.group(1) if jacket_match else jacket_barcode
+        od_coil_id = od_match.group(1) if od_match else od_barcode
         
+        print(f"[DEBUG] Step 15 - Jacket barcode: '{jacket_barcode}', OD barcode: '{od_barcode}'")
         print(f"[DEBUG] Step 15 - Jacket coil ID: {jacket_coil_id}, OD coil ID: {od_coil_id}")
         
         # VALIDATE: Jacket coil ID == OD coil ID
@@ -1963,6 +1968,20 @@ async def execute_step(step_data: StepExecution, current_user: Dict = Depends(ge
                 detail=f"🚨 JACKET/OD MISMATCH\n\nJacket Coil ID: {jacket_coil_id}\nOD Coil ID: {od_coil_id}\n\nBoth must be from the same coil."
             )
         
+        # VALIDATE: If both have full barcodes, they must match EXACTLY
+        # Full barcode format: "COILID ThicknessXWidthXDiameter Weight"
+        full_barcode_pattern = r'^(\S+)\s+([\d.]+)X([\d.]+)X([\d.]+)\s+([\d.]+)$'
+        jacket_full_match = re.match(full_barcode_pattern, jacket_barcode)
+        od_full_match = re.match(full_barcode_pattern, od_barcode)
+        
+        if jacket_full_match and od_full_match:
+            # Both are full barcodes - they must match exactly
+            if jacket_barcode.upper() != od_barcode.upper():
+                raise HTTPException(
+                    status_code=400,
+                    detail=f"🚨 JACKET/OD BARCODE MISMATCH\n\nJacket: {jacket_barcode}\nOD: {od_barcode}\n\nBoth barcodes must match exactly (thickness, width, diameter, weight)."
+                )
+        
         # VALIDATE: Must match Step 8 OD scan from database
         step8_od_scan = await db.scans.find_one({
             "work_order_id": step_data.work_order_id,
@@ -1971,14 +1990,27 @@ async def execute_step(step_data: StepExecution, current_user: Dict = Depends(ge
         })
         
         if step8_od_scan:
-            step8_od_match = re.match(pattern, step8_od_scan["barcode"])
-            step8_od_coil_id = step8_od_match.group(1) if step8_od_match else step8_od_scan["barcode"]
+            step8_od_barcode = step8_od_scan["barcode"].strip()
+            step8_od_match = re.match(pattern, step8_od_barcode)
+            step8_od_coil_id = step8_od_match.group(1) if step8_od_match else step8_od_barcode
             
+            print(f"[DEBUG] Step 15 - Step 8 OD barcode: '{step8_od_barcode}'")
+            
+            # Coil ID must match
             if od_coil_id != step8_od_coil_id:
                 raise HTTPException(
                     status_code=400,
-                    detail=f"🚨 OD MISMATCH WITH STEP 8\n\nStep 8 OD: {step8_od_coil_id}\nStep 15 OD: {od_coil_id}\n\nOD must match the coil scanned in Step 8."
+                    detail=f"🚨 OD MISMATCH WITH STEP 8\n\nStep 8 OD: {step8_od_barcode}\nStep 15 OD: {od_barcode}\n\nOD must match the coil scanned in Step 8."
                 )
+            
+            # If Step 8 OD has full barcode and Step 15 OD has full barcode, they should match
+            step8_od_full_match = re.match(full_barcode_pattern, step8_od_barcode)
+            if step8_od_full_match and od_full_match:
+                if step8_od_barcode.upper() != od_barcode.upper():
+                    raise HTTPException(
+                        status_code=400,
+                        detail=f"🚨 OD BARCODE MISMATCH WITH STEP 8\n\nStep 8 OD: {step8_od_barcode}\nStep 15 OD: {od_barcode}\n\nOD barcode must match Step 8 exactly."
+                    )
         
         # VALIDATE: Identity chain with Step 3
         identity_check = await validate_identity_chain(step_data.work_order_id, od_coil_id, 15)
