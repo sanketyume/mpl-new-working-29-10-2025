@@ -2179,6 +2179,9 @@ async def execute_step(step_data: StepExecution, current_user: Dict = Depends(ge
         response_data["validation_results"] = validation_results
         response_data["validation_passed"] = all_passed
         
+        print(f"[DEBUG] Step 16 - Validation complete. Total checks: {len(validation_results)}, All passed: {all_passed}")
+        print(f"[DEBUG] Step 16 - validation_results: {validation_results}")
+        
         if not all_passed and not has_override:
             failed_checks = [v["check"] for v in validation_results if not v["passed"]]
             raise HTTPException(
