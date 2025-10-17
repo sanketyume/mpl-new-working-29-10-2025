@@ -1613,6 +1613,12 @@ async def execute_step(step_data: StepExecution, current_user: Dict = Depends(ge
                 detail=f"🚨 STATION NOT LOCKED\n\nStation {wo.get('assigned_mpl')}-{wo.get('assigned_station')} is not locked to this session.\n\nConflicting session detected."
             )
         
+        # Delete any existing scans for Step 8 to prevent duplicates
+        await db.scans.delete_many({
+            "work_order_id": step_data.work_order_id,
+            "step_number": 8
+        })
+        
         # Store all 3 scans
         for scan in scans:
             scan_doc = {
