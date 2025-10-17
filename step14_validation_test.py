@@ -353,11 +353,6 @@ class Step14ValidationTester:
         """Scenario 3: Thickness mismatch (should fail)"""
         print("\n📋 Testing Scenario 3: Thickness mismatch")
         
-        # Reset to Step 14
-        if not self.setup_fresh_work_order_for_step14():
-            self.log_test("Scenario 3: Thickness mismatch", False, "Failed to setup fresh work order")
-            return False
-        
         manual_data = {
             "coilNo": self.coil_data['coil_id'],
             "thickness": self.coil_data['thickness'] + 0.1,  # 0.1mm difference
