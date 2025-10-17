@@ -1975,13 +1975,16 @@ async def execute_step(step_data: StepExecution, current_user: Dict = Depends(ge
             )
         
         # VALIDATE: If both have full barcodes, they must match EXACTLY
-        # Full barcode format: "COILID ThicknessXWidthXDiameter Weight"
-        full_barcode_pattern = r'^(\S+)\s+([\d.]+)X([\d.]+)X([\d.]+)\s+([\d.]+)$'
+        # Full barcode format: "COILID ThicknessXWidthXDiameter Weight" (case-insensitive X)
+        full_barcode_pattern = r'^(\S+)\s+([\d.]+)[xX]([\d.]+)[xX]([\d.]+)\s+([\d.]+)$'
         jacket_full_match = re.match(full_barcode_pattern, jacket_barcode)
         od_full_match = re.match(full_barcode_pattern, od_barcode)
         
+        print(f"[DEBUG] Step 15 - Jacket full match: {jacket_full_match is not None}, OD full match: {od_full_match is not None}")
+        
         if jacket_full_match and od_full_match:
-            # Both are full barcodes - they must match exactly
+            # Both are full barcodes - they must match exactly (case-insensitive)
+            print(f"[DEBUG] Step 15 - Comparing full barcodes: '{jacket_barcode.upper()}' vs '{od_barcode.upper()}'")
             if jacket_barcode.upper() != od_barcode.upper():
                 raise HTTPException(
                     status_code=400,
