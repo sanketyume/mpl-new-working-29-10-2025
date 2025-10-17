@@ -1835,6 +1835,10 @@ async def execute_step(step_data: StepExecution, current_user: Dict = Depends(ge
         # Validate Coil Number (case-insensitive)
         entered_coil_no = manual_data.get("coilNo", "").strip()
         actual_coil_id = wo.get("coil_id", "")
+        
+        # Debug logging
+        logger.info(f"Step 14 Coil Number Validation - Entered: '{entered_coil_no}' (upper: '{entered_coil_no.upper()}'), Actual: '{actual_coil_id}' (upper: '{actual_coil_id.upper()}'), Match: {entered_coil_no.upper() == actual_coil_id.upper()}")
+        
         if entered_coil_no.upper() != actual_coil_id.upper():
             validation_errors.append(
                 f"❌ COIL NUMBER MISMATCH\n"
