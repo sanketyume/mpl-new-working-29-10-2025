@@ -102,134 +102,108 @@
 # Testing Data - Main Agent and testing sub agent both should log testing data below this section
 #====================================================================================================
 
-user_problem_statement: "Implement direct start packing feature with barcode parsing and validation. Add route for DirectStartPacking, implement Step 8 barcode parsing to display coil details (CoilID, thickness, width, diameter, weight), validate scanned coil matches pre-selected coil if packing started from MPL page, and enhance Step 9 validation display with all validated parameters (Coil ID, Thickness, Weight, Diameter, Width, MPL No, MPS No)."
+user_problem_statement: "Implement Phase 1 (ship-safe) of the 27-step packing process with comprehensive validation philosophy. Key features include: (1) Updated Step 3 for coil identity binding before weighing, (2) Multi-scan support for Steps 8 (tri-scan: OD+ID+Station), 15 (duo-scan: Jacket+OD), 20 (duo-scan+weight: Jacket+GrossWeight), and 23 (duo-scan: FG+Jacket), (3) Identity chain validation ensuring Step 3 coil_id matches all subsequent scans, (4) Weight tolerance validation (±2%, configurable) for gross-net delta, (5) Plant-wide barcode uniqueness checks (2-day retention), (6) Supervisor PIN authentication for overrides, (7) Station unlock/release by supervisor, (8) Comprehensive system validations at Steps 9, 16, 24, and final audit at Step 27."
 
 backend:
-  - task: "Add DirectStartPacking model and /packing/direct-start endpoint"
+  - task: "Update config.py with Phase 1 tolerance rules"
     implemented: true
-    working: true
-    file: "/app/backend/server.py"
+    working: "NA"
+    file: "/app/backend/config.py"
     stuck_count: 0
     priority: "high"
-    needs_retesting: false
+    needs_retesting: true
     status_history:
       - working: "NA"
         agent: "main"
-        comment: "Added DirectStartPacking model (lines 172-176) and /packing/direct-start endpoint (lines 581-640) to create placeholder work orders for direct packing flow where coil is determined at Step 8"
-      - working: true
-        agent: "testing"
-        comment: "✅ PASSED - Direct start endpoint working correctly. Successfully creates placeholder work order with coil_id='PENDING', validates MPL (MPL1/MPL2/MPL3), checks station availability, updates station state to OCCUPIED, and starts at step 3. Tested with MPL1/MPS9. Invalid MPL and invalid station properly rejected with 400/404 errors."
+        comment: "Updated BARCODE_UNIQUENESS retention_days from 365 to 2 days. Config already has WEIGHT_TOLERANCE with ±2% percentage guard, tolerance bands, and floor rules. SUPERVISOR_PIN configuration present with default PIN '0000'. MULTI_SCAN_STEPS configured for steps 8, 15, 20, 23."
   
-  - task: "Modify execute_step to handle Step 8 barcode parsing and coil assignment for direct start"
+  - task: "Add supervisor override models and helper functions"
     implemented: true
-    working: true
+    working: "NA"
     file: "/app/backend/server.py"
     stuck_count: 0
     priority: "high"
-    needs_retesting: false
+    needs_retesting: true
     status_history:
       - working: "NA"
         agent: "main"
-        comment: "Modified execute_step endpoint to parse barcode in Step 8 (format: '24AC40002 3.6X1250X1500 23.6'), validate coil exists, check for duplicates, and update work order with coil details. Also added validation for non-direct-start mode to ensure scanned coil matches assigned coil."
-      - working: true
-        agent: "testing"
-        comment: "✅ PASSED - Step 8 barcode parsing working perfectly for direct start mode. Successfully parses barcode '24AC40010 3.6X1250X1500 23.6', extracts coil_id=24AC40010, validates coil exists in database, prevents duplicate assignment, and updates work order with coil information. Progression through steps 3-7 to reach step 8 works correctly."
+        comment: "Added SupervisorOverride and StationUnlockRequest models. Added StepExecution.supervisor_override field. Implemented validate_supervisor_pin() helper function. Implemented validate_identity_chain() helper to enforce Step 3 coil_id consistency across all scans."
   
-  - task: "Barcode format parsing and validation"
+  - task: "Implement /stations/unlock endpoint for supervisor station release"
     implemented: true
-    working: true
+    working: "NA"
     file: "/app/backend/server.py"
     stuck_count: 0
     priority: "high"
-    needs_retesting: false
+    needs_retesting: true
     status_history:
       - working: "NA"
         agent: "main"
-        comment: "Implemented regex pattern to parse barcode format 'CoilID ThicknessXWidthXDiameter Weight' (e.g., '24AC40002 3.6X1250X1500 23.6') in execute_step function. Extracts coil_id, thickness, width, diameter, and weight values."
-      - working: true
-        agent: "testing"
-        comment: "✅ PASSED - Barcode format validation working correctly. Valid format '24AC40010 3.6X1250X1500 23.6' accepted and parsed properly. Invalid formats like 'INVALID_BARCODE_FORMAT', missing components, wrong separators, and malformed barcodes are properly rejected with 400 error. Regex pattern '^(\S+)\s+([\d.]+)X([\d.]+)X([\d.]+)\s+([\d.]+)$' working as expected."
+        comment: "Added POST /api/stations/unlock endpoint. Validates supervisor PIN, unlocks station, aborts current work order if any, and logs supervisor override action."
+  
+  - task: "Comprehensive execute_step refactoring for all 27 steps"
+    implemented: true
+    working: "NA"
+    file: "/app/backend/server.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: true
+    status_history:
+      - working: "NA"
+        agent: "main"
+        comment: "Complete refactoring of execute_step function (~600 lines). Implemented: Step 3 (coil identity + barcode uniqueness + parameter validation), Step 4 (net weight with device/timestamp), Step 8 (tri-scan with OD==ID validation and identity chain), Step 9 (system validation), Step 14 (manual data entry), Step 15 (duo-scan jacket+OD with identity chain), Step 16 (sequence validation), Step 20 (duo-scan+weight with tolerance validation), Step 22 (FG code generation), Step 23 (duo-scan FG+Jacket with identity chain), Step 24 (FG validation), Step 27 (final audit + auto-unlock). All multi-scan steps validate identity chain. Supervisor override support throughout."
 
 frontend:
-  - task: "Add route for DirectStartPacking in App.js"
-    implemented: true
-    working: "NA"
-    file: "/app/frontend/src/App.js"
-    stuck_count: 0
-    priority: "high"
-    needs_retesting: true
-    status_history:
-      - working: "NA"
-        agent: "main"
-        comment: "Added route /direct-start-packing to App.js (line 75) to enable direct packing entry point"
-  
-  - task: "Update DirectStartPacking to call backend endpoint and navigate to workflow"
-    implemented: true
-    working: "NA"
-    file: "/app/frontend/src/pages/DirectStartPacking.js"
-    stuck_count: 0
-    priority: "high"
-    needs_retesting: true
-    status_history:
-      - working: "NA"
-        agent: "main"
-        comment: "Modified handleStep2Submit to call /packing/direct-start API endpoint to create placeholder work order, then navigate to /station/:workOrderId with the created work order ID"
-  
-  - task: "Implement Step 8 barcode parsing and display in StationWorkflow"
-    implemented: true
+  - task: "Update StationWorkflow for multi-scan UI (Step 8, 15, 20, 23)"
+    implemented: false
     working: "NA"
     file: "/app/frontend/src/pages/StationWorkflow.js"
     stuck_count: 0
     priority: "high"
-    needs_retesting: true
+    needs_retesting: false
     status_history:
       - working: "NA"
         agent: "main"
-        comment: "Already implemented - parseCoilBarcode function (lines 60-76) parses barcode and sets parsedBarcode state. Display logic (lines 411-433) shows parsed coil details including CoilID, thickness, width, diameter, weight, and validation message if coil matches or doesn't match assigned coil."
+        comment: "Pending implementation. Need to add multi-scan widget for Steps 8 (3 chips), 15 (2 chips), 20 (2 chips + weight), 23 (2 chips). Display scan types and barcodes with visual indicators."
   
-  - task: "Enhanced Step 9 validation display"
-    implemented: true
+  - task: "Add supervisor override modal with PIN authentication"
+    implemented: false
     working: "NA"
     file: "/app/frontend/src/pages/StationWorkflow.js"
     stuck_count: 0
     priority: "high"
-    needs_retesting: true
+    needs_retesting: false
     status_history:
       - working: "NA"
         agent: "main"
-        comment: "Already implemented - Step 9 validation display (lines 497-539) shows Location (MPL & Station), Coil Information (Coil ID, Thickness, Width, Diameter, Weight, Style), and Linkage Status with checkmarks for all validated parameters"
+        comment: "Pending implementation. Need modal for supervisor PIN entry, reason field, and optional photo upload for overrides."
   
-  - task: "Update Dashboard to link to direct start packing"
-    implemented: true
+  - task: "Add station unlock UI for supervisor"
+    implemented: false
     working: "NA"
-    file: "/app/frontend/src/pages/Dashboard.js"
+    file: "/app/frontend/src/pages/MPLLine.js or Dashboard.js"
     stuck_count: 0
-    priority: "high"
-    needs_retesting: true
+    priority: "medium"
+    needs_retesting: false
     status_history:
       - working: "NA"
         agent: "main"
-        comment: "Updated Dashboard navigation link from /start-packing-direct to /direct-start-packing (line 40)"
+        comment: "Pending implementation. Need UI option for supervisors to unlock occupied/locked stations with PIN and reason."
 
 metadata:
   created_by: "main_agent"
-  version: "1.0"
-  test_sequence: 2
+  version: "2.0"
+  test_sequence: 0
   run_ui: false
 
 test_plan:
   current_focus:
-    - "Add route for DirectStartPacking in App.js"
-    - "Update DirectStartPacking to call backend endpoint and navigate to workflow"
-    - "Implement Step 8 barcode parsing and display in StationWorkflow"
-    - "Enhanced Step 9 validation display"
-    - "Update Dashboard to link to direct start packing"
+    - "Comprehensive execute_step refactoring for all 27 steps"
+    - "Implement /stations/unlock endpoint for supervisor station release"
   stuck_tasks: []
   test_all: false
   test_priority: "high_first"
 
 agent_communication:
   - agent: "main"
-    message: "Implemented direct start packing feature with all components: (1) Backend endpoint to create placeholder work orders, (2) Modified execute_step to parse barcode at Step 8 and assign coil for direct start mode, (3) Added route for DirectStartPacking, (4) Updated DirectStartPacking to call backend and navigate properly, (5) Step 8 barcode parsing and display already implemented, (6) Step 9 validation display already implemented, (7) Dashboard link updated. Ready for backend testing first, then frontend E2E testing."
-  - agent: "testing"
-    message: "✅ BACKEND TESTING COMPLETE - All direct start packing backend functionality is working perfectly. Successfully tested: (1) /api/packing/direct-start endpoint creates placeholder work orders with proper validation, (2) Step 8 barcode parsing correctly handles format '24AC40010 3.6X1250X1500 23.6' and assigns coil to direct start work orders, (3) Barcode format validation properly rejects invalid formats, (4) Station availability checking works, (5) Coil existence validation and duplicate prevention working. Fixed minor typo in coil report endpoint. All backend APIs are functioning correctly for direct start packing feature."
+    message: "Phase 1 backend implementation complete. Updated config.py (barcode retention 2 days), added supervisor models and helper functions (validate_supervisor_pin, validate_identity_chain), implemented /stations/unlock endpoint, and comprehensively refactored execute_step for all 27 steps with multi-scan support, identity chain validation, weight tolerance checks, barcode uniqueness enforcement, and supervisor override handling. Ready for backend testing."
