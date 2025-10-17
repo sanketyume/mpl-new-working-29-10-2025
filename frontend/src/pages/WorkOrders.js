@@ -175,13 +175,18 @@ function WorkOrders() {
       return;
     }
 
-    // Show confirmation for assigned coils
-    if (selectedWorkOrder.packing_status === 'NOT_STARTED') {
+    // Show confirmation for assigned or paused coils
+    if (selectedWorkOrder.packing_status === 'NOT_STARTED' || selectedWorkOrder.packing_status === 'PAUSED') {
+      const statusMsg = selectedWorkOrder.packing_status === 'PAUSED' 
+        ? `This coil packing is currently PAUSED at step ${selectedWorkOrder.current_step}/27.`
+        : `This coil has been assigned to ${selectedWorkOrder.assigned_mpl}.`;
+      
       const confirmed = window.confirm(
-        `⚠️ Warning: You are updating the net weight for a coil that has already been assigned to ${selectedWorkOrder.assigned_mpl}.\n\n` +
+        `⚠️ Warning: You are updating the net weight.\n\n` +
+        `${statusMsg}\n\n` +
         `Current Weight: ${selectedWorkOrder.coil?.net_weight}t\n` +
         `New Weight: ${netWeight}t\n\n` +
-        `This may affect packing calculations. Are you sure you want to proceed?`
+        `This may affect packing calculations and validation. Are you sure you want to proceed?`
       );
       
       if (!confirmed) {
