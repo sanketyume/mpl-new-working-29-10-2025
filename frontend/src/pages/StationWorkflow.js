@@ -72,7 +72,55 @@ function StationWorkflow() {
     if (step?.type === 'auto') {
       setValidationStatus(null);
     }
+    
+    // Load previous data for this step
+    loadPreviousStepData(currentStep);
   }, [currentStep]);
+
+  const loadPreviousStepData = async (stepNumber) => {
+    const step = PACKING_STEPS.find(s => s.num === stepNumber);
+    if (!step) return;
+
+    try {
+      // Load scan data
+      if (step.type === 'scan') {
+        const scan = await db.scans.find_one({
+          work_order_id: workOrderId,
+          step_number: stepNumber
+        });
+        if (scan) {
+          setScanValue(scan.barcode);
+          // If it's step 8, also parse the barcode
+          if (stepNumber === 8) {
+            parseCoilBarcode(scan.barcode);
+          }
+        } else {
+          setScanValue('');
+          if (stepNumber === 8) {
+            setParsedBarcode(null);
+          }
+        }
+      }
+
+      // Load weight data
+      if (step.type === 'weight') {
+        const response = await axios.get(`${API}/packing/step-data/${workOrderId}`);
+        const weights = response.data.weights || [];
+        const stepWeight = weights.find(w => 
+          w.weight_type === step.weightType
+        );
+        if (stepWeight) {
+          setWeightValue(stepWeight.weight_value.toString());
+        } else {
+          setWeightValue('');
+        }
+      }
+
+      // Photos are already loaded by fetchPhotosForStep
+    } catch (error) {
+      console.error('Failed to load previous step data', error);
+    }
+  };
 
   const fetchPhotosForStep = async (stepNumber) => {
     try {
