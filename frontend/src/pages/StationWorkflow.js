@@ -807,6 +807,244 @@ function StationWorkflow() {
                 </div>
               )}
 
+              {/* Multi-Scan Steps (8, 15, 20, 23) */}
+              {(step?.type === 'multi_scan' || step?.type === 'multi_scan_weight') && (
+                <div>
+                  <div style={{ marginBottom: '1.5rem' }}>
+                    <Label>Multi-Scan Required: {step.scanCount} scan{step.scanCount > 1 ? 's' : ''}</Label>
+                    <div style={{ marginTop: '0.5rem', padding: '0.75rem', background: '#EBF5FF', borderRadius: '8px', fontSize: '0.875rem', color: '#1E40AF' }}>
+                      <strong>Scan Types:</strong> {step.scanTypes.join(' + ')}
+                    </div>
+                  </div>
+
+                  {/* Scan Input */}
+                  <div style={{ marginBottom: '1rem' }}>
+                    <div style={{ display: 'flex', gap: '0.75rem', alignItems: 'flex-end' }}>
+                      <div style={{ flex: 1 }}>
+                        <Label htmlFor="multi-scan-input">
+                          Scan #{currentScanIndex + 1}/{step.scanCount} - {step.scanTypes[currentScanIndex] || 'Next Scan'}
+                        </Label>
+                        <Input
+                          id="multi-scan-input"
+                          placeholder={`Scan ${step.scanTypes[currentScanIndex] || 'barcode'}`}
+                          value={scanValue}
+                          onChange={(e) => setScanValue(e.target.value)}
+                          onKeyPress={(e) => e.key === 'Enter' && addMultiScan()}
+                          disabled={multiScans.length >= step.scanCount}
+                          autoFocus
+                          data-testid="multi-scan-input"
+                        />
+                      </div>
+                      <Button 
+                        onClick={addMultiScan} 
+                        disabled={multiScans.length >= step.scanCount || !scanValue}
+                        data-testid="add-scan-btn"
+                      >
+                        Add Scan
+                      </Button>
+                    </div>
+                  </div>
+
+                  {/* Scanned Items Display */}
+                  {multiScans.length > 0 && (
+                    <div style={{ marginBottom: '1rem' }}>
+                      <Label>Scanned ({multiScans.length}/{step.scanCount})</Label>
+                      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.75rem', marginTop: '0.5rem' }}>
+                        {multiScans.map((scan, index) => (
+                          <div 
+                            key={index}
+                            style={{ 
+                              display: 'flex', 
+                              alignItems: 'center', 
+                              gap: '0.5rem',
+                              padding: '0.5rem 0.75rem',
+                              background: '#10B981',
+                              color: 'white',
+                              borderRadius: '6px',
+                              fontSize: '0.875rem',
+                              fontWeight: 500
+                            }}
+                          >
+                            <span>{step.scanTypes[index]}: {scan}</span>
+                            <button
+                              onClick={() => removeMultiScan(index)}
+                              style={{ 
+                                background: 'rgba(255,255,255,0.2)', 
+                                border: 'none', 
+                                color: 'white', 
+                                borderRadius: '50%', 
+                                width: '20px', 
+                                height: '20px', 
+                                cursor: 'pointer',
+                                display: 'flex',
+                                alignItems: 'center',
+                                justifyContent: 'center'
+                              }}
+                            >
+                              ×
+                            </button>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Weight Input for Step 20 */}
+                  {step?.type === 'multi_scan_weight' && (
+                    <div style={{ marginTop: '1.5rem' }}>
+                      <Label htmlFor="gross-weight-input">Gross Weight (tons)</Label>
+                      <div style={{ display: 'flex', gap: '0.75rem', alignItems: 'flex-end', marginTop: '0.5rem' }}>
+                        <div style={{ flex: 1 }}>
+                          <Input
+                            id="gross-weight-input"
+                            type="number"
+                            step="0.1"
+                            placeholder="Enter gross weight"
+                            value={weightValue}
+                            onChange={(e) => setWeightValue(e.target.value)}
+                            data-testid="gross-weight-input"
+                          />
+                        </div>
+                        <div style={{ display: 'flex', alignItems: 'center', padding: '0.625rem', background: '#F8FAFC', borderRadius: '6px' }}>
+                          <Scale size={20} color="#4A90E2" />
+                          <span style={{ marginLeft: '0.5rem', fontSize: '0.875rem', fontWeight: 500 }}>tons</span>
+                        </div>
+                      </div>
+                      <div style={{ marginTop: '0.5rem', fontSize: '0.75rem', color: '#64748B' }}>
+                        Tolerance: ±2% of net weight
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {/* Manual Data Entry (Step 14) */}
+              {step?.type === 'manual_entry' && (
+                <div>
+                  <Label>Write Coil Details on Metal Jacket</Label>
+                  <div style={{ marginTop: '0.5rem', padding: '0.75rem', background: '#FEF3C7', borderRadius: '8px', fontSize: '0.875rem', color: '#92400E', marginBottom: '1rem' }}>
+                    Enter the details you wrote on the metal jacket for verification
+                  </div>
+                  <div style={{ display: 'grid', gap: '1rem' }}>
+                    <div>
+                      <Label htmlFor="manual-coil-no">Coil Number</Label>
+                      <Input
+                        id="manual-coil-no"
+                        placeholder="Enter coil number"
+                        value={manualData.coilNo}
+                        onChange={(e) => setManualData({...manualData, coilNo: e.target.value})}
+                        data-testid="manual-coil-no"
+                      />
+                    </div>
+                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem' }}>
+                      <div>
+                        <Label htmlFor="manual-thickness">Thickness (mm)</Label>
+                        <Input
+                          id="manual-thickness"
+                          type="number"
+                          step="0.1"
+                          placeholder="Thickness"
+                          value={manualData.thickness}
+                          onChange={(e) => setManualData({...manualData, thickness: e.target.value})}
+                          data-testid="manual-thickness"
+                        />
+                      </div>
+                      <div>
+                        <Label htmlFor="manual-width">Width (mm)</Label>
+                        <Input
+                          id="manual-width"
+                          type="number"
+                          placeholder="Width"
+                          value={manualData.width}
+                          onChange={(e) => setManualData({...manualData, width: e.target.value})}
+                          data-testid="manual-width"
+                        />
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {/* Validation Steps (9, 16, 24, 27) */}
+              {step?.type === 'validation' && (
+                <div>
+                  <Button onClick={runValidation} disabled={validationRunning} data-testid="run-validation-btn" style={{ width: '100%', marginBottom: '1rem' }}>
+                    {validationRunning ? 'Validating...' : 'Run System Validation'}
+                  </Button>
+                  
+                  {validationStatus && (
+                    <div style={{ 
+                      padding: '1rem', 
+                      background: validationStatus.passed ? '#F0FDF4' : '#FEE2E2', 
+                      border: `2px solid ${validationStatus.passed ? '#10B981' : '#DC2626'}`,
+                      borderRadius: '8px'
+                    }}>
+                      <h4 style={{ fontWeight: 600, marginBottom: '0.75rem', color: validationStatus.passed ? '#065F46' : '#991B1B' }}>
+                        {validationStatus.passed ? '✅ All Validations Passed' : '❌ Validation Failed'}
+                      </h4>
+                      <div style={{ fontSize: '0.875rem' }}>
+                        {validationStatus.validation_results?.map((check, index) => (
+                          <div key={index} style={{ 
+                            display: 'flex', 
+                            alignItems: 'center', 
+                            gap: '0.5rem',
+                            padding: '0.5rem',
+                            marginBottom: '0.25rem',
+                            background: check.passed ? 'rgba(16, 185, 129, 0.1)' : 'rgba(220, 38, 38, 0.1)',
+                            borderRadius: '4px'
+                          }}>
+                            <span>{check.passed ? '✅' : '❌'}</span>
+                            <span style={{ fontWeight: 600 }}>{check.check}:</span>
+                            <span>{check.message || (check.passed ? 'OK' : 'Failed')}</span>
+                          </div>
+                        ))}
+                        {validationStatus.audit_results?.map((check, index) => (
+                          <div key={index} style={{ 
+                            display: 'flex', 
+                            alignItems: 'center', 
+                            gap: '0.5rem',
+                            padding: '0.5rem',
+                            marginBottom: '0.25rem',
+                            background: check.passed ? 'rgba(16, 185, 129, 0.1)' : 'rgba(220, 38, 38, 0.1)',
+                            borderRadius: '4px'
+                          }}>
+                            <span>{check.passed ? '✅' : '❌'}</span>
+                            <span style={{ fontWeight: 600 }}>{check.check}:</span>
+                            <span>{check.message || (check.passed ? 'OK' : 'Failed')}</span>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {/* Label Generation (Step 22) */}
+              {step?.type === 'label' && (
+                <div>
+                  <div style={{ padding: '1rem', background: '#F0FDF4', border: '2px solid #10B981', borderRadius: '8px', textAlign: 'center' }}>
+                    {generatedFgCode ? (
+                      <>
+                        <h4 style={{ fontWeight: 600, marginBottom: '0.5rem', color: '#065F46' }}>✅ FG Sticker Generated</h4>
+                        <div style={{ fontSize: '1.5rem', fontWeight: 700, fontFamily: 'monospace', color: '#10B981', marginTop: '0.5rem' }}>
+                          {generatedFgCode}
+                        </div>
+                        <div style={{ fontSize: '0.875rem', color: '#065F46', marginTop: '0.5rem' }}>
+                          This code will be used in Step 23
+                        </div>
+                      </>
+                    ) : (
+                      <>
+                        <h4 style={{ fontWeight: 600, marginBottom: '0.5rem', color: '#065F46' }}>Generate Final FG Sticker</h4>
+                        <div style={{ fontSize: '0.875rem', color: '#065F46' }}>
+                          Click Continue to generate unique FG barcode
+                        </div>
+                      </>
+                    )}
+                  </div>
+                </div>
+              )}
+
               {step?.type === 'weight' && (
                 <div>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.5rem' }}>
