@@ -296,6 +296,12 @@ function StationWorkflow() {
         toast.error('Please upload at least one photo before proceeding');
         return;
       }
+      
+      // Step 10 requires minimum 2 photos (OD on coil + ID on board)
+      if (currentStep === 10 && uploadedPhotos.length < 2) {
+        toast.error('Step 10 requires minimum 2 photos: (1) OD on coil + (2) ID on board');
+        return;
+      }
     }
 
     if (step.type === 'manual_entry') {
