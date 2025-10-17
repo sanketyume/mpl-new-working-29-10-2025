@@ -1247,71 +1247,467 @@ async def execute_step(step_data: StepExecution, current_user: Dict = Depends(ge
     
     # ===== STEP 4: Take Bare (Net) Weight =====
     elif step_data.step_number == 4:
-        weight = WeightRecord(
-            work_order_id=step_data.work_order_id,
-            weight_type=step_data.data.get("weight_type", "NET"),
-            weight_value=step_data.data["weight"],
-            operator_id=wo["operator_id"]
-        )
-        weight_doc = weight.model_dump()
-        weight_doc['timestamp'] = weight_doc['timestamp'].isoformat()
+        if "weight" not in step_data.data:
+            raise HTTPException(status_code=400, detail="Net weight required")
+        
+        net_weight = step_data.data["weight"]
+        if net_weight <= 0:
+            raise HTTPException(status_code=400, detail="Net weight must be > 0")
+        
+        # Store weight record with device/timestamp
+        weight_doc = {
+            "id": str(uuid.uuid4()),
+            "work_order_id": step_data.work_order_id,
+            "weight_type": "NET",
+            "weight_value": net_weight,
+            "scale_device": step_data.data.get("scale_device", "SCALE_01"),
+            "operator_id": wo["operator_id"],
+            "timestamp": datetime.now(timezone.utc).isoformat()
+        }
         await db.weights.insert_one(weight_doc)
         
-        # Update coil net_weight if this is Step 4 (NET weight)
-        if step_data.step_number == 4 and weight.weight_type == "NET":
-            await db.coils.update_one(
-                {"coil_id": wo["coil_id"]},
-                {"$set": {
-                    "net_weight": weight.weight_value,
-                    "updated_at": datetime.now(timezone.utc).isoformat()
-                }}
+        # Update coil net_weight atomically
+        await db.coils.update_one(
+            {"coil_id": wo["coil_id"]},
+            {"$set": {"net_weight": net_weight, "updated_at": datetime.now(timezone.utc).isoformat()}}
+        )
+        
+        # Update work order's coil object
+        updated_coil = await db.coils.find_one({"coil_id": wo["coil_id"]}, {"_id": 0})
+        if updated_coil:
+            await db.work_orders.update_one(
+                {"id": step_data.work_order_id},
+                {"$set": {"coil": updated_coil}}
             )
-            # Also update the work order's coil object
-            updated_coil = await db.coils.find_one({"coil_id": wo["coil_id"]}, {"_id": 0})
-            if updated_coil:
-                await db.work_orders.update_one(
-                    {"id": step_data.work_order_id},
-                    {"$set": {"coil": updated_coil}}
-                )
     
-    # Update to next step
+    # ===== STEP 5-7: Manual operations (no validation) =====
+    elif step_data.step_number in [5, 6, 7]:
+        pass  # Acknowledgment steps, no additional logic
+    
+    # ===== STEP 8: Link Coil ↔ Station Using Both Barcodes (TRI-SCAN) =====
+    elif step_data.step_number == 8:
+        # Multi-scan step: expect 3 scans (OD, ID on board, Station board)
+        if "scans" not in step_data.data:
+            raise HTTPException(status_code=400, detail="Multi-scan required: OD + ID on board + Station board")
+        
+        scans = step_data.data["scans"]
+        if len(scans) != 3:
+            raise HTTPException(status_code=400, detail=f"Expected 3 scans, got {len(scans)}")
+        
+        # Extract scan barcodes
+        od_scan = next((s for s in scans if s.get("type") == "OD"), None)
+        id_scan = next((s for s in scans if s.get("type") == "ID"), None)
+        station_scan = next((s for s in scans if s.get("type") == "STATION"), None)
+        
+        if not all([od_scan, id_scan, station_scan]):
+            raise HTTPException(status_code=400, detail="Missing required scan types: OD, ID, STATION")
+        
+        # Parse coil IDs from OD and ID barcodes
+        pattern = r'^(\S+)\s+'
+        od_match = re.match(pattern, od_scan["barcode"])
+        id_match = re.match(pattern, id_scan["barcode"])
+        
+        if not od_match or not id_match:
+            raise HTTPException(status_code=400, detail="Invalid barcode format in OD or ID scan")
+        
+        od_coil_id = od_match.group(1)
+        id_coil_id = id_match.group(1)
+        
+        # VALIDATE: OD == ID (same coil)
+        if od_coil_id != id_coil_id:
+            raise HTTPException(
+                status_code=400,
+                detail=f"🚨 OD/ID MISMATCH\n\nOD: {od_coil_id}\nID: {id_coil_id}\n\nOD and ID must be from the same coil."
+            )
+        
+        # VALIDATE: Both match Step 3 coil_id (identity chain)
+        identity_check = await validate_identity_chain(step_data.work_order_id, od_coil_id, 8)
+        if not identity_check["valid"] and not has_override:
+            raise HTTPException(
+                status_code=400,
+                detail=f"🚨 IDENTITY CHAIN BROKEN\n\nStep 3 Coil: {identity_check.get('step3_coil_id')}\nStep 8 Scans: {od_coil_id}\n\n{identity_check['error_message']}"
+            )
+        
+        # Store all 3 scans
+        for scan in scans:
+            scan_doc = {
+                "id": str(uuid.uuid4()),
+                "work_order_id": step_data.work_order_id,
+                "step_number": 8,
+                "scan_type": scan["type"],
+                "barcode": scan["barcode"],
+                "operator_id": wo["operator_id"],
+                "timestamp": datetime.now(timezone.utc).isoformat()
+            }
+            await db.scans.insert_one(scan_doc)
+    
+    # ===== STEP 9: System Validation of Labels & Link =====
+    elif step_data.step_number == 9:
+        # System validation step - check mandatory scans
+        validation_results = []
+        
+        # Check Step 2 (Station scan)
+        step2_scan = await db.scans.find_one({"work_order_id": step_data.work_order_id, "step_number": 2})
+        validation_results.append({"check": "Step 2 Station Scan", "passed": step2_scan is not None})
+        
+        # Check Step 3 (Coil scan)
+        step3_scan = await db.scans.find_one({"work_order_id": step_data.work_order_id, "step_number": 3})
+        validation_results.append({"check": "Step 3 Coil Identity", "passed": step3_scan is not None})
+        
+        # Check Step 8 (Tri-scan)
+        step8_scans = await db.scans.count_documents({"work_order_id": step_data.work_order_id, "step_number": 8})
+        validation_results.append({"check": "Step 8 Tri-Scan Complete", "passed": step8_scans == 3})
+        
+        # Check identity chain consistency
+        if step3_scan and step8_scans == 3:
+            step8_od = await db.scans.find_one({"work_order_id": step_data.work_order_id, "step_number": 8, "scan_type": "OD"})
+            if step8_od:
+                identity_check = await validate_identity_chain(step_data.work_order_id, step8_od["barcode"], 9)
+                validation_results.append({"check": "Identity Chain (Step 3 ↔ Step 8)", "passed": identity_check["valid"]})
+        
+        all_passed = all(v["passed"] for v in validation_results)
+        response_data["validation_results"] = validation_results
+        
+        if not all_passed and not has_override:
+            raise HTTPException(status_code=400, detail="Validation failed. Check scan records.")
+    
+    # ===== STEP 10-14: Manual operations and photo capture =====
+    elif step_data.step_number in [10, 11, 12, 13]:
+        pass  # Acknowledgment and manual steps
+    
+    elif step_data.step_number == 14:
+        # Manual data entry: coil_no, thickness, width
+        if "manual_data" not in step_data.data:
+            raise HTTPException(status_code=400, detail="Manual coil data required")
+        
+        manual_data = step_data.data["manual_data"]
+        # Store manual entry (can be validated later)
+        response_data["manual_entry"] = manual_data
+    
+    # ===== STEP 15: Scan Metal Jacket Sticker + Coil OD (DUO-SCAN) =====
+    elif step_data.step_number == 15:
+        if "scans" not in step_data.data:
+            raise HTTPException(status_code=400, detail="Multi-scan required: Jacket + OD")
+        
+        scans = step_data.data["scans"]
+        if len(scans) != 2:
+            raise HTTPException(status_code=400, detail=f"Expected 2 scans, got {len(scans)}")
+        
+        jacket_scan = next((s for s in scans if s.get("type") == "JACKET"), None)
+        od_scan = next((s for s in scans if s.get("type") == "OD"), None)
+        
+        if not all([jacket_scan, od_scan]):
+            raise HTTPException(status_code=400, detail="Missing JACKET or OD scan")
+        
+        # Parse IDs
+        jacket_id = jacket_scan["barcode"]
+        od_match = re.match(r'^(\S+)\s+', od_scan["barcode"])
+        od_coil_id = od_match.group(1) if od_match else od_scan["barcode"]
+        
+        # VALIDATE: Jacket ID == OD coil ID
+        if jacket_id != od_coil_id:
+            raise HTTPException(
+                status_code=400,
+                detail=f"🚨 JACKET/OD MISMATCH\n\nJacket: {jacket_id}\nOD: {od_coil_id}\n\nJacket must carry coil identity."
+            )
+        
+        # VALIDATE: Identity chain
+        identity_check = await validate_identity_chain(step_data.work_order_id, od_coil_id, 15)
+        if not identity_check["valid"] and not has_override:
+            raise HTTPException(status_code=400, detail=f"Identity chain broken at Step 15: {identity_check['error_message']}")
+        
+        # Store scans
+        for scan in scans:
+            scan_doc = {
+                "id": str(uuid.uuid4()),
+                "work_order_id": step_data.work_order_id,
+                "step_number": 15,
+                "scan_type": scan["type"],
+                "barcode": scan["barcode"],
+                "operator_id": wo["operator_id"],
+                "timestamp": datetime.now(timezone.utc).isoformat()
+            }
+            await db.scans.insert_one(scan_doc)
+    
+    # ===== STEP 16: System Validation (Sequence & Consistency) =====
+    elif step_data.step_number == 16:
+        # Check all mandatory scans present
+        validation_results = []
+        
+        for required_step in [2, 3, 8, 15]:
+            scan_count = await db.scans.count_documents({"work_order_id": step_data.work_order_id, "step_number": required_step})
+            expected = 3 if required_step == 8 else 2 if required_step == 15 else 1
+            validation_results.append({"check": f"Step {required_step} Scans", "passed": scan_count >= expected})
+        
+        all_passed = all(v["passed"] for v in validation_results)
+        response_data["validation_results"] = validation_results
+        
+        if not all_passed and not has_override:
+            raise HTTPException(status_code=400, detail="Sequence validation failed")
+    
+    # ===== STEP 17-19: Manual operations =====
+    elif step_data.step_number in [17, 18, 19]:
+        pass
+    
+    # ===== STEP 20: Scan Metal Jacket Sticker & Capture Gross Weight (DUO-SCAN + WEIGHT) =====
+    elif step_data.step_number == 20:
+        if "scans" not in step_data.data or "weight" not in step_data.data:
+            raise HTTPException(status_code=400, detail="Jacket scan and gross weight required")
+        
+        scans = step_data.data["scans"]
+        jacket_scan = next((s for s in scans if s.get("type") == "JACKET"), None)
+        
+        if not jacket_scan:
+            raise HTTPException(status_code=400, detail="Jacket scan missing")
+        
+        # Validate identity chain
+        jacket_id = jacket_scan["barcode"]
+        identity_check = await validate_identity_chain(step_data.work_order_id, jacket_id, 20)
+        if not identity_check["valid"] and not has_override:
+            raise HTTPException(status_code=400, detail=f"Identity chain broken at Step 20: {identity_check['error_message']}")
+        
+        # Store jacket scan
+        scan_doc = {
+            "id": str(uuid.uuid4()),
+            "work_order_id": step_data.work_order_id,
+            "step_number": 20,
+            "scan_type": "JACKET",
+            "barcode": jacket_scan["barcode"],
+            "operator_id": wo["operator_id"],
+            "timestamp": datetime.now(timezone.utc).isoformat()
+        }
+        await db.scans.insert_one(scan_doc)
+        
+        # Capture gross weight
+        gross_weight = step_data.data["weight"]
+        if gross_weight <= 0:
+            raise HTTPException(status_code=400, detail="Gross weight must be > 0")
+        
+        # Get net weight from Step 4
+        net_weight_record = await db.weights.find_one({
+            "work_order_id": step_data.work_order_id,
+            "weight_type": "NET"
+        })
+        
+        if not net_weight_record:
+            raise HTTPException(status_code=400, detail="Net weight not found. Complete Step 4 first.")
+        
+        net_weight = net_weight_record["weight_value"]
+        
+        # VALIDATE: Weight tolerance
+        tolerance_result = await validate_weight_tolerance(net_weight, gross_weight)
+        
+        if not tolerance_result["valid"] and not has_override:
+            raise HTTPException(
+                status_code=400,
+                detail=f"🚨 WEIGHT TOLERANCE VIOLATION\n\n{tolerance_result['error_message']}\n\nΔ={tolerance_result['delta_kg']:.2f}kg ({tolerance_result['delta_percent']:.2f}%)\n\nSupervisor override required."
+            )
+        
+        if not tolerance_result["valid"] and has_override:
+            warnings.append(f"⚠️ Weight override applied: {tolerance_result['error_message']}")
+        
+        if tolerance_result.get("warning"):
+            warnings.append(tolerance_result["warning"])
+        
+        # Store gross weight
+        weight_doc = {
+            "id": str(uuid.uuid4()),
+            "work_order_id": step_data.work_order_id,
+            "weight_type": "GROSS",
+            "weight_value": gross_weight,
+            "scale_device": step_data.data.get("scale_device", "SCALE_GROSS_01"),
+            "operator_id": wo["operator_id"],
+            "timestamp": datetime.now(timezone.utc).isoformat()
+        }
+        await db.weights.insert_one(weight_doc)
+        
+        # Update coil gross_weight
+        await db.coils.update_one(
+            {"coil_id": wo["coil_id"]},
+            {"$set": {"gross_weight": gross_weight, "updated_at": datetime.now(timezone.utc).isoformat()}}
+        )
+    
+    # ===== STEP 21-22: Manual operations and FG generation =====
+    elif step_data.step_number in [21, 22]:
+        if step_data.step_number == 22:
+            # Generate FG sticker (unique barcode)
+            fg_code = f"FG{uuid.uuid4().hex[:12].upper()}"
+            
+            # Check uniqueness
+            is_unique = await check_barcode_uniqueness(fg_code, "FG")
+            while not is_unique:
+                fg_code = f"FG{uuid.uuid4().hex[:12].upper()}"
+                is_unique = await check_barcode_uniqueness(fg_code, "FG")
+            
+            # Store FG code in work order
+            await db.work_orders.update_one(
+                {"id": step_data.work_order_id},
+                {"$set": {"fg_code": fg_code, "updated_at": datetime.now(timezone.utc).isoformat()}}
+            )
+            
+            response_data["fg_code"] = fg_code
+    
+    # ===== STEP 23: Scan FG Sticker + Metal Jacket Sticker (DUO-SCAN) =====
+    elif step_data.step_number == 23:
+        if "scans" not in step_data.data:
+            raise HTTPException(status_code=400, detail="Multi-scan required: FG + Jacket")
+        
+        scans = step_data.data["scans"]
+        if len(scans) != 2:
+            raise HTTPException(status_code=400, detail=f"Expected 2 scans, got {len(scans)}")
+        
+        fg_scan = next((s for s in scans if s.get("type") == "FG"), None)
+        jacket_scan = next((s for s in scans if s.get("type") == "JACKET"), None)
+        
+        if not all([fg_scan, jacket_scan]):
+            raise HTTPException(status_code=400, detail="Missing FG or JACKET scan")
+        
+        # Validate FG code matches generated one
+        wo_fg = wo.get("fg_code")
+        if not wo_fg:
+            raise HTTPException(status_code=400, detail="FG code not generated. Complete Step 22 first.")
+        
+        if fg_scan["barcode"] != wo_fg:
+            raise HTTPException(status_code=400, detail=f"Scanned FG '{fg_scan['barcode']}' ≠ generated FG '{wo_fg}'")
+        
+        # Validate jacket identity chain
+        jacket_id = jacket_scan["barcode"]
+        identity_check = await validate_identity_chain(step_data.work_order_id, jacket_id, 23)
+        if not identity_check["valid"] and not has_override:
+            raise HTTPException(status_code=400, detail=f"Identity chain broken at Step 23: {identity_check['error_message']}")
+        
+        # Check FG uniqueness
+        is_unique = await check_barcode_uniqueness(fg_scan["barcode"], "FG")
+        if not is_unique and not has_override:
+            raise HTTPException(status_code=400, detail="FG barcode already used")
+        
+        # Store scans
+        for scan in scans:
+            scan_doc = {
+                "id": str(uuid.uuid4()),
+                "work_order_id": step_data.work_order_id,
+                "step_number": 23,
+                "scan_type": scan["type"],
+                "barcode": scan["barcode"],
+                "operator_id": wo["operator_id"],
+                "timestamp": datetime.now(timezone.utc).isoformat()
+            }
+            await db.scans.insert_one(scan_doc)
+    
+    # ===== STEP 24: System Validation of FG & Jacket =====
+    elif step_data.step_number == 24:
+        validation_results = []
+        
+        # Check FG code present
+        fg_present = wo.get("fg_code") is not None
+        validation_results.append({"check": "FG Code Generated", "passed": fg_present})
+        
+        # Check Step 23 scans
+        step23_scans = await db.scans.count_documents({"work_order_id": step_data.work_order_id, "step_number": 23})
+        validation_results.append({"check": "Step 23 FG+Jacket Scans", "passed": step23_scans == 2})
+        
+        # Check weights present
+        net_weight = await db.weights.find_one({"work_order_id": step_data.work_order_id, "weight_type": "NET"})
+        gross_weight = await db.weights.find_one({"work_order_id": step_data.work_order_id, "weight_type": "GROSS"})
+        validation_results.append({"check": "Weights Captured", "passed": net_weight is not None and gross_weight is not None})
+        
+        all_passed = all(v["passed"] for v in validation_results)
+        response_data["validation_results"] = validation_results
+        
+        if not all_passed and not has_override:
+            raise HTTPException(status_code=400, detail="FG validation failed")
+    
+    # ===== STEP 25-26: Final manual operations =====
+    elif step_data.step_number in [25, 26]:
+        pass
+    
+    # ===== STEP 27: Close Session, Unlock Station, Repeat =====
+    elif step_data.step_number == 27:
+        # Final audit: check all mandatory scans and photos
+        audit_results = []
+        
+        # Check mandatory scan steps: 2, 3, 8, 15, 20, 23
+        for step in [2, 3, 8, 15, 20, 23]:
+            scan_count = await db.scans.count_documents({"work_order_id": step_data.work_order_id, "step_number": step})
+            expected = 3 if step == 8 else 2 if step in [15, 20, 23] else 1
+            audit_results.append({"check": f"Step {step} Scans", "passed": scan_count >= expected})
+        
+        # Check photos at steps 10, 17, 26 (if photos collection exists)
+        for step in [10, 17, 26]:
+            photo_count = await db.photos.count_documents({"work_order_id": step_data.work_order_id, "step_number": step})
+            audit_results.append({"check": f"Step {step} Photo", "passed": photo_count > 0})
+        
+        # Check weights
+        net_weight = await db.weights.find_one({"work_order_id": step_data.work_order_id, "weight_type": "NET"})
+        gross_weight = await db.weights.find_one({"work_order_id": step_data.work_order_id, "weight_type": "GROSS"})
+        audit_results.append({"check": "Net Weight", "passed": net_weight is not None})
+        audit_results.append({"check": "Gross Weight", "passed": gross_weight is not None})
+        
+        all_passed = all(v["passed"] for v in audit_results)
+        
+        if not all_passed and not has_override:
+            raise HTTPException(status_code=400, detail="Final audit failed. Missing mandatory scans or photos.")
+        
+        response_data["audit_results"] = audit_results
+    
+    # ===== DEFAULT: Other steps (simple acknowledgments) =====
+    else:
+        pass  # Other steps pass through
+    
+    # ===== UPDATE WORK ORDER TO NEXT STEP =====
     next_step = step_data.step_number + 1 if step_data.step_number < 27 else 27
     update_data = {
         "current_step": next_step,
         "updated_at": datetime.now(timezone.utc).isoformat()
     }
     
-    # If final step, mark as completed
+    # If final step, mark as completed and unlock station
     if step_data.step_number == 27:
         update_data["packing_status"] = "COMPLETED"
         update_data["completed_at"] = datetime.now(timezone.utc).isoformat()
         
-        # Release station
-        await db.stations.update_one(
-            {"current_work_order_id": step_data.work_order_id},
-            {"$set": {
-                "state": "IDLE",
-                "current_work_order_id": None,
-                "current_coil_id": None,
-                "operator_id": None,
-                "updated_at": datetime.now(timezone.utc).isoformat()
-            }}
-        )
+        # Release station (auto-unlock)
+        if STATION_LOCKING["auto_unlock_on_complete"]:
+            await db.stations.update_one(
+                {"current_work_order_id": step_data.work_order_id},
+                {"$set": {
+                    "state": "IDLE",
+                    "current_work_order_id": None,
+                    "current_coil_id": None,
+                    "operator_id": None,
+                    "updated_at": datetime.now(timezone.utc).isoformat()
+                }}
+            )
     
     await db.work_orders.update_one({"id": step_data.work_order_id}, {"$set": update_data})
     
-    await log_audit(current_user["sub"], f"STEP_{step_data.step_number}_COMPLETED", "WORK_ORDER", step_data.work_order_id, new_value=step_data.data)
-    await manager.broadcast({"type": "step_completed", "work_order_id": step_data.work_order_id, "step": step_data.step_number})
+    # Log audit
+    audit_data = {"step_data": step_data.data}
+    if has_override:
+        audit_data["supervisor_override"] = step_data.supervisor_override
     
-    response_data = {
-        "message": f"Step {step_data.step_number} completed", 
-        "next_step": next_step, 
-        "completed": step_data.step_number == 27
-    }
+    await log_audit(
+        current_user["sub"],
+        f"STEP_{step_data.step_number}_COMPLETED",
+        "WORK_ORDER",
+        step_data.work_order_id,
+        new_value=audit_data
+    )
     
-    # Add weight warning if present from Step 3
-    if "weight_warning" in step_data.data:
-        response_data["weight_warning"] = step_data.data["weight_warning"]
+    # Broadcast update
+    await manager.broadcast({
+        "type": "step_completed",
+        "work_order_id": step_data.work_order_id,
+        "step": step_data.step_number
+    })
+    
+    # Build response
+    response_data.update({
+        "message": f"Step {step_data.step_number} completed",
+        "next_step": next_step,
+        "completed": step_data.step_number == 27,
+        "warnings": warnings if warnings else None
+    })
     
     return response_data
 
