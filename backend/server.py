@@ -972,6 +972,24 @@ async def start_packing(start_data: StartPacking, current_user: Dict = Depends(g
     if wo["packing_status"] not in ["NOT_STARTED", "PAUSED"]:
         raise HTTPException(status_code=400, detail="Work order cannot be started")
     
+    # CRITICAL CHECK: Ensure coil is not already being packed at another station
+    if wo.get("coil_id") and wo["coil_id"] != "PENDING":
+        active_packing = await db.work_orders.find_one({
+            "coil_id": wo["coil_id"],
+            "packing_status": "IN_PROGRESS",
+            "id": {"$ne": start_data.work_order_id}
+        })
+        
+        if active_packing:
+            raise HTTPException(
+                status_code=409,
+                detail=f"🚨 COIL ALREADY IN PROGRESS\n\n"
+                       f"Coil {wo['coil_id']} is currently being packed at:\n"
+                       f"Station: {active_packing.get('assigned_mpl')}-{active_packing.get('assigned_station')}\n"
+                       f"Step: {active_packing.get('current_step')}/27\n\n"
+                       f"Please complete or abort the existing packing session first."
+            )
+    
     # Validate MPL
     if start_data.mpl not in ["MPL1", "MPL2", "MPL3"]:
         raise HTTPException(status_code=400, detail="Invalid MPL selected")
