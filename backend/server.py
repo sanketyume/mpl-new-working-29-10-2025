@@ -15,7 +15,7 @@ import bcrypt
 import hashlib
 import base64
 from enum import Enum
-from config import WEIGHT_TOLERANCE, BARCODE_UNIQUENESS, STATION_LOCKING, MULTI_SCAN_STEPS
+from config import WEIGHT_TOLERANCE, BARCODE_UNIQUENESS, STATION_LOCKING, MULTI_SCAN_STEPS, SUPERVISOR_PIN
 
 ROOT_DIR = Path(__file__).parent
 load_dotenv(ROOT_DIR / '.env')
