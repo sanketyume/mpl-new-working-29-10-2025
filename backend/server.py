@@ -2050,9 +2050,13 @@ async def execute_step(step_data: StepExecution, current_user: Dict = Depends(ge
     
     # ===== STEP 16: System Validation (Sequence & Consistency) =====
     elif step_data.step_number == 16:
+        print(f"[DEBUG] ====== STEP 16 ENTERED ======")
+        
         # Comprehensive validation similar to Step 9
         validation_results = []
         all_passed = True
+        
+        print(f"[DEBUG] Step 16 - Starting validation for work_order_id: {step_data.work_order_id}")
         
         # Check 1: Step 2 Station scan
         step2_scan = await db.scans.find_one({"work_order_id": step_data.work_order_id, "step_number": 2})
@@ -2063,6 +2067,7 @@ async def execute_step(step_data: StepExecution, current_user: Dict = Depends(ge
             "passed": station_ok,
             "message": f"Station: {step2_scan['barcode']}" if step2_scan else "Not scanned"
         })
+        print(f"[DEBUG] Step 16 - Check 1 (Step 2): {station_ok}")
         
         # Check 2: Step 3 Coil identity scan
         step3_scan = await db.scans.find_one({"work_order_id": step_data.work_order_id, "step_number": 3})
