@@ -1110,6 +1110,10 @@ async def restart_packing(start_data: StartPacking, current_user: Dict = Depends
 
 @api_router.post("/packing/execute-step")
 async def execute_step(step_data: StepExecution, current_user: Dict = Depends(get_current_user)):
+    """
+    Execute a step in the 27-step packing process with comprehensive validation.
+    Supports multi-scan steps, identity chain validation, weight tolerance checks, and supervisor overrides.
+    """
     wo = await db.work_orders.find_one({"id": step_data.work_order_id})
     if not wo:
         raise HTTPException(status_code=404, detail="Work order not found")
@@ -1121,7 +1125,20 @@ async def execute_step(step_data: StepExecution, current_user: Dict = Depends(ge
     if step_data.step_number != wo["current_step"]:
         raise HTTPException(status_code=400, detail=f"Invalid step. Expected step {wo['current_step']}")
     
-    # Special handling for Step 3: Coil barcode validation
+    # Check for supervisor override
+    has_override = step_data.supervisor_override is not None
+    if has_override:
+        if not validate_supervisor_pin(step_data.supervisor_override.get("pin", "")):
+            raise HTTPException(status_code=403, detail="Invalid supervisor PIN")
+    
+    # Import regex for barcode parsing
+    import re
+    
+    # Response warnings and messages
+    warnings = []
+    response_data = {}
+    
+    # ===== STEP 3: Identify Coil BEFORE Net Weighing =====
     if step_data.step_number == 3:
         if "scan" not in step_data.data:
             raise HTTPException(status_code=400, detail="Coil barcode scan required")
