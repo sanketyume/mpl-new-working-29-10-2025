@@ -512,18 +512,29 @@ function StationWorkflow() {
     
     const scanType = step.scanTypes[index];
     
-    try {
-      // Delete from database
-      await axios.delete(`${API}/packing/delete-scan/${workOrderId}/${currentStep}/${scanType}`);
-      
-      // Remove from UI state
+    // If scan type is undefined, just remove from UI
+    if (!scanType) {
       setMultiScans(multiScans.filter((_, i) => i !== index));
       setCurrentScanIndex(Math.max(0, multiScans.length - 2));
-      
-      toast.success(`${scanType} scan removed. You can rescan now.`);
+      return;
+    }
+    
+    try {
+      // Try to delete from database (might not exist if not yet saved)
+      await axios.delete(`${API}/packing/delete-scan/${workOrderId}/${currentStep}/${scanType}`);
+      toast.success(`${scanType} scan removed from database. You can rescan now.`);
     } catch (error) {
-      console.error('Failed to delete scan:', error);
-      toast.error('Failed to delete scan from database');
+      // If 404, scan doesn't exist in DB yet (not saved), which is fine
+      if (error.response?.status === 404) {
+        console.log(`Scan ${scanType} not in database yet, removing from UI only`);
+      } else {
+        console.error('Failed to delete scan:', error);
+        toast.warning('Scan removed from display (database deletion skipped)');
+      }
+    } finally {
+      // Always remove from UI state
+      setMultiScans(multiScans.filter((_, i) => i !== index));
+      setCurrentScanIndex(Math.max(0, multiScans.length - 2));
     }
   };
 
