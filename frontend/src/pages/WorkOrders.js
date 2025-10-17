@@ -210,7 +210,13 @@ function WorkOrders() {
   // Apply filters
   const filteredWorkOrders = workOrders.filter(wo => {
     if (filters.coilId && !wo.coil_id.toLowerCase().includes(filters.coilId.toLowerCase())) return false;
-    if (filters.mpl !== 'ALL' && wo.assigned_mpl !== filters.mpl) return false;
+    
+    // MPL filter: Show UNASSIGNED coils when "ALL" is selected, or when specific MPL is selected
+    if (filters.mpl !== 'ALL') {
+      // If specific MPL is selected, only show coils assigned to that MPL (not UNASSIGNED)
+      if (wo.assigned_mpl !== filters.mpl) return false;
+    }
+    
     if (filters.status !== 'ALL' && wo.packing_status !== filters.status) return false;
     return true;
   });
