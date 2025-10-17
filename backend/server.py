@@ -2321,6 +2321,16 @@ async def get_step_data(work_order_id: str, step_number: int, current_user: Dict
     photos = await db.photos.find({"work_order_id": work_order_id, "step_number": step_number}, {"_id": 0}).to_list(None)
     step_data["photos"] = photos
     
+    # Get manual_data from step_executions for Step 14
+    if step_number == 14:
+        step_execution = await db.step_executions.find_one(
+            {"work_order_id": work_order_id, "step_number": 14}, 
+            {"_id": 0}, 
+            sort=[("completed_at", -1)]
+        )
+        if step_execution and "step_data" in step_execution and "manual_data" in step_execution["step_data"]:
+            step_data["manual_data"] = step_execution["step_data"]["manual_data"]
+    
     return step_data
 
 @api_router.post("/packing/go-back/{work_order_id}")
