@@ -1440,6 +1440,20 @@ async def execute_step(step_data: StepExecution, current_user: Dict = Depends(ge
                     "passed": identity_ok,
                     "message": f"Coil {wo['coil_id']} consistent" if identity_ok else identity_check.get("error_message", "Mismatch")
                 })
+            else:
+                all_passed = False
+                validation_results.append({
+                    "check": "Identity Chain: Step 3 ↔ Step 8 Match",
+                    "passed": False,
+                    "message": "Step 8 OD scan not found"
+                })
+        else:
+            all_passed = False
+            validation_results.append({
+                "check": "Identity Chain: Step 3 ↔ Step 8 Match",
+                "passed": False,
+                "message": "Prerequisites missing (Step 3 scan or Step 8 duo-scan incomplete)"
+            })
         
         # Check 6: Parse Step 8 OD barcode and validate coil parameters
         if duo_scan_ok:
