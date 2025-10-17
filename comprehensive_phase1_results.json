@@ -1,0 +1,135 @@
+{
+  "timestamp": "2025-10-17T08:03:04.582509",
+  "summary": {
+    "tests_run": 25,
+    "tests_passed": 24,
+    "success_rate": 96.0
+  },
+  "detailed_results": [
+    {
+      "name": "Operator authentication",
+      "success": true,
+      "details": ""
+    },
+    {
+      "name": "Planner authentication",
+      "success": true,
+      "details": ""
+    },
+    {
+      "name": "Assign coils individually",
+      "success": true,
+      "details": "Assigned: ['24AC40002', '24AC40003', '24AC40004', '24AC40005']"
+    },
+    {
+      "name": "BARCODE_UNIQUENESS.retention_days = 2",
+      "success": true,
+      "details": ""
+    },
+    {
+      "name": "WEIGHT_TOLERANCE \u00b12% percentage guard",
+      "success": true,
+      "details": ""
+    },
+    {
+      "name": "SUPERVISOR_PIN = '0000'",
+      "success": true,
+      "details": ""
+    },
+    {
+      "name": "check_barcode_uniqueness: First scan (unique)",
+      "success": true,
+      "details": ""
+    },
+    {
+      "name": "check_barcode_uniqueness: Duplicate detection (2-day retention)",
+      "success": false,
+      "details": ""
+    },
+    {
+      "name": "validate_supervisor_pin: Correct PIN",
+      "success": true,
+      "details": ""
+    },
+    {
+      "name": "validate_supervisor_pin: Incorrect PIN (should fail)",
+      "success": true,
+      "details": ""
+    },
+    {
+      "name": "Station unlock: Valid PIN on occupied station",
+      "success": true,
+      "details": ""
+    },
+    {
+      "name": "Station unlock: Work order abortion",
+      "success": true,
+      "details": ""
+    },
+    {
+      "name": "Station unlock: Invalid PIN (should fail)",
+      "success": true,
+      "details": ""
+    },
+    {
+      "name": "Step 3: Coil identity binding + barcode uniqueness + parameter validation",
+      "success": true,
+      "details": ""
+    },
+    {
+      "name": "Step 4: Net weight capture with device/timestamp, weight > 0 validation",
+      "success": true,
+      "details": ""
+    },
+    {
+      "name": "Step 8: Tri-scan (OD + ID + Station), validate OD==ID, validate identity chain",
+      "success": true,
+      "details": ""
+    },
+    {
+      "name": "Step 9: System validation of scans and identity chain",
+      "success": true,
+      "details": ""
+    },
+    {
+      "name": "Step 15: Duo-scan (Jacket + OD), validate Jacket==OD, validate identity chain",
+      "success": true,
+      "details": ""
+    },
+    {
+      "name": "Step 16: Sequence validation",
+      "success": true,
+      "details": ""
+    },
+    {
+      "name": "Step 20: Duo-scan + gross weight, weight tolerance validation (within \u00b12%)",
+      "success": true,
+      "details": ""
+    },
+    {
+      "name": "Weight tolerance: Outside \u00b12% (should fail)",
+      "success": true,
+      "details": ""
+    },
+    {
+      "name": "Supervisor override: Weight tolerance with valid PIN",
+      "success": true,
+      "details": ""
+    },
+    {
+      "name": "Multi-scan: Missing scans array (should fail)",
+      "success": true,
+      "details": ""
+    },
+    {
+      "name": "Multi-scan: Wrong number of scans (should fail)",
+      "success": true,
+      "details": ""
+    },
+    {
+      "name": "Multi-scan: Correct format with exact number of scans",
+      "success": true,
+      "details": ""
+    }
+  ]
+}
