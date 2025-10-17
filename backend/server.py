@@ -1788,8 +1788,8 @@ async def execute_step(step_data: StepExecution, current_user: Dict = Depends(ge
         if not identity_check["valid"] and not has_override:
             raise HTTPException(status_code=400, detail=f"Identity chain broken at Step 23: {identity_check['error_message']}")
         
-        # Check FG uniqueness
-        is_unique = await check_barcode_uniqueness(fg_scan["barcode"], "FG")
+        # Check FG uniqueness (exclude current work order)
+        is_unique = await check_barcode_uniqueness(fg_scan["barcode"], "FG", step_data.work_order_id)
         if not is_unique and not has_override:
             raise HTTPException(status_code=400, detail="FG barcode already used")
         
