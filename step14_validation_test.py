@@ -196,18 +196,14 @@ class Step14ValidationTester:
         # 6. Progress through steps 3-13 to reach Step 14
         print("   Progressing through steps 3-13...")
         
-        # Step 3: Coil identity scan (with supervisor override for duplicate barcode)
-        coil_barcode = f"{test_coil['coil_id']} {test_coil['thickness']}X{test_coil['width']}X{test_coil['diameter']} {test_coil['net_weight']}"
+        # Step 3: Coil identity scan
+        coil_barcode = f"{self.coil_data['coil_id']} {self.coil_data['thickness']}X{self.coil_data['width']}X{self.coil_data['diameter']} {self.coil_data['net_weight']}"
         response = requests.post(
             f"{self.base_url}/packing/execute-step",
             json={
                 "work_order_id": self.work_order_id,
                 "step_number": 3,
-                "data": {"scan": coil_barcode},
-                "supervisor_override": {
-                    "pin": "0000",
-                    "reason": "Testing Step 14 validation - bypassing duplicate barcode check"
-                }
+                "data": {"scan": coil_barcode}
             },
             headers=self.get_headers(),
             timeout=10
