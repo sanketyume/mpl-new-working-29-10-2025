@@ -116,7 +116,7 @@ class Step14ValidationTester:
         test_wo = None
         
         for wo in work_orders:
-            if wo.get('coil_id') == 'TEST14BUG' and wo.get('packing_status') == 'NOT_STARTED':
+            if wo.get('coil_id') == self.test_coil_id and wo.get('packing_status') == 'NOT_STARTED':
                 test_wo = wo
                 break
         
