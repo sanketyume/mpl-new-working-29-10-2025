@@ -68,18 +68,7 @@ class Step14ValidationTester:
         """Set up a work order that reaches Step 14"""
         print("\n🔧 Setting up test environment...")
         
-        # 1. Import MES coils to ensure we have test data
-        print("   Importing MES coils...")
-        response = requests.post(
-            f"{self.base_url}/coils/import-mes",
-            headers=self.get_headers(),
-            timeout=10
-        )
-        
-        if response.status_code != 200:
-            print(f"   ⚠️ MES import failed: {response.status_code}")
-        
-        # 2. Get available coils
+        # 1. Get available coils
         print("   Getting available coils...")
         response = requests.get(
             f"{self.base_url}/coils",
@@ -101,51 +90,11 @@ class Step14ValidationTester:
         self.coil_data = test_coil
         print(f"   Using test coil: {test_coil['coil_id']} (Thickness: {test_coil['thickness']}mm, Width: {test_coil['width']}mm)")
         
-        # 3. Assign coil to work order
-        print("   Assigning coil to work order...")
+        # 2. Start direct packing
+        print("   Starting direct packing...")
         response = requests.post(
-            f"{self.base_url}/work-orders/assign",
-            json={"coil_ids": [test_coil['coil_id']], "mpl": "MPL1"},
-            headers=self.get_headers(),
-            timeout=10
-        )
-        
-        if response.status_code != 200:
-            print(f"❌ Failed to assign work order: {response.status_code}")
-            return False
-        
-        # 4. Get work orders to find our assigned one
-        print("   Finding assigned work order...")
-        response = requests.get(
-            f"{self.base_url}/work-orders",
-            headers=self.get_headers(),
-            timeout=10
-        )
-        
-        if response.status_code != 200:
-            print(f"❌ Failed to get work orders: {response.status_code}")
-            return False
-        
-        work_orders = response.json()
-        test_wo = None
-        for wo in work_orders:
-            if wo.get('coil_id') == test_coil['coil_id'] and wo.get('packing_status') == 'NOT_STARTED':
-                test_wo = wo
-                break
-        
-        if not test_wo:
-            print("❌ Could not find assigned work order")
-            return False
-        
-        self.work_order_id = test_wo['id']
-        print(f"   Found work order: {self.work_order_id}")
-        
-        # 5. Start packing
-        print("   Starting packing...")
-        response = requests.post(
-            f"{self.base_url}/packing/start",
+            f"{self.base_url}/packing/direct-start",
             json={
-                "work_order_id": self.work_order_id,
                 "mpl": "MPL1",
                 "station": "MPS1",
                 "operator_id": "test-operator-step14"
@@ -155,8 +104,16 @@ class Step14ValidationTester:
         )
         
         if response.status_code != 200:
-            print(f"❌ Failed to start packing: {response.status_code}")
+            print(f"❌ Failed to start direct packing: {response.status_code}")
+            try:
+                error_detail = response.json().get('detail', 'No detail')
+                print(f"   Error: {error_detail}")
+            except:
+                print(f"   Response: {response.text[:200]}")
             return False
+        
+        self.work_order_id = response.json().get('work_order_id')
+        print(f"   Created work order: {self.work_order_id}")
         
         # 6. Progress through steps 3-13 to reach Step 14
         print("   Progressing through steps 3-13...")
