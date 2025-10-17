@@ -863,22 +863,31 @@ async def execute_step(step_data: StepExecution, current_user: Dict = Depends(ge
         
         # VALIDATE: Scanned barcode parameters must match database coil parameters
         validation_errors = []
-        tolerance = 0.1  # Allow 0.1 unit tolerance for floating point comparisons
         
-        if abs(scanned_thickness - existing_coil["thickness"]) > tolerance:
-            validation_errors.append(f"❌ THICKNESS MISMATCH: Barcode={scanned_thickness}mm vs Database={existing_coil['thickness']}mm")
+        # Different tolerances for different parameters
+        thickness_tolerance = 0.1  # ±0.1mm for thickness
+        width_tolerance = 2.0      # ±2mm for width (more tolerance for larger dimension)
+        diameter_tolerance = 15.0  # ±15mm for diameter (coils can vary slightly)
+        weight_tolerance = 0.5     # ±0.5t for weight (will show warning, not block)
         
-        if abs(scanned_width - existing_coil["width"]) > tolerance:
-            validation_errors.append(f"❌ WIDTH MISMATCH: Barcode={scanned_width}mm vs Database={existing_coil['width']}mm")
+        thickness_diff = abs(scanned_thickness - existing_coil["thickness"])
+        width_diff = abs(scanned_width - existing_coil["width"])
+        diameter_diff = abs(scanned_diameter - existing_coil["diameter"])
         
-        if abs(scanned_diameter - existing_coil["diameter"]) > tolerance:
-            validation_errors.append(f"❌ DIAMETER MISMATCH: Barcode={scanned_diameter}mm vs Database={existing_coil['diameter']}mm")
+        if thickness_diff > thickness_tolerance:
+            validation_errors.append(f"❌ THICKNESS MISMATCH: Barcode={scanned_thickness}mm vs Database={existing_coil['thickness']}mm (Diff: {thickness_diff:.2f}mm)")
+        
+        if width_diff > width_tolerance:
+            validation_errors.append(f"❌ WIDTH MISMATCH: Barcode={scanned_width}mm vs Database={existing_coil['width']}mm (Diff: {width_diff:.0f}mm)")
+        
+        if diameter_diff > diameter_tolerance:
+            validation_errors.append(f"❌ DIAMETER MISMATCH: Barcode={scanned_diameter}mm vs Database={existing_coil['diameter']}mm (Diff: {diameter_diff:.0f}mm)")
         
         # Net weight validation with warning (not blocking)
         net_weight_diff = abs(scanned_weight - existing_coil["net_weight"])
         weight_warning = None
-        if net_weight_diff > tolerance:
-            weight_warning = f"⚠️ WEIGHT DIFFERENCE DETECTED:\nBarcode: {scanned_weight}t | Database: {existing_coil['net_weight']}t\nDifference: {abs(net_weight_diff):.2f}t\n\nPlease verify the weight in Step 4."
+        if net_weight_diff > weight_tolerance:
+            weight_warning = f"⚠️ WEIGHT DIFFERENCE DETECTED:\nBarcode: {scanned_weight}t | Database: {existing_coil['net_weight']}t\nDifference: {net_weight_diff:.2f}t\n\nPlease verify the weight in Step 4."
         
         if validation_errors:
             error_msg = (
