@@ -78,6 +78,146 @@ class PackingStatus(str, Enum):
     COMPLETED = "COMPLETED"
     ABORTED = "ABORTED"
 
+
+# Helper Functions for Phase 1 (Ship-Safe)
+
+async def check_barcode_uniqueness(barcode: str, barcode_type: str = "COIL") -> bool:
+    """
+    Check if barcode is unique within retention period (12 months, plant-wide).
+    Returns True if unique (safe to use), False if duplicate found.
+    """
+    if barcode_type not in BARCODE_UNIQUENESS["check_types"]:
+        return True  # Skip check for types not configured
+    
+    retention_days = BARCODE_UNIQUENESS["retention_days"]
+    cutoff_date = datetime.now(timezone.utc) - timedelta(days=retention_days)
+    
+    # Check in scans collection
+    duplicate_scan = await db.scans.find_one({
+        "barcode": barcode,
+        "timestamp": {"$gte": cutoff_date.isoformat()}
+    })
+    
+    if duplicate_scan:
+        return False
+    
+    # Check in work_orders for FG codes
+    if barcode_type == "FG":
+        duplicate_fg = await db.work_orders.find_one({
+            "fg_code": barcode,
+            "created_at": {"$gte": cutoff_date.isoformat()}
+        })
+        if duplicate_fg:
+            return False
+    
+    return True
+
+async def validate_weight_tolerance(net_weight: float, gross_weight: float) -> Dict[str, Any]:
+    """
+    Validate gross weight against net weight using configured tolerance rules.
+    Returns: {
+        "valid": bool,
+        "delta_kg": float,
+        "delta_percent": float,
+        "tolerance_band": str,
+        "error_message": str (if invalid)
+    }
+    """
+    # Convert tons to kg
+    net_kg = net_weight * 1000
+    gross_kg = gross_weight * 1000
+    delta_kg = gross_kg - net_kg
+    delta_percent = (delta_kg / net_kg) * 100 if net_kg > 0 else 0
+    
+    # Floor rule: gross must exceed net
+    if gross_weight < net_weight:
+        return {
+            "valid": False,
+            "delta_kg": delta_kg,
+            "delta_percent": delta_percent,
+            "tolerance_band": "FLOOR_VIOLATION",
+            "error_message": f"Gross weight ({gross_weight}t) cannot be less than net weight ({net_weight}t)"
+        }
+    
+    # Minimum delta rule
+    min_delta = WEIGHT_TOLERANCE["floor_rules"]["minimum_delta_kg"]
+    if delta_kg < min_delta:
+        return {
+            "valid": False,
+            "delta_kg": delta_kg,
+            "delta_percent": delta_percent,
+            "tolerance_band": "MINIMUM_DELTA_VIOLATION",
+            "error_message": f"Packaging weight too low: {delta_kg:.2f}kg. Minimum required: {min_delta}kg"
+        }
+    
+    # Find applicable tolerance band
+    tolerance_band = None
+    for band in WEIGHT_TOLERANCE["tolerance_bands"]:
+        if net_kg <= band["net_weight_max_kg"]:
+            tolerance_band = band
+            break
+    
+    if not tolerance_band:
+        tolerance_band = WEIGHT_TOLERANCE["tolerance_bands"][-1]
+    
+    # Check band limits
+    if delta_kg < tolerance_band["delta_min_kg"] or delta_kg > tolerance_band["delta_max_kg"]:
+        # Check percentage guard
+        if WEIGHT_TOLERANCE["percentage_guard"]["enabled"]:
+            max_percent = WEIGHT_TOLERANCE["percentage_guard"]["max_delta_percent"]
+            if delta_percent <= max_percent:
+                # Pass on percentage guard
+                return {
+                    "valid": True,
+                    "delta_kg": delta_kg,
+                    "delta_percent": delta_percent,
+                    "tolerance_band": f"{tolerance_band['description']} (% guard)",
+                    "warning": f"Delta {delta_kg:.2f}kg exceeds band but within {max_percent}% guard"
+                }
+        
+        return {
+            "valid": False,
+            "delta_kg": delta_kg,
+            "delta_percent": delta_percent,
+            "tolerance_band": tolerance_band["description"],
+            "error_message": f"Packaging weight {delta_kg:.2f}kg out of tolerance. Expected: {tolerance_band['delta_min_kg']}-{tolerance_band['delta_max_kg']}kg for {tolerance_band['description']}"
+        }
+    
+    # All checks passed
+    return {
+        "valid": True,
+        "delta_kg": delta_kg,
+        "delta_percent": delta_percent,
+        "tolerance_band": tolerance_band["description"]
+    }
+
+async def check_station_availability(station_id: str, mpl: str) -> Dict[str, Any]:
+    """
+    Check if station is available for new session (hard block enforcement).
+    Returns: {
+        "available": bool,
+        "current_work_order_id": str (if occupied),
+        "error_message": str (if not available)
+    }
+    """
+    station = await db.stations.find_one({"mpl": mpl, "station_code": station_id})
+    
+    if not station:
+        return {
+            "available": False,
+            "error_message": f"Station {station_id} not found in {mpl}"
+        }
+    
+    if station["state"] == "OCCUPIED" and station.get("current_work_order_id"):
+        if STATION_LOCKING["hard_block"]:
+            return {
+                "available": False,
+                "current_work_order_id": station["current_work_order_id"],
+                "error_message": f"Station {mpl}-{station_id} is OCCUPIED with work order. Supervisor takeover required."
+            }
+    
+    return {"available": True}
+
 class StationState(str, Enum):
     IDLE = "IDLE"
     OCCUPIED = "OCCUPIED"
