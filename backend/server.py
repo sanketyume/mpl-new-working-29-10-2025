@@ -556,8 +556,9 @@ async def update_net_weight(work_order_id: str, weight_data: Dict[str, float], c
     if not wo:
         raise HTTPException(status_code=404, detail="Work order not found")
     
-    if wo["packing_status"] not in ["NOT_STARTED", "UNASSIGNED"]:
-        raise HTTPException(status_code=400, detail="Can only update weight before packing starts")
+    # Allow updates for UNASSIGNED, NOT_STARTED, and PAUSED statuses
+    if wo["packing_status"] not in ["NOT_STARTED", "UNASSIGNED", "PAUSED"]:
+        raise HTTPException(status_code=400, detail=f"Cannot update weight for status: {wo['packing_status']}. Only allowed for UNASSIGNED, NOT_STARTED, or PAUSED coils.")
     
     net_weight = weight_data.get("net_weight")
     if not net_weight or net_weight <= 0:
