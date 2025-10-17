@@ -835,10 +835,10 @@ async def execute_step(step_data: StepExecution, current_user: Dict = Depends(ge
     if step_data.step_number != wo["current_step"]:
         raise HTTPException(status_code=400, detail=f"Invalid step. Expected step {wo['current_step']}")
     
-    # Special handling for Step 8 in direct start mode
-    if step_data.step_number == 8 and wo.get("is_direct_start") and wo["coil_id"] == "PENDING":
+    # Special handling for Step 3: Coil barcode validation
+    if step_data.step_number == 3:
         if "scan" not in step_data.data:
-            raise HTTPException(status_code=400, detail="Scan required for Step 8")
+            raise HTTPException(status_code=400, detail="Coil barcode scan required")
         
         # Parse barcode: "24AC40002 3.6X1250X1500 23.6"
         barcode = step_data.data["scan"]
@@ -849,88 +849,94 @@ async def execute_step(step_data: StepExecution, current_user: Dict = Depends(ge
         if not match:
             raise HTTPException(status_code=400, detail="Invalid coil barcode format. Expected: CoilID ThicknessXWidthXDiameter Weight")
         
-        coil_id = match.group(1)
-        thickness = float(match.group(2))
-        width = float(match.group(3))
-        diameter = float(match.group(4))
-        weight = float(match.group(5))
+        scanned_coil_id = match.group(1)
+        scanned_thickness = float(match.group(2))
+        scanned_width = float(match.group(3))
+        scanned_diameter = float(match.group(4))
+        scanned_weight = float(match.group(5))
         
         # Check if coil exists in database
-        existing_coil = await db.coils.find_one({"coil_id": coil_id})
+        existing_coil = await db.coils.find_one({"coil_id": scanned_coil_id})
         if not existing_coil:
-            raise HTTPException(status_code=404, detail=f"Coil {coil_id} not found in system")
+            raise HTTPException(status_code=404, detail=f"Coil {scanned_coil_id} not found in system")
         
         # VALIDATE: Scanned barcode parameters must match database coil parameters
         validation_errors = []
         tolerance = 0.1  # Allow 0.1 unit tolerance for floating point comparisons
         
-        if abs(thickness - existing_coil["thickness"]) > tolerance:
-            validation_errors.append(f"Thickness mismatch: Scanned {thickness}mm vs Database {existing_coil['thickness']}mm")
+        if abs(scanned_thickness - existing_coil["thickness"]) > tolerance:
+            validation_errors.append(f"Thickness: Scanned {scanned_thickness}mm vs Database {existing_coil['thickness']}mm")
         
-        if abs(width - existing_coil["width"]) > tolerance:
-            validation_errors.append(f"Width mismatch: Scanned {width}mm vs Database {existing_coil['width']}mm")
+        if abs(scanned_width - existing_coil["width"]) > tolerance:
+            validation_errors.append(f"Width: Scanned {scanned_width}mm vs Database {existing_coil['width']}mm")
         
-        if abs(diameter - existing_coil["diameter"]) > tolerance:
-            validation_errors.append(f"Diameter mismatch: Scanned {diameter}mm vs Database {existing_coil['diameter']}mm")
+        if abs(scanned_diameter - existing_coil["diameter"]) > tolerance:
+            validation_errors.append(f"Diameter: Scanned {scanned_diameter}mm vs Database {existing_coil['diameter']}mm")
         
-        # Weight can be either net or gross, check both
-        weight_match = (
-            abs(weight - existing_coil["net_weight"]) <= tolerance or 
-            (existing_coil.get("gross_weight") and abs(weight - existing_coil["gross_weight"]) <= tolerance)
-        )
-        if not weight_match:
-            validation_errors.append(
-                f"Weight mismatch: Scanned {weight}t vs Database Net:{existing_coil['net_weight']}t" + 
-                (f" Gross:{existing_coil.get('gross_weight', 'N/A')}t" if existing_coil.get('gross_weight') else "")
-            )
+        # Net weight validation with warning (not blocking)
+        net_weight_diff = abs(scanned_weight - existing_coil["net_weight"])
+        weight_warning = None
+        if net_weight_diff > tolerance:
+            weight_warning = f"⚠️ Weight difference detected: Barcode shows {scanned_weight}t but work order shows {existing_coil['net_weight']}t. Please verify."
         
         if validation_errors:
-            error_msg = f"Barcode validation failed for coil {coil_id}:\n" + "\n".join(validation_errors)
+            error_msg = f"Barcode validation failed for coil {scanned_coil_id}:\n" + "\n".join(validation_errors)
             raise HTTPException(status_code=400, detail=error_msg)
         
-        # IMPORTANT: Check if coil has been assigned to a work order (not just any coil in database)
-        # For direct start, we need to verify this coil is in the work order list
+        # Check if coil is in work order list
         coil_work_order = await db.work_orders.find_one({
-            "coil_id": coil_id,
-            "packing_status": {"$in": ["NOT_STARTED", "PAUSED"]}
+            "coil_id": scanned_coil_id,
+            "packing_status": {"$in": ["NOT_STARTED", "PAUSED", "IN_PROGRESS"]}
         })
         
         if not coil_work_order:
             raise HTTPException(
                 status_code=403, 
-                detail=f"Coil {coil_id} is not in the work order list. Only assigned coils can be packed. Please assign this coil from Work Orders page first."
+                detail=f"Coil {scanned_coil_id} is not in the work order list. Only assigned coils can be packed."
             )
         
-        # Check if coil is already being packed or completed by another work order
-        existing_wo = await db.work_orders.find_one({
-            "coil_id": coil_id,
-            "packing_status": {"$in": ["IN_PROGRESS", "COMPLETED"]},
-            "id": {"$ne": step_data.work_order_id}
-        })
-        if existing_wo:
-            raise HTTPException(status_code=400, detail=f"Coil {coil_id} is already being packed or has been completed by another work order")
+        # For direct start mode: assign the coil now
+        if wo.get("is_direct_start") and wo["coil_id"] == "PENDING":
+            # Check if coil is already being packed by another work order
+            existing_wo = await db.work_orders.find_one({
+                "coil_id": scanned_coil_id,
+                "packing_status": {"$in": ["IN_PROGRESS", "COMPLETED"]},
+                "id": {"$ne": step_data.work_order_id}
+            })
+            if existing_wo:
+                raise HTTPException(status_code=400, detail=f"Coil {scanned_coil_id} is already being packed by another work order")
+            
+            # Assign coil to this work order
+            await db.work_orders.update_one(
+                {"id": step_data.work_order_id},
+                {"$set": {
+                    "coil_id": scanned_coil_id,
+                    "coil": existing_coil,
+                    "updated_at": datetime.now(timezone.utc).isoformat()
+                }}
+            )
+            
+            # Update station with coil ID
+            await db.stations.update_one(
+                {"current_work_order_id": step_data.work_order_id},
+                {"$set": {
+                    "current_coil_id": scanned_coil_id,
+                    "updated_at": datetime.now(timezone.utc).isoformat()
+                }}
+            )
+            
+            wo = await db.work_orders.find_one({"id": step_data.work_order_id})
+        else:
+            # For regular mode: validate scanned coil matches assigned coil
+            if scanned_coil_id != wo["coil_id"]:
+                raise HTTPException(
+                    status_code=400, 
+                    detail=f"Scanned coil {scanned_coil_id} does not match assigned coil {wo['coil_id']}"
+                )
         
-        # Update work order with coil information
-        await db.work_orders.update_one(
-            {"id": step_data.work_order_id},
-            {"$set": {
-                "coil_id": coil_id,
-                "coil": existing_coil,
-                "updated_at": datetime.now(timezone.utc).isoformat()
-            }}
-        )
-        
-        # Update station with coil ID
-        await db.stations.update_one(
-            {"current_work_order_id": step_data.work_order_id},
-            {"$set": {
-                "current_coil_id": coil_id,
-                "updated_at": datetime.now(timezone.utc).isoformat()
-            }}
-        )
-        
-        # Refresh wo for further processing
-        wo = await db.work_orders.find_one({"id": step_data.work_order_id})
+        # Store weight warning in step data if exists
+        if weight_warning:
+            step_data.data["weight_warning"] = weight_warning
     
     # Process step data (scans, photos, weights)
     if "scan" in step_data.data:
