@@ -158,7 +158,7 @@ class Step14ValidationTester:
             
             # Special handling for Step 3 (coil scan)
             if step == 3:
-                step_data = {"scan": "TEST14BUG 3.6X1250X1500 23.6"}
+                step_data = {"scan": f"{self.test_coil_id} 3.6X1250X1500 23.6"}
             
             # Special handling for Step 4 (weight)
             elif step == 4:
@@ -168,8 +168,8 @@ class Step14ValidationTester:
             elif step == 8:
                 step_data = {
                     "scans": [
-                        {"type": "OD", "barcode": "TEST14BUG 3.6X1250X1500 23.6"},
-                        {"type": "ID", "barcode": "TEST14BUG 3.6X1250X1500 23.6"},
+                        {"type": "OD", "barcode": f"{self.test_coil_id} 3.6X1250X1500 23.6"},
+                        {"type": "ID", "barcode": f"{self.test_coil_id} 3.6X1250X1500 23.6"},
                         {"type": "STATION", "barcode": "MPL1 MPS1"}
                     ]
                 }
