@@ -130,7 +130,7 @@ function StationWorkflow() {
 
     try {
       const response = await axios.get(`${API}/packing/step-data/${workOrderId}`);
-      const { scans, weights, photos } = response.data;
+      const { scans, weights, photos, manual_data } = response.data;
 
       // Load scan data
       if (step.type === 'scan') {
@@ -166,6 +166,18 @@ function StationWorkflow() {
         }
       }
 
+      // Load manual_entry data (Step 14)
+      if (step.type === 'manual_entry' && stepNumber === 14 && manual_data) {
+        setManualData({
+          coilNo: manual_data.coilNo || '',
+          thickness: manual_data.thickness || '',
+          width: manual_data.width || ''
+        });
+      } else if (step.type === 'manual_entry') {
+        // Reset if no data
+        setManualData({ coilNo: '', thickness: '', width: '' });
+      }
+
       // Photos are already loaded by fetchPhotosForStep
     } catch (error) {
       console.error('Failed to load previous step data', error);
@@ -173,6 +185,7 @@ function StationWorkflow() {
       setScanValue('');
       setWeightValue('');
       setParsedBarcode(null);
+      setManualData({ coilNo: '', thickness: '', width: '' });
     }
   };
 
