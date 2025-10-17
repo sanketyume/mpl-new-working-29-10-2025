@@ -149,7 +149,7 @@ class Step14ValidationTester:
             json={
                 "work_order_id": test_wo['id'],
                 "mpl": "MPL3",
-                "station": "MPS3",
+                "station": "MPS4",
                 "operator_id": "test-operator-step14"
             },
             headers=self.get_headers(),
