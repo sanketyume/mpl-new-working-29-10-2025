@@ -2363,11 +2363,38 @@ async def execute_step(step_data: StepExecution, current_user: Dict = Depends(ge
         if not jacket_scan:
             raise HTTPException(status_code=400, detail="Jacket scan missing")
         
+        # VALIDATE: Must match Step 15 JACKET barcode (validated in Step 16)
+        step15_jacket_scan = await db.scans.find_one({
+            "work_order_id": step_data.work_order_id,
+            "step_number": 15,
+            "scan_type": "JACKET"
+        })
+        
+        if step15_jacket_scan:
+            step15_jacket_barcode = step15_jacket_scan["barcode"].strip().upper()
+            step20_jacket_barcode = jacket_scan["barcode"].strip().upper()
+            
+            print(f"[DEBUG] Step 20 - Comparing JACKET: Step 15: '{step15_jacket_barcode}' vs Step 20: '{step20_jacket_barcode}'")
+            
+            if step15_jacket_barcode != step20_jacket_barcode:
+                raise HTTPException(
+                    status_code=400,
+                    detail=f"🚨 JACKET BARCODE MISMATCH\n\nStep 15 JACKET: {step15_jacket_scan['barcode']}\nStep 20 JACKET: {jacket_scan['barcode']}\n\nMust scan the same jacket barcode validated in Step 16."
+                )
+        else:
+            raise HTTPException(status_code=400, detail="Step 15 JACKET scan not found. Cannot validate Step 20.")
+        
         # Validate identity chain
         jacket_id = jacket_scan["barcode"]
         identity_check = await validate_identity_chain(step_data.work_order_id, jacket_id, 20)
         if not identity_check["valid"] and not has_override:
             raise HTTPException(status_code=400, detail=f"Identity chain broken at Step 20: {identity_check['error_message']}")
+        
+        # Delete existing Step 20 scans to prevent duplicates
+        await db.scans.delete_many({
+            "work_order_id": step_data.work_order_id,
+            "step_number": 20
+        })
         
         # Store jacket scan
         scan_doc = {
@@ -2412,6 +2439,12 @@ async def execute_step(step_data: StepExecution, current_user: Dict = Depends(ge
         if tolerance_result.get("warning"):
             warnings.append(tolerance_result["warning"])
         
+        # Delete existing gross weight to prevent duplicates
+        await db.weights.delete_many({
+            "work_order_id": step_data.work_order_id,
+            "weight_type": "GROSS"
+        })
+        
         # Store gross weight
         weight_doc = {
             "id": str(uuid.uuid4()),
@@ -2428,6 +2461,17 @@ async def execute_step(step_data: StepExecution, current_user: Dict = Depends(ge
         await db.coils.update_one(
             {"coil_id": wo["coil_id"]},
             {"$set": {"gross_weight": gross_weight, "updated_at": datetime.now(timezone.utc).isoformat()}}
+        )
+        
+        # Update work_order with gross_weight
+        await db.work_orders.update_one(
+            {"id": step_data.work_order_id},
+            {"$set": {"gross_weight": gross_weight, "updated_at": datetime.now(timezone.utc).isoformat()}}
+        )
+        
+        response_data["gross_weight"] = gross_weight
+        response_data["net_weight"] = net_weight
+        response_data["weight_difference"] = gross_weight - net_weight
         )
     
     # ===== STEP 21-22: Manual operations and FG generation =====
