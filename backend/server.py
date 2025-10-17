@@ -2417,11 +2417,15 @@ async def execute_step(step_data: StepExecution, current_user: Dict = Depends(ge
         "supervisor_override": step_data.supervisor_override if has_override else None,
         "warnings": warnings if warnings else None,
         "validation_results": response_data.get("validation_results"),
+        "validation_passed": response_data.get("validation_passed"),
         "started_at": datetime.now(timezone.utc).isoformat(),
         "completed_at": datetime.now(timezone.utc).isoformat(),
         "status": "COMPLETED",
         "next_step": next_step
     }
+    
+    print(f"[DEBUG] Storing step execution - Step {step_data.step_number}, validation_results count: {len(response_data.get('validation_results', []))}")
+    
     await db.step_executions.insert_one(step_execution_record)
     
     # If final step, mark as completed and unlock station
