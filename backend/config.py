@@ -56,9 +56,9 @@ SUPERVISOR_PIN = {
 # Multi-Scan Configuration
 MULTI_SCAN_STEPS = {
     8: {
-        "required_scans": 3,
-        "scan_types": ["OD", "ID", "STATION"],
-        "description": "OD on coil + ID on board + Station board",
+        "required_scans": 2,
+        "scan_types": ["OD", "STATION"],
+        "description": "OD on coil + Station barcode",
         "order_enforced": False,
     },
     15: {
