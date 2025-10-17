@@ -254,7 +254,14 @@ function StationWorkflow() {
         fetchWorkOrder();
       }
     } catch (error) {
-      toast.error(error.response?.data?.detail || 'Failed to execute step');
+      const errorDetail = error.response?.data?.detail || 'Failed to execute step';
+      
+      // Show detailed error in alert for critical validation failures
+      if (currentStep === 3 && errorDetail.includes('MISMATCH')) {
+        alert(errorDetail);
+      }
+      
+      toast.error(errorDetail.split('\n')[0]); // Show first line in toast
     } finally {
       setLoading(false);
     }
