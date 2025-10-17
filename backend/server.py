@@ -1925,9 +1925,9 @@ async def execute_step(step_data: StepExecution, current_user: Dict = Depends(ge
         # Store manual entry (validated or overridden)
         response_data["manual_entry"] = manual_data
         response_data["validation_status"] = {
-            "coil_number_match": entered_coil_no.upper() == actual_coil_id.upper(),
-            "thickness_match": entered_thickness == actual_thickness if 'entered_thickness' in locals() and 'actual_thickness' in locals() else False,
-            "width_match": entered_width == actual_width if 'entered_width' in locals() and 'actual_width' in locals() else False
+            "coil_number_match": entered_coil_no.upper() == scanned_coil_id.upper(),
+            "thickness_match": entered_thickness == scanned_thickness if 'entered_thickness' in locals() and 'scanned_thickness' in locals() else False,
+            "width_match": entered_width == scanned_width if 'entered_width' in locals() and 'scanned_width' in locals() else False
         }
     
     # ===== STEP 15: Scan Metal Jacket Sticker + Coil OD (DUO-SCAN) =====
