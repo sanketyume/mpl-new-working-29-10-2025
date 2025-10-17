@@ -866,22 +866,32 @@ async def execute_step(step_data: StepExecution, current_user: Dict = Depends(ge
         tolerance = 0.1  # Allow 0.1 unit tolerance for floating point comparisons
         
         if abs(scanned_thickness - existing_coil["thickness"]) > tolerance:
-            validation_errors.append(f"Thickness: Scanned {scanned_thickness}mm vs Database {existing_coil['thickness']}mm")
+            validation_errors.append(f"❌ THICKNESS MISMATCH: Barcode={scanned_thickness}mm vs Database={existing_coil['thickness']}mm")
         
         if abs(scanned_width - existing_coil["width"]) > tolerance:
-            validation_errors.append(f"Width: Scanned {scanned_width}mm vs Database {existing_coil['width']}mm")
+            validation_errors.append(f"❌ WIDTH MISMATCH: Barcode={scanned_width}mm vs Database={existing_coil['width']}mm")
         
         if abs(scanned_diameter - existing_coil["diameter"]) > tolerance:
-            validation_errors.append(f"Diameter: Scanned {scanned_diameter}mm vs Database {existing_coil['diameter']}mm")
+            validation_errors.append(f"❌ DIAMETER MISMATCH: Barcode={scanned_diameter}mm vs Database={existing_coil['diameter']}mm")
         
         # Net weight validation with warning (not blocking)
         net_weight_diff = abs(scanned_weight - existing_coil["net_weight"])
         weight_warning = None
         if net_weight_diff > tolerance:
-            weight_warning = f"⚠️ Weight difference detected: Barcode shows {scanned_weight}t but work order shows {existing_coil['net_weight']}t. Please verify."
+            weight_warning = f"⚠️ WEIGHT DIFFERENCE DETECTED:\nBarcode: {scanned_weight}t | Database: {existing_coil['net_weight']}t\nDifference: {abs(net_weight_diff):.2f}t\n\nPlease verify the weight in Step 4."
         
         if validation_errors:
-            error_msg = f"Barcode validation failed for coil {scanned_coil_id}:\n" + "\n".join(validation_errors)
+            error_msg = (
+                f"🚨 CRITICAL DATA MISMATCH for Coil {scanned_coil_id}\n\n"
+                f"Physical dimensions on barcode DO NOT MATCH database records from MES/Work Order.\n\n"
+                + "\n".join(validation_errors) + 
+                "\n\n⚠️ ACTION REQUIRED:\n"
+                "1. Verify the physical coil barcode is correct\n"
+                "2. Check if correct coil was lifted from yard\n"
+                "3. Contact supervisor if coil ID is correct but dimensions mismatch\n"
+                "4. Update MES data if barcode is correct\n\n"
+                "Cannot proceed with packing until this is resolved."
+            )
             raise HTTPException(status_code=400, detail=error_msg)
         
         # Check if coil is in work order list
