@@ -202,15 +202,23 @@ function StationWorkflow() {
     }
   };
 
-  const executeStep = async () => {
+  const executeStep = async (withOverride = false) => {
     const step = PACKING_STEPS.find(s => s.num === currentStep);
     if (!step) return;
 
-    const stepData = {
+    const stepDataPayload = {
       work_order_id: workOrderId,
       step_number: currentStep,
       data: {}
     };
+
+    // Add supervisor override if present
+    if (withOverride && supervisorPin && overrideReason) {
+      stepDataPayload.supervisor_override = {
+        pin: supervisorPin,
+        reason: overrideReason
+      };
+    }
 
     // Validate based on step type
     if (step.type === 'scan') {
@@ -218,39 +226,76 @@ function StationWorkflow() {
         toast.error('Please enter scan value');
         return;
       }
-      stepData.data.scan = scanValue;
-      stepData.data.scan_type = step.scanType;
+      stepDataPayload.data.scan = scanValue;
+      stepDataPayload.data.scan_type = step.scanType;
     }
 
-    if (step.type === 'weight') {
+    if (step.type === 'multi_scan' || step.type === 'multi_scan_weight') {
+      // Multi-scan step - collect all scans
+      if (multiScans.length < step.scanCount) {
+        toast.error(`Please complete all ${step.scanCount} scans`);
+        return;
+      }
+      stepDataPayload.data.scans = multiScans.map((scan, idx) => ({
+        type: step.scanTypes[idx],
+        barcode: scan
+      }));
+    }
+
+    if (step.type === 'weight' || step.type === 'multi_scan_weight') {
       if (!weightValue) {
         toast.error('Please enter weight value');
         return;
       }
-      stepData.data.weight = parseFloat(weightValue);
-      stepData.data.weight_type = step.weightType;
+      stepDataPayload.data.weight = parseFloat(weightValue);
+      stepDataPayload.data.weight_type = step.weightType;
     }
 
     if (step.type === 'photo') {
-      // Check if at least one photo is uploaded
       if (uploadedPhotos.length === 0) {
         toast.error('Please upload at least one photo before proceeding');
         return;
       }
     }
 
+    if (step.type === 'manual_entry') {
+      if (!manualData.coilNo || !manualData.thickness || !manualData.width) {
+        toast.error('Please fill in all manual entry fields');
+        return;
+      }
+      stepDataPayload.data.manual_data = manualData;
+    }
+
     setLoading(true);
     try {
-      const response = await axios.post(`${API}/packing/execute-step`, stepData);
+      const response = await axios.post(`${API}/packing/execute-step`, stepDataPayload);
       
-      // Check for weight warning from Step 3
+      // Handle warnings
+      if (response.data.warnings && response.data.warnings.length > 0) {
+        response.data.warnings.forEach(w => toast.warning(w, { duration: 8000 }));
+      }
+
+      // Handle weight warning from Step 3
       if (currentStep === 3 && response.data.weight_warning) {
-        // Show warning in a more prominent way
-        const warningLines = response.data.weight_warning.split('\n');
         setTimeout(() => {
           alert(response.data.weight_warning);
           toast.warning('Weight difference detected - verify in Step 4', { duration: 10000 });
         }, 500);
+      }
+
+      // Handle FG code generation in Step 22
+      if (currentStep === 22 && response.data.fg_code) {
+        setGeneratedFgCode(response.data.fg_code);
+        toast.success(`FG Code Generated: ${response.data.fg_code}`);
+      }
+
+      // Handle validation results
+      if (response.data.validation_results) {
+        setValidationStatus(response.data);
+      }
+
+      if (response.data.audit_results) {
+        setValidationStatus(response.data);
       }
       
       toast.success(response.data.message);
@@ -259,6 +304,12 @@ function StationWorkflow() {
       setScanValue('');
       setWeightValue('');
       setPhotoFiles([]);
+      setMultiScans([]);
+      setCurrentScanIndex(0);
+      setSupervisorPin('');
+      setOverrideReason('');
+      setShowSupervisorModal(false);
+      setManualData({ coilNo: '', thickness: '', width: '' });
 
       if (response.data.completed) {
         toast.success('Packing completed! Station released.');
@@ -270,12 +321,24 @@ function StationWorkflow() {
     } catch (error) {
       const errorDetail = error.response?.data?.detail || 'Failed to execute step';
       
-      // Show detailed error in alert for critical validation failures
-      if (currentStep === 3 && errorDetail.includes('MISMATCH')) {
-        alert(errorDetail);
-      }
+      // Check if override is possible
+      const isOverridable = errorDetail.includes('Supervisor override required') || 
+                           errorDetail.includes('TOLERANCE VIOLATION') ||
+                           errorDetail.includes('BARCODE DUPLICATE');
       
-      toast.error(errorDetail.split('\n')[0]); // Show first line in toast
+      if (isOverridable && !withOverride) {
+        // Show supervisor modal
+        toast.error('Validation failed. Supervisor override available.');
+        setShowSupervisorModal(true);
+      } else {
+        // Show detailed error in alert for critical validation failures
+        if ((currentStep === 3 || currentStep === 8 || currentStep === 15 || currentStep === 20 || currentStep === 23) && 
+            (errorDetail.includes('MISMATCH') || errorDetail.includes('IDENTITY CHAIN'))) {
+          alert(errorDetail);
+        }
+        
+        toast.error(errorDetail.split('\n')[0]); // Show first line in toast
+      }
     } finally {
       setLoading(false);
     }
