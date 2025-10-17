@@ -1520,7 +1520,7 @@ async def execute_step(step_data: StepExecution, current_user: Dict = Depends(ge
             })
         
         # Check 6: Parse Step 8 OD barcode and validate coil parameters
-        if duo_scan_ok:
+        if tri_scan_ok:
             step8_od = await db.scans.find_one({"work_order_id": step_data.work_order_id, "step_number": 8, "scan_type": "OD"})
             if step8_od:
                 # Parse barcode
