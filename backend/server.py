@@ -1200,6 +1200,24 @@ async def execute_step(step_data: StepExecution, current_user: Dict = Depends(ge
         if net_weight_diff > weight_tolerance:
             warnings.append(f"⚠️ Weight difference: Barcode={scanned_weight}t vs DB={existing_coil['net_weight']}t (Δ{net_weight_diff:.2f}t)")
         
+        # CRITICAL CHECK: Ensure coil is not already being packed at another station (plant-wide)
+        active_packing = await db.work_orders.find_one({
+            "coil_id": scanned_coil_id,
+            "packing_status": "IN_PROGRESS",
+            "id": {"$ne": step_data.work_order_id}
+        })
+        
+        if active_packing:
+            raise HTTPException(
+                status_code=409,  # Conflict
+                detail=f"🚨 COIL ALREADY IN PROGRESS\n\n"
+                       f"Coil {scanned_coil_id} is currently being packed at:\n"
+                       f"Station: {active_packing.get('assigned_mpl')}-{active_packing.get('assigned_station')}\n"
+                       f"Step: {active_packing.get('current_step')}/27\n\n"
+                       f"A coil can only be packed at one station at a time.\n"
+                       f"Please complete or abort the existing packing session first."
+            )
+        
         # Check coil status (must be in work order list)
         coil_work_order = await db.work_orders.find_one({
             "coil_id": scanned_coil_id,
