@@ -1866,13 +1866,17 @@ async def execute_step(step_data: StepExecution, current_user: Dict = Depends(ge
             entered_width = float(manual_data.get("width", 0))
             actual_width = float(coil.get("width", 0))
             
+            # Debug logging
+            logger.info(f"Step 14 Width Validation - Entered: {entered_width} (type: {type(entered_width)}), Actual: {actual_width} (type: {type(actual_width)}), Match: {entered_width == actual_width}")
+            
             if entered_width != actual_width:
                 validation_errors.append(
                     f"❌ WIDTH MISMATCH\n"
                     f"   Entered: {entered_width}mm\n"
                     f"   Actual: {actual_width}mm"
                 )
-        except (ValueError, TypeError):
+        except (ValueError, TypeError) as e:
+            logger.error(f"Step 14 Width Validation Error: {e}")
             validation_errors.append("❌ WIDTH: Invalid number format")
         
         # If validation errors exist and no supervisor override, block progression
