@@ -2649,14 +2649,24 @@ async def delete_photo(photo_id: str, current_user: Dict = Depends(get_current_u
     
     return {"message": "Photo deleted"}
 
-@api_router.get("/packing/photo-file/{filename}")
-async def get_photo_file(filename: str, current_user: Dict = Depends(get_current_user)):
-    """Serve photo file"""
+@api_router.get("/packing/photo-file/{photo_id}")
+async def get_photo_file(photo_id: str, current_user: Dict = Depends(get_current_user)):
+    """Serve a photo file"""
     from fastapi.responses import FileResponse
-    file_path = Path("/app/uploads") / filename
+    
+    photo = await db.photos.find_one({"id": photo_id})
+    if not photo:
+        raise HTTPException(status_code=404, detail="Photo not found")
+    
+    file_path = Path(photo["file_path"])
     if not file_path.exists():
-        raise HTTPException(status_code=404, detail="Photo file not found")
-    return FileResponse(file_path, media_type="image/jpeg")
+        raise HTTPException(status_code=404, detail="Photo file not found on disk")
+    
+    return FileResponse(
+        file_path,
+        media_type="image/jpeg",
+        headers={"Content-Disposition": f"inline; filename={photo['filename']}"}
+    )
 
 # Dashboard Routes
 @api_router.get("/dashboard/stats", response_model=DashboardStats)
