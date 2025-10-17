@@ -524,11 +524,39 @@ async def unassign_work_order(work_order_id: str, current_user: Dict = Depends(r
 @api_router.put("/work-orders/{work_order_id}/net-weight")
 async def update_net_weight(work_order_id: str, weight_data: Dict[str, float], current_user: Dict = Depends(get_current_user)):
     """Update net weight for a work order before packing starts"""
+    
+    # Check if this is an unassigned coil (pseudo work order)
+    if work_order_id.startswith("unassigned-"):
+        # Extract coil_id from pseudo work order id
+        coil_id = work_order_id.replace("unassigned-", "")
+        
+        net_weight = weight_data.get("net_weight")
+        if not net_weight or net_weight <= 0:
+            raise HTTPException(status_code=400, detail="Invalid weight value")
+        
+        # Get old weight for audit
+        coil = await db.coils.find_one({"coil_id": coil_id})
+        if not coil:
+            raise HTTPException(status_code=404, detail="Coil not found")
+        
+        # Update coil net weight
+        await db.coils.update_one(
+            {"coil_id": coil_id},
+            {"$set": {"net_weight": net_weight, "updated_at": datetime.now(timezone.utc).isoformat()}}
+        )
+        
+        await log_audit(current_user["sub"], "UPDATE_NET_WEIGHT", "COIL", coil_id, 
+                       old_value={"net_weight": coil.get("net_weight")},
+                       new_value={"net_weight": net_weight})
+        
+        return {"message": "Net weight updated", "net_weight": net_weight}
+    
+    # Handle regular work orders
     wo = await db.work_orders.find_one({"id": work_order_id})
     if not wo:
         raise HTTPException(status_code=404, detail="Work order not found")
     
-    if wo["packing_status"] != "NOT_STARTED":
+    if wo["packing_status"] not in ["NOT_STARTED", "UNASSIGNED"]:
         raise HTTPException(status_code=400, detail="Can only update weight before packing starts")
     
     net_weight = weight_data.get("net_weight")
