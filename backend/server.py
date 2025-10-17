@@ -1482,17 +1482,25 @@ async def execute_step(step_data: StepExecution, current_user: Dict = Depends(ge
         })
         
         # Check 4: Step 8 Tri-scan complete (ID + Station + OD)
-        step8_scans = await db.scans.find({
+        step8_scans_raw = await db.scans.find({
             "work_order_id": step_data.work_order_id, 
             "step_number": 8
         }, {"_id": 0}).to_list(None)
         
-        tri_scan_ok = len(step8_scans) == 3
+        # Get unique scan types (in case of duplicates from redo)
+        step8_scans = []
+        seen_types = set()
+        for scan in step8_scans_raw:
+            if scan["scan_type"] not in seen_types:
+                step8_scans.append(scan)
+                seen_types.add(scan["scan_type"])
+        
+        tri_scan_ok = len(step8_scans) >= 3  # At least 3 unique types
         all_passed = all_passed and tri_scan_ok
         validation_results.append({
             "check": "Step 8: Tri-Scan Complete (ID + Station + OD)",
             "passed": tri_scan_ok,
-            "message": f"{len(step8_scans)}/3 scans" if len(step8_scans) < 3 else "Complete"
+            "message": f"{len(step8_scans)}/3 unique scan types ({len(step8_scans_raw)} total scans)" if len(step8_scans) < 3 else "Complete"
         })
         
         # Check 5: Label types correct in Step 8
