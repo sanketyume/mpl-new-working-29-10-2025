@@ -291,11 +291,35 @@ function StationWorkflow() {
 
       // Handle validation results
       if (response.data.validation_results) {
-        setValidationStatus(response.data);
+        const validationData = {
+          ...response.data,
+          validation_passed: response.data.validation_passed ?? response.data.validation_results.every(v => v.passed)
+        };
+        setValidationStatus(validationData);
+        
+        // Show toast based on validation result
+        if (validationData.validation_passed) {
+          toast.success(`✅ All ${response.data.validation_results.length} validations passed!`, { duration: 5000 });
+        } else {
+          const failedCount = response.data.validation_results.filter(v => !v.passed).length;
+          toast.error(`❌ ${failedCount} validation(s) failed. Please review.`, { duration: 5000 });
+        }
       }
 
       if (response.data.audit_results) {
-        setValidationStatus(response.data);
+        const auditData = {
+          ...response.data,
+          validation_passed: response.data.validation_passed ?? response.data.audit_results.every(v => v.passed)
+        };
+        setValidationStatus(auditData);
+        
+        // Show toast based on audit result
+        if (auditData.validation_passed) {
+          toast.success(`✅ All ${response.data.audit_results.length} audit checks passed!`, { duration: 5000 });
+        } else {
+          const failedCount = response.data.audit_results.filter(v => !v.passed).length;
+          toast.error(`❌ ${failedCount} audit check(s) failed. Please review.`, { duration: 5000 });
+        }
       }
       
       toast.success(response.data.message);
