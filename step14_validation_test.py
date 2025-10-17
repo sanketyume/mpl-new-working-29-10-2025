@@ -524,8 +524,8 @@ class Step14ValidationTester:
             response = requests.post(
                 f"{self.base_url}/packing/direct-start",
                 json={
-                    "mpl": "MPL2",
-                    "station": f"MPS{self.tests_run % 10 + 1}",  # Use different stations
+                    "mpl": "MPL3",
+                    "station": f"MPS{self.tests_run % 10 + 2}",  # Use different stations
                     "operator_id": f"test-operator-{self.tests_run}"
                 },
                 headers=self.get_headers(),
