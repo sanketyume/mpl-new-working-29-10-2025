@@ -1832,44 +1832,41 @@ async def execute_step(step_data: StepExecution, current_user: Dict = Depends(ge
         coil = wo["coil"]
         validation_errors = []
         
-        # Validate Coil Number
+        # Validate Coil Number (case-insensitive)
         entered_coil_no = manual_data.get("coilNo", "").strip()
-        if entered_coil_no != wo.get("coil_id"):
+        actual_coil_id = wo.get("coil_id", "")
+        if entered_coil_no.upper() != actual_coil_id.upper():
             validation_errors.append(
                 f"❌ COIL NUMBER MISMATCH\n"
                 f"   Entered: {entered_coil_no}\n"
-                f"   Actual: {wo.get('coil_id')}\n"
+                f"   Actual: {actual_coil_id}\n"
                 f"   (From Step 3 scan)"
             )
         
-        # Validate Thickness (±0.1mm tolerance)
+        # Validate Thickness (exact match required)
         try:
             entered_thickness = float(manual_data.get("thickness", 0))
-            actual_thickness = coil.get("thickness", 0)
-            thickness_diff = abs(entered_thickness - actual_thickness)
+            actual_thickness = float(coil.get("thickness", 0))
             
-            if thickness_diff > 0.1:
+            if entered_thickness != actual_thickness:
                 validation_errors.append(
                     f"❌ THICKNESS MISMATCH\n"
                     f"   Entered: {entered_thickness}mm\n"
-                    f"   Actual: {actual_thickness}mm\n"
-                    f"   Difference: {thickness_diff:.2f}mm (Tolerance: ±0.1mm)"
+                    f"   Actual: {actual_thickness}mm"
                 )
         except (ValueError, TypeError):
             validation_errors.append("❌ THICKNESS: Invalid number format")
         
-        # Validate Width (±2mm tolerance)
+        # Validate Width (exact match required)
         try:
             entered_width = float(manual_data.get("width", 0))
-            actual_width = coil.get("width", 0)
-            width_diff = abs(entered_width - actual_width)
+            actual_width = float(coil.get("width", 0))
             
-            if width_diff > 2.0:
+            if entered_width != actual_width:
                 validation_errors.append(
                     f"❌ WIDTH MISMATCH\n"
                     f"   Entered: {entered_width}mm\n"
-                    f"   Actual: {actual_width}mm\n"
-                    f"   Difference: {width_diff:.0f}mm (Tolerance: ±2mm)"
+                    f"   Actual: {actual_width}mm"
                 )
         except (ValueError, TypeError):
             validation_errors.append("❌ WIDTH: Invalid number format")
