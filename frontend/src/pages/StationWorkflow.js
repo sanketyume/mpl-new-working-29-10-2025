@@ -586,7 +586,14 @@ function StationWorkflow() {
 
               {step?.type === 'weight' && (
                 <div>
-                  <Label htmlFor="weight-input">Enter Weight (tons)</Label>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.5rem' }}>
+                    <Label htmlFor="weight-input">Enter Weight (tons)</Label>
+                    {weightValue && stepData.weights.find(w => w.weight_type === step.weightType) && (
+                      <span style={{ fontSize: '0.75rem', color: '#10B981', fontWeight: 600 }}>
+                        ✓ Previously saved: {stepData.weights.find(w => w.weight_type === step.weightType)?.weight_value}t
+                      </span>
+                    )}
+                  </div>
                   <div style={{ display: 'flex', gap: '0.75rem', alignItems: 'flex-end' }}>
                     <div style={{ flex: 1 }}>
                       <Input
@@ -598,6 +605,7 @@ function StationWorkflow() {
                         onChange={(e) => setWeightValue(e.target.value)}
                         autoFocus
                         data-testid="weight-input"
+                        style={weightValue && stepData.weights.find(w => w.weight_type === step.weightType) ? { borderColor: '#10B981', borderWidth: '2px' } : {}}
                       />
                     </div>
                     <div style={{ display: 'flex', alignItems: 'center', padding: '0.625rem', background: '#F8FAFC', borderRadius: '6px' }}>
