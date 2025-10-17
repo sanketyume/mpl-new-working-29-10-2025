@@ -506,9 +506,25 @@ function StationWorkflow() {
     toast.success(`Scan ${multiScans.length + 1}/${step.scanCount} added`);
   };
 
-  const removeMultiScan = (index) => {
-    setMultiScans(multiScans.filter((_, i) => i !== index));
-    setCurrentScanIndex(Math.max(0, multiScans.length - 2));
+  const removeMultiScan = async (index) => {
+    const step = PACKING_STEPS.find(s => s.num === currentStep);
+    if (!step) return;
+    
+    const scanType = step.scanTypes[index];
+    
+    try {
+      // Delete from database
+      await axios.delete(`${API}/packing/delete-scan/${workOrderId}/${currentStep}/${scanType}`);
+      
+      // Remove from UI state
+      setMultiScans(multiScans.filter((_, i) => i !== index));
+      setCurrentScanIndex(Math.max(0, multiScans.length - 2));
+      
+      toast.success(`${scanType} scan removed. You can rescan now.`);
+    } catch (error) {
+      console.error('Failed to delete scan:', error);
+      toast.error('Failed to delete scan from database');
+    }
   };
 
   const handleSupervisorOverride = () => {
