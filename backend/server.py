@@ -2899,10 +2899,21 @@ async def get_step_data(work_order_id: str, current_user: Dict = Depends(get_cur
     photos = await db.photos.find({"work_order_id": work_order_id}, {"_id": 0}).to_list(100)
     weights = await db.weights.find({"work_order_id": work_order_id}, {"_id": 0}).to_list(100)
     
+    # Get manual_data from step_executions for Step 14
+    manual_data = None
+    step_execution = await db.step_executions.find_one(
+        {"work_order_id": work_order_id, "step_number": 14}, 
+        {"_id": 0}, 
+        sort=[("completed_at", -1)]
+    )
+    if step_execution and "step_data" in step_execution and "manual_data" in step_execution["step_data"]:
+        manual_data = step_execution["step_data"]["manual_data"]
+    
     return {
         "scans": scans,
         "photos": photos,
-        "weights": weights
+        "weights": weights,
+        "manual_data": manual_data
     }
 
 # WebSocket
