@@ -617,32 +617,52 @@ function StationWorkflow() {
                         
                         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '0.5rem', marginBottom: '0.25rem' }}>
                           <div><strong>Coil ID:</strong></div>
-                          <div>{parsedBarcode.coilId}</div>
-                          <div>{workOrder.coil_id || '-'}</div>
+                          <div style={{ color: parsedBarcode.coilId !== workOrder.coil_id ? '#DC2626' : 'inherit', fontWeight: parsedBarcode.coilId !== workOrder.coil_id ? 600 : 'normal' }}>
+                            {parsedBarcode.coilId} {parsedBarcode.coilId !== workOrder.coil_id && '⚠️'}
+                          </div>
+                          <div style={{ color: parsedBarcode.coilId !== workOrder.coil_id ? '#DC2626' : 'inherit', fontWeight: parsedBarcode.coilId !== workOrder.coil_id ? 600 : 'normal' }}>
+                            {workOrder.coil_id || '-'}
+                          </div>
                         </div>
                         
                         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '0.5rem', marginBottom: '0.25rem', background: Math.abs(parsedBarcode.thickness - (workOrder.coil?.thickness || 0)) > 0.1 ? '#FEE2E2' : 'transparent', padding: '0.25rem', borderRadius: '4px' }}>
                           <div><strong>Thickness:</strong></div>
-                          <div>{parsedBarcode.thickness}mm</div>
-                          <div>{workOrder.coil?.thickness}mm {Math.abs(parsedBarcode.thickness - (workOrder.coil?.thickness || 0)) > 0.1 && <span style={{ color: '#DC2626' }}>⚠️</span>}</div>
+                          <div style={{ color: Math.abs(parsedBarcode.thickness - (workOrder.coil?.thickness || 0)) > 0.1 ? '#DC2626' : 'inherit', fontWeight: Math.abs(parsedBarcode.thickness - (workOrder.coil?.thickness || 0)) > 0.1 ? 600 : 'normal' }}>
+                            {parsedBarcode.thickness}mm {Math.abs(parsedBarcode.thickness - (workOrder.coil?.thickness || 0)) > 0.1 && '⚠️'}
+                          </div>
+                          <div style={{ color: Math.abs(parsedBarcode.thickness - (workOrder.coil?.thickness || 0)) > 0.1 ? '#DC2626' : 'inherit', fontWeight: Math.abs(parsedBarcode.thickness - (workOrder.coil?.thickness || 0)) > 0.1 ? 600 : 'normal' }}>
+                            {workOrder.coil?.thickness}mm
+                          </div>
                         </div>
                         
                         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '0.5rem', marginBottom: '0.25rem', background: Math.abs(parsedBarcode.width - (workOrder.coil?.width || 0)) > 2 ? '#FEE2E2' : 'transparent', padding: '0.25rem', borderRadius: '4px' }}>
                           <div><strong>Width:</strong></div>
-                          <div>{parsedBarcode.width}mm</div>
-                          <div>{workOrder.coil?.width}mm {Math.abs(parsedBarcode.width - (workOrder.coil?.width || 0)) > 2 && <span style={{ color: '#DC2626' }}>⚠️</span>}</div>
+                          <div style={{ color: Math.abs(parsedBarcode.width - (workOrder.coil?.width || 0)) > 2 ? '#DC2626' : 'inherit', fontWeight: Math.abs(parsedBarcode.width - (workOrder.coil?.width || 0)) > 2 ? 600 : 'normal' }}>
+                            {parsedBarcode.width}mm {Math.abs(parsedBarcode.width - (workOrder.coil?.width || 0)) > 2 && '⚠️'}
+                          </div>
+                          <div style={{ color: Math.abs(parsedBarcode.width - (workOrder.coil?.width || 0)) > 2 ? '#DC2626' : 'inherit', fontWeight: Math.abs(parsedBarcode.width - (workOrder.coil?.width || 0)) > 2 ? 600 : 'normal' }}>
+                            {workOrder.coil?.width}mm
+                          </div>
                         </div>
                         
                         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '0.5rem', marginBottom: '0.25rem', background: Math.abs(parsedBarcode.diameter - (workOrder.coil?.diameter || 0)) > 15 ? '#FEE2E2' : 'transparent', padding: '0.25rem', borderRadius: '4px' }}>
                           <div><strong>Diameter:</strong></div>
-                          <div>{parsedBarcode.diameter}mm</div>
-                          <div>{workOrder.coil?.diameter}mm {Math.abs(parsedBarcode.diameter - (workOrder.coil?.diameter || 0)) > 15 && <span style={{ color: '#DC2626' }}>⚠️</span>}</div>
+                          <div style={{ color: Math.abs(parsedBarcode.diameter - (workOrder.coil?.diameter || 0)) > 15 ? '#DC2626' : 'inherit', fontWeight: Math.abs(parsedBarcode.diameter - (workOrder.coil?.diameter || 0)) > 15 ? 600 : 'normal' }}>
+                            {parsedBarcode.diameter}mm {Math.abs(parsedBarcode.diameter - (workOrder.coil?.diameter || 0)) > 15 && '⚠️'}
+                          </div>
+                          <div style={{ color: Math.abs(parsedBarcode.diameter - (workOrder.coil?.diameter || 0)) > 15 ? '#DC2626' : 'inherit', fontWeight: Math.abs(parsedBarcode.diameter - (workOrder.coil?.diameter || 0)) > 15 ? 600 : 'normal' }}>
+                            {workOrder.coil?.diameter}mm
+                          </div>
                         </div>
                         
                         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '0.5rem', background: Math.abs(parsedBarcode.weight - (workOrder.coil?.net_weight || 0)) > 0.5 ? '#FEF3C7' : 'transparent', padding: '0.25rem', borderRadius: '4px' }}>
                           <div><strong>Weight:</strong></div>
-                          <div>{parsedBarcode.weight}t</div>
-                          <div>{workOrder.coil?.net_weight}t {Math.abs(parsedBarcode.weight - (workOrder.coil?.net_weight || 0)) > 0.5 && <span style={{ color: '#D97706' }}>⚠️</span>}</div>
+                          <div style={{ color: Math.abs(parsedBarcode.weight - (workOrder.coil?.net_weight || 0)) > 0.5 ? '#D97706' : 'inherit', fontWeight: Math.abs(parsedBarcode.weight - (workOrder.coil?.net_weight || 0)) > 0.5 ? 600 : 'normal' }}>
+                            {parsedBarcode.weight}t {Math.abs(parsedBarcode.weight - (workOrder.coil?.net_weight || 0)) > 0.5 && '⚠️'}
+                          </div>
+                          <div style={{ color: Math.abs(parsedBarcode.weight - (workOrder.coil?.net_weight || 0)) > 0.5 ? '#D97706' : 'inherit', fontWeight: Math.abs(parsedBarcode.weight - (workOrder.coil?.net_weight || 0)) > 0.5 ? 600 : 'normal' }}>
+                            {workOrder.coil?.net_weight}t
+                          </div>
                         </div>
                       </div>
                       
