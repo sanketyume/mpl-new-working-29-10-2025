@@ -177,7 +177,7 @@ class Step14ValidationTester:
                     "scans": [
                         {"type": "OD", "barcode": f"{self.test_coil_id} 3.6X1250X1500 23.6"},
                         {"type": "ID", "barcode": f"{self.test_coil_id} 3.6X1250X1500 23.6"},
-                        {"type": "STATION", "barcode": "MPL1 MPS1"}
+                        {"type": "STATION", "barcode": station_barcode}
                     ]
                 }
             
