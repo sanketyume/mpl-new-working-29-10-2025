@@ -971,6 +971,37 @@ async def execute_step(step_data: StepExecution, current_user: Dict = Depends(ge
         scan_doc['timestamp'] = scan_doc['timestamp'].isoformat()
         await db.scans.insert_one(scan_doc)
         
+        # Special validation for Step 8: Must match Step 3 coil scan
+        if step_data.step_number == 8:
+            # Get Step 3 coil scan
+            step3_scan = await db.scans.find_one({
+                "work_order_id": step_data.work_order_id,
+                "step_number": 3,
+                "scan_type": "COIL"
+            })
+            
+            if step3_scan:
+                # Parse both barcodes to compare coil IDs
+                import re
+                pattern = r'^(\S+)\s+'
+                
+                step3_match = re.match(pattern, step3_scan["barcode"])
+                step8_match = re.match(pattern, step_data.data["scan"])
+                
+                if step3_match and step8_match:
+                    step3_coil_id = step3_match.group(1)
+                    step8_coil_id = step8_match.group(1)
+                    
+                    if step3_coil_id != step8_coil_id:
+                        raise HTTPException(
+                            status_code=400,
+                            detail=f"🚨 COIL ID MISMATCH\n\n"
+                                   f"Step 3 (Coil Scan): {step3_coil_id}\n"
+                                   f"Step 8 (OD Sticker): {step8_coil_id}\n\n"
+                                   f"The OD sticker must be from the same coil scanned in Step 3.\n"
+                                   f"Please verify and scan the correct OD sticker."
+                        )
+        
     
     if "weight" in step_data.data:
         weight = WeightRecord(
