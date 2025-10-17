@@ -927,11 +927,42 @@ async def execute_step(step_data: StepExecution, current_user: Dict = Depends(ge
             
             if match:
                 scanned_coil_id = match.group(1)
+                scanned_thickness = float(match.group(2))
+                scanned_width = float(match.group(3))
+                scanned_diameter = float(match.group(4))
+                scanned_weight = float(match.group(5))
+                
+                # Check coil ID match
                 if scanned_coil_id != wo["coil_id"]:
                     raise HTTPException(
                         status_code=400, 
                         detail=f"Scanned coil {scanned_coil_id} does not match assigned coil {wo['coil_id']}"
                     )
+                
+                # Validate all parameters against database coil
+                if wo.get("coil"):
+                    validation_errors = []
+                    tolerance = 0.1
+                    
+                    if abs(scanned_thickness - wo["coil"]["thickness"]) > tolerance:
+                        validation_errors.append(f"Thickness: {scanned_thickness}mm vs {wo['coil']['thickness']}mm")
+                    
+                    if abs(scanned_width - wo["coil"]["width"]) > tolerance:
+                        validation_errors.append(f"Width: {scanned_width}mm vs {wo['coil']['width']}mm")
+                    
+                    if abs(scanned_diameter - wo["coil"]["diameter"]) > tolerance:
+                        validation_errors.append(f"Diameter: {scanned_diameter}mm vs {wo['coil']['diameter']}mm")
+                    
+                    weight_match = (
+                        abs(scanned_weight - wo["coil"]["net_weight"]) <= tolerance or 
+                        (wo["coil"].get("gross_weight") and abs(scanned_weight - wo["coil"]["gross_weight"]) <= tolerance)
+                    )
+                    if not weight_match:
+                        validation_errors.append(f"Weight: {scanned_weight}t vs Net:{wo['coil']['net_weight']}t")
+                    
+                    if validation_errors:
+                        error_msg = f"Barcode parameters do not match database for coil {scanned_coil_id}:\n" + "\n".join(validation_errors)
+                        raise HTTPException(status_code=400, detail=error_msg)
     
     if "weight" in step_data.data:
         weight = WeightRecord(
