@@ -335,8 +335,23 @@ function WorkOrders() {
                 </select>
               </div>
             </div>
-            <div style={{ marginTop: '0.75rem', fontSize: '0.875rem', color: '#64748B' }}>
-              Showing {paginatedWorkOrders.length} of {filteredWorkOrders.length} work orders
+            <div style={{ marginTop: '0.75rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <div style={{ fontSize: '0.875rem', color: '#64748B' }}>
+                Showing {paginatedWorkOrders.length} of {filteredWorkOrders.length} work orders
+              </div>
+              {(filters.coilId || filters.mpl !== 'ALL' || filters.status !== 'ALL') && (
+                <Button 
+                  variant="outline" 
+                  size="sm"
+                  onClick={() => {
+                    setFilters({ coilId: '', mpl: 'ALL', status: 'ALL' });
+                    setCurrentPage(1);
+                  }}
+                  data-testid="clear-filters-btn"
+                >
+                  Clear Filters
+                </Button>
+              )}
             </div>
           </div>
 
