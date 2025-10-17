@@ -82,12 +82,12 @@ function StationWorkflow() {
     if (!step) return;
 
     try {
+      const response = await axios.get(`${API}/packing/step-data/${workOrderId}`);
+      const { scans, weights, photos } = response.data;
+
       // Load scan data
       if (step.type === 'scan') {
-        const scan = await db.scans.find_one({
-          work_order_id: workOrderId,
-          step_number: stepNumber
-        });
+        const scan = scans.find(s => s.step_number === stepNumber);
         if (scan) {
           setScanValue(scan.barcode);
           // If it's step 8, also parse the barcode
@@ -104,11 +104,7 @@ function StationWorkflow() {
 
       // Load weight data
       if (step.type === 'weight') {
-        const response = await axios.get(`${API}/packing/step-data/${workOrderId}`);
-        const weights = response.data.weights || [];
-        const stepWeight = weights.find(w => 
-          w.weight_type === step.weightType
-        );
+        const stepWeight = weights.find(w => w.weight_type === step.weightType);
         if (stepWeight) {
           setWeightValue(stepWeight.weight_value.toString());
         } else {
@@ -119,6 +115,10 @@ function StationWorkflow() {
       // Photos are already loaded by fetchPhotosForStep
     } catch (error) {
       console.error('Failed to load previous step data', error);
+      // Reset fields on error
+      setScanValue('');
+      setWeightValue('');
+      setParsedBarcode(null);
     }
   };
 
