@@ -384,6 +384,12 @@ function StationWorkflow() {
     } catch (error) {
       const errorDetail = error.response?.data?.detail || 'Failed to execute step';
       
+      console.error('Execute step error:', {
+        step: currentStep,
+        errorDetail,
+        fullError: error.response?.data
+      });
+      
       // Check if override is possible
       const isOverridable = errorDetail.includes('Supervisor override required') || 
                            errorDetail.includes('TOLERANCE VIOLATION') ||
@@ -396,11 +402,11 @@ function StationWorkflow() {
       } else {
         // Show detailed error in alert for critical validation failures
         if ((currentStep === 3 || currentStep === 8 || currentStep === 15 || currentStep === 20 || currentStep === 23) && 
-            (errorDetail.includes('MISMATCH') || errorDetail.includes('IDENTITY CHAIN'))) {
+            (errorDetail.includes('MISMATCH') || errorDetail.includes('IDENTITY CHAIN') || errorDetail.includes('not in work order list'))) {
           alert(errorDetail);
         }
         
-        toast.error(errorDetail.split('\n')[0]); // Show first line in toast
+        toast.error(errorDetail.split('\n')[0], { duration: 6000 }); // Show first line in toast
       }
     } finally {
       setLoading(false);
