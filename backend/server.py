@@ -1117,8 +1117,6 @@ async def validate_step(work_order_id: str, step_number: int, current_user: Dict
                 "passed": True,
                 "message": "Coil barcode verified at Step 3"
             })
-                "message": "Coil barcode verified"
-            })
         
         # Check 5: Net weight recorded
         net_weight = await db.weights.find_one({
