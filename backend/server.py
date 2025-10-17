@@ -1884,6 +1884,8 @@ async def execute_step(step_data: StepExecution, current_user: Dict = Depends(ge
             validation_errors.append("❌ WIDTH: Invalid number format")
         
         # If validation errors exist and no supervisor override, block progression
+        logger.info(f"Step 14 Validation Summary - Errors: {len(validation_errors)}, Has Override: {has_override}, Validation Errors: {validation_errors}")
+        
         if validation_errors and not has_override:
             error_message = (
                 "🚨 MANUAL ENTRY VALIDATION FAILED\n\n"
