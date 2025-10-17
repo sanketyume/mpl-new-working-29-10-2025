@@ -2310,8 +2310,46 @@ async def execute_step(step_data: StepExecution, current_user: Dict = Depends(ge
                 detail=f"🚨 STEP 16 VALIDATION FAILED\n\nFailed checks:\n" + "\n".join(f"• {check}" for check in failed_checks) + "\n\nSupervisor override required to proceed."
             )
     
-    # ===== STEP 17-19: Manual operations =====
-    elif step_data.step_number in [17, 18, 19]:
+    # ===== STEP 10: Take Photos of Bare Coil (Evidence: Pre-Jacketing) =====
+    elif step_data.step_number == 10:
+        # Validate minimum 2 photos uploaded
+        photo_count = await db.photos.count_documents({
+            "work_order_id": step_data.work_order_id,
+            "step_number": 10
+        })
+        
+        if photo_count < 2:
+            raise HTTPException(
+                status_code=400,
+                detail=f"🚨 INSUFFICIENT PHOTOS\n\nMinimum 2 photos required for Step 10.\nCurrent: {photo_count}/2\n\nPlease upload photos of:\n• Bare coil overall view\n• Coil OD barcode (readable)"
+            )
+        
+        response_data["photo_count"] = photo_count
+        response_data["message"] = f"✅ {photo_count} photos uploaded"
+    
+    # ===== STEP 11-13: Manual operations =====
+    elif step_data.step_number in [11, 12, 13]:
+        pass
+    
+    # ===== STEP 17: Take Photos After Jacketing (Evidence: Labels & OD) =====
+    elif step_data.step_number == 17:
+        # Validate minimum 2 photos uploaded
+        photo_count = await db.photos.count_documents({
+            "work_order_id": step_data.work_order_id,
+            "step_number": 17
+        })
+        
+        if photo_count < 2:
+            raise HTTPException(
+                status_code=400,
+                detail=f"🚨 INSUFFICIENT PHOTOS\n\nMinimum 2 photos required for Step 17.\nCurrent: {photo_count}/2\n\nPlease upload photos of:\n• Metal Jacket label (readable)\n• Coil OD barcode (readable)"
+            )
+        
+        response_data["photo_count"] = photo_count
+        response_data["message"] = f"✅ {photo_count} photos uploaded"
+    
+    # ===== STEP 18-19: Manual operations =====
+    elif step_data.step_number in [18, 19]:
         pass
     
     # ===== STEP 20: Scan Metal Jacket Sticker & Capture Gross Weight (DUO-SCAN + WEIGHT) =====
