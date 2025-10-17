@@ -2014,7 +2014,10 @@ async def execute_step(step_data: StepExecution, current_user: Dict = Depends(ge
             
             # If Step 8 OD has full barcode and Step 15 OD has full barcode, they should match
             step8_od_full_match = re.match(full_barcode_pattern, step8_od_barcode)
+            print(f"[DEBUG] Step 15 - Step 8 OD full match: {step8_od_full_match is not None}, Step 15 OD full match: {od_full_match is not None}")
+            
             if step8_od_full_match and od_full_match:
+                print(f"[DEBUG] Step 15 - Comparing with Step 8: '{step8_od_barcode.upper()}' vs '{od_barcode.upper()}'")
                 if step8_od_barcode.upper() != od_barcode.upper():
                     raise HTTPException(
                         status_code=400,
