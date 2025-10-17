@@ -1866,6 +1866,13 @@ async def execute_step(step_data: StepExecution, current_user: Dict = Depends(ge
     else:
         pass  # Other steps pass through
     
+    # ===== UPDATE WORK ORDER TO NEXT STEP =====
+    next_step = step_data.step_number + 1 if step_data.step_number < 27 else 27
+    update_data = {
+        "current_step": next_step,
+        "updated_at": datetime.now(timezone.utc).isoformat()
+    }
+    
     # ===== SAVE STEP EXECUTION RECORD (AUDIT TRAIL) =====
     step_execution_record = {
         "id": str(uuid.uuid4()),
@@ -1887,13 +1894,6 @@ async def execute_step(step_data: StepExecution, current_user: Dict = Depends(ge
         "next_step": next_step
     }
     await db.step_executions.insert_one(step_execution_record)
-    
-    # ===== UPDATE WORK ORDER TO NEXT STEP =====
-    next_step = step_data.step_number + 1 if step_data.step_number < 27 else 27
-    update_data = {
-        "current_step": next_step,
-        "updated_at": datetime.now(timezone.utc).isoformat()
-    }
     
     # If final step, mark as completed and unlock station
     if step_data.step_number == 27:
