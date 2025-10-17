@@ -1856,56 +1856,55 @@ async def execute_step(step_data: StepExecution, current_user: Dict = Depends(ge
         
         validation_errors = []
         
-        # Validate Coil Number (case-insensitive)
+        # Validate Coil Number (case-insensitive) - compare with scanned value
         entered_coil_no = manual_data.get("coilNo", "").strip()
-        actual_coil_id = wo.get("coil_id", "")
         
         # Debug logging
-        logger.info(f"Step 14 Coil Number Validation - Entered: '{entered_coil_no}' (upper: '{entered_coil_no.upper()}'), Actual: '{actual_coil_id}' (upper: '{actual_coil_id.upper()}'), Match: {entered_coil_no.upper() == actual_coil_id.upper()}")
+        print(f"[DEBUG] Coil Number - Entered: '{entered_coil_no}', Scanned in Step 3: '{scanned_coil_id}'")
+        logger.info(f"Step 14 Coil Number Validation - Entered: '{entered_coil_no}' (upper: '{entered_coil_no.upper()}'), Actual: '{scanned_coil_id}' (upper: '{scanned_coil_id.upper()}'), Match: {entered_coil_no.upper() == scanned_coil_id.upper()}")
         
-        if entered_coil_no.upper() != actual_coil_id.upper():
+        if entered_coil_no.upper() != scanned_coil_id.upper():
             validation_errors.append(
                 f"❌ COIL NUMBER MISMATCH\n"
                 f"   Entered: {entered_coil_no}\n"
-                f"   Actual: {actual_coil_id}\n"
-                f"   (From Step 3 scan)"
+                f"   Scanned in Step 3: {scanned_coil_id}"
             )
         
-        # Validate Thickness (exact match required)
+        # Validate Thickness (exact match required) - compare with scanned value
         try:
             entered_thickness = float(manual_data.get("thickness", 0))
-            actual_thickness = float(coil.get("thickness", 0))
             
             # Debug logging
-            print(f"[DEBUG] Step 14 Thickness Validation - Entered: {entered_thickness} (type: {type(entered_thickness)}), Actual: {actual_thickness} (type: {type(actual_thickness)}), Match: {entered_thickness == actual_thickness}")
-            logger.info(f"Step 14 Thickness Validation - Entered: {entered_thickness} (type: {type(entered_thickness)}), Actual: {actual_thickness} (type: {type(actual_thickness)}), Match: {entered_thickness == actual_thickness}")
+            print(f"[DEBUG] Thickness - Entered: {entered_thickness}, Scanned in Step 3: {scanned_thickness}, Match: {entered_thickness == scanned_thickness}")
+            logger.info(f"Step 14 Thickness Validation - Entered: {entered_thickness} (type: {type(entered_thickness)}), Scanned: {scanned_thickness} (type: {type(scanned_thickness)}), Match: {entered_thickness == scanned_thickness}")
             
-            if entered_thickness != actual_thickness:
+            if entered_thickness != scanned_thickness:
                 validation_errors.append(
                     f"❌ THICKNESS MISMATCH\n"
                     f"   Entered: {entered_thickness}mm\n"
-                    f"   Actual: {actual_thickness}mm"
+                    f"   Scanned in Step 3: {scanned_thickness}mm"
                 )
         except (ValueError, TypeError) as e:
             print(f"[DEBUG] Step 14 Thickness Validation Error: {e}")
             logger.error(f"Step 14 Thickness Validation Error: {e}")
             validation_errors.append("❌ THICKNESS: Invalid number format")
         
-        # Validate Width (exact match required)
+        # Validate Width (exact match required) - compare with scanned value
         try:
             entered_width = float(manual_data.get("width", 0))
-            actual_width = float(coil.get("width", 0))
             
             # Debug logging
-            logger.info(f"Step 14 Width Validation - Entered: {entered_width} (type: {type(entered_width)}), Actual: {actual_width} (type: {type(actual_width)}), Match: {entered_width == actual_width}")
+            print(f"[DEBUG] Width - Entered: {entered_width}, Scanned in Step 3: {scanned_width}, Match: {entered_width == scanned_width}")
+            logger.info(f"Step 14 Width Validation - Entered: {entered_width} (type: {type(entered_width)}), Scanned: {scanned_width} (type: {type(entered_width)}), Match: {entered_width == scanned_width}")
             
-            if entered_width != actual_width:
+            if entered_width != scanned_width:
                 validation_errors.append(
                     f"❌ WIDTH MISMATCH\n"
                     f"   Entered: {entered_width}mm\n"
-                    f"   Actual: {actual_width}mm"
+                    f"   Scanned in Step 3: {scanned_width}mm"
                 )
         except (ValueError, TypeError) as e:
+            print(f"[DEBUG] Step 14 Width Validation Error: {e}")
             logger.error(f"Step 14 Width Validation Error: {e}")
             validation_errors.append("❌ WIDTH: Invalid number format")
         
