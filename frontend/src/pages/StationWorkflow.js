@@ -70,6 +70,46 @@ function StationWorkflow() {
   }, [workOrderId]);
 
   useEffect(() => {
+    if (workOrder) {
+      loadStepData();
+    }
+  }, [currentStep, workOrder]);
+
+  const loadStepData = async () => {
+    try {
+      const response = await axios.get(`${API}/packing/step-data/${workOrderId}/${currentStep}`);
+      const data = response.data;
+      
+      // Set step data
+      setStepData(data);
+      
+      // For multi-scan steps, populate multiScans array
+      const step = PACKING_STEPS.find(s => s.num === currentStep);
+      if (step && (step.type === 'multi_scan' || step.type === 'multi_scan_weight') && data.scans.length > 0) {
+        const scanBarcodes = data.scans.map(s => s.barcode);
+        setMultiScans(scanBarcodes);
+        setCurrentScanIndex(scanBarcodes.length);
+      }
+      
+      // For weight steps, populate weight value
+      if (step && (step.type === 'weight' || step.type === 'multi_scan_weight')) {
+        const weightRecord = data.weights.find(w => w.weight_type === step.weightType);
+        if (weightRecord) {
+          setWeightValue(weightRecord.weight_value.toString());
+        }
+      }
+      
+      // For photo steps, show uploaded photos count
+      if (step && step.type === 'photo' && data.photos.length > 0) {
+        setUploadedPhotos(data.photos);
+      }
+      
+    } catch (error) {
+      console.error('Failed to load step data:', error);
+    }
+  };
+
+  useEffect(() => {
     // Fetch photos when on a photo step
     const step = PACKING_STEPS.find(s => s.num === currentStep);
     if (step?.type === 'photo') {
