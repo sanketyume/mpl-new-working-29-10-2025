@@ -319,6 +319,8 @@ class StepExecution(BaseModel):
     work_order_id: str
     step_number: int
     data: Dict[str, Any]  # Flexible data for scans, weights, confirmations
+    # For multi-scan steps, data["scans"] will be a list of scan objects
+    # Example: data["scans"] = [{"type": "OD", "barcode": "..."}, {"type": "ID", "barcode": "..."}]
 
 class Station(BaseModel):
     model_config = ConfigDict(extra="ignore")
