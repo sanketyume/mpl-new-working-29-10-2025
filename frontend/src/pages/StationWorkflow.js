@@ -231,7 +231,12 @@ function StationWorkflow() {
       
       // Check for weight warning from Step 3
       if (currentStep === 3 && response.data.weight_warning) {
-        toast.warning(response.data.weight_warning, { duration: 8000 });
+        // Show warning in a more prominent way
+        const warningLines = response.data.weight_warning.split('\n');
+        setTimeout(() => {
+          alert(response.data.weight_warning);
+          toast.warning('Weight difference detected - verify in Step 4', { duration: 10000 });
+        }, 500);
       }
       
       toast.success(response.data.message);
