@@ -992,7 +992,17 @@ async def execute_step(step_data: StepExecution, current_user: Dict = Depends(ge
     await log_audit(current_user["sub"], f"STEP_{step_data.step_number}_COMPLETED", "WORK_ORDER", step_data.work_order_id, new_value=step_data.data)
     await manager.broadcast({"type": "step_completed", "work_order_id": step_data.work_order_id, "step": step_data.step_number})
     
-    return {"message": f"Step {step_data.step_number} completed", "next_step": next_step, "completed": step_data.step_number == 27}
+    response_data = {
+        "message": f"Step {step_data.step_number} completed", 
+        "next_step": next_step, 
+        "completed": step_data.step_number == 27
+    }
+    
+    # Add weight warning if present from Step 3
+    if "weight_warning" in step_data.data:
+        response_data["weight_warning"] = step_data.data["weight_warning"]
+    
+    return response_data
 
 @api_router.post("/packing/go-back/{work_order_id}")
 async def go_back_step(work_order_id: str, target_step: int, current_user: Dict = Depends(get_current_user)):
