@@ -216,7 +216,7 @@ class Step14ValidationTester:
                 step_data = {
                     "scans": [
                         {"type": "ID", "barcode": f"{self.coil_data['coil_id']} ID_STICKER"},
-                        {"type": "STATION", "barcode": "MPL3 MPS3"},
+                        {"type": "STATION", "barcode": "MPL3 MPS4"},
                         {"type": "OD", "barcode": f"{self.coil_data['coil_id']} OD_LABEL"}
                     ]
                 }
