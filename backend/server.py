@@ -1824,6 +1824,28 @@ async def execute_step(step_data: StepExecution, current_user: Dict = Depends(ge
     else:
         pass  # Other steps pass through
     
+    # ===== SAVE STEP EXECUTION RECORD (AUDIT TRAIL) =====
+    step_execution_record = {
+        "id": str(uuid.uuid4()),
+        "work_order_id": step_data.work_order_id,
+        "step_number": step_data.step_number,
+        "step_name": PACKING_STEPS.get(step_data.step_number, {}).get("description", f"Step {step_data.step_number}"),
+        "operator_id": current_user["sub"],
+        "operator_name": current_user.get("name", current_user["sub"]),
+        "coil_id": wo.get("coil_id"),
+        "mpl": wo.get("assigned_mpl"),
+        "station": wo.get("assigned_station"),
+        "step_data": step_data.data,
+        "supervisor_override": step_data.supervisor_override if has_override else None,
+        "warnings": warnings if warnings else None,
+        "validation_results": response_data.get("validation_results"),
+        "started_at": datetime.now(timezone.utc).isoformat(),
+        "completed_at": datetime.now(timezone.utc).isoformat(),
+        "status": "COMPLETED",
+        "next_step": next_step
+    }
+    await db.step_executions.insert_one(step_execution_record)
+    
     # ===== UPDATE WORK ORDER TO NEXT STEP =====
     next_step = step_data.step_number + 1 if step_data.step_number < 27 else 27
     update_data = {
