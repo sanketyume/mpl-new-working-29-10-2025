@@ -451,26 +451,14 @@ function StationWorkflow() {
   };
 
   const runValidation = async () => {
+    // For validation steps, just execute the step which triggers validation
     setValidationRunning(true);
     try {
-      const response = await axios.post(`${API}/packing/validate/${workOrderId}?step_number=${currentStep}`);
-      setValidationStatus(response.data);
-      
-      if (response.data.passed) {
-        toast.success('All validations passed!');
-      } else {
-        toast.error('Some validations failed. Please review.');
-      }
+      // Execute the current step (validation step)
+      await executeStep();
     } catch (error) {
-      toast.error('Validation failed');
-      setValidationStatus({
-        passed: false,
-        checks: [{
-          name: "System Error",
-          passed: false,
-          message: error.response?.data?.detail || "Validation system error"
-        }]
-      });
+      // Error already handled in executeStep
+      console.error('Validation error:', error);
     } finally {
       setValidationRunning(false);
     }
