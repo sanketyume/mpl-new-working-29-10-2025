@@ -974,45 +974,85 @@ function StationWorkflow() {
                   
                   {validationStatus && (
                     <div style={{ 
-                      padding: '1rem', 
-                      background: validationStatus.passed ? '#F0FDF4' : '#FEE2E2', 
-                      border: `2px solid ${validationStatus.passed ? '#10B981' : '#DC2626'}`,
+                      padding: '1.5rem', 
+                      background: validationStatus.validation_passed ? '#F0FDF4' : '#FEE2E2', 
+                      border: `2px solid ${validationStatus.validation_passed ? '#10B981' : '#DC2626'}`,
                       borderRadius: '8px'
                     }}>
-                      <h4 style={{ fontWeight: 600, marginBottom: '0.75rem', color: validationStatus.passed ? '#065F46' : '#991B1B' }}>
-                        {validationStatus.passed ? '✅ All Validations Passed' : '❌ Validation Failed'}
+                      <h4 style={{ fontWeight: 600, marginBottom: '1rem', color: validationStatus.validation_passed ? '#065F46' : '#991B1B', fontSize: '1.125rem' }}>
+                        {validationStatus.validation_passed ? '✅ All Validations Passed' : '❌ Some Validations Failed'}
                       </h4>
-                      <div style={{ fontSize: '0.875rem' }}>
-                        {validationStatus.validation_results?.map((check, index) => (
-                          <div key={index} style={{ 
-                            display: 'flex', 
-                            alignItems: 'center', 
-                            gap: '0.5rem',
-                            padding: '0.5rem',
-                            marginBottom: '0.25rem',
-                            background: check.passed ? 'rgba(16, 185, 129, 0.1)' : 'rgba(220, 38, 38, 0.1)',
-                            borderRadius: '4px'
-                          }}>
-                            <span>{check.passed ? '✅' : '❌'}</span>
-                            <span style={{ fontWeight: 600 }}>{check.check}:</span>
-                            <span>{check.message || (check.passed ? 'OK' : 'Failed')}</span>
-                          </div>
-                        ))}
-                        {validationStatus.audit_results?.map((check, index) => (
-                          <div key={index} style={{ 
-                            display: 'flex', 
-                            alignItems: 'center', 
-                            gap: '0.5rem',
-                            padding: '0.5rem',
-                            marginBottom: '0.25rem',
-                            background: check.passed ? 'rgba(16, 185, 129, 0.1)' : 'rgba(220, 38, 38, 0.1)',
-                            borderRadius: '4px'
-                          }}>
-                            <span>{check.passed ? '✅' : '❌'}</span>
-                            <span style={{ fontWeight: 600 }}>{check.check}:</span>
-                            <span>{check.message || (check.passed ? 'OK' : 'Failed')}</span>
-                          </div>
-                        ))}
+                      
+                      {/* Always show detailed validation list */}
+                      <div style={{ 
+                        background: 'white', 
+                        borderRadius: '8px', 
+                        padding: '1rem',
+                        border: '1px solid #E2E8F0'
+                      }}>
+                        <h5 style={{ fontSize: '0.875rem', fontWeight: 600, marginBottom: '0.75rem', color: '#475569' }}>
+                          Validation Details:
+                        </h5>
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
+                          {validationStatus.validation_results?.map((check, index) => (
+                            <div key={index} style={{ 
+                              display: 'flex', 
+                              alignItems: 'flex-start', 
+                              gap: '0.75rem',
+                              padding: '0.75rem',
+                              background: check.passed ? 'rgba(16, 185, 129, 0.05)' : 'rgba(220, 38, 38, 0.05)',
+                              borderRadius: '6px',
+                              borderLeft: `4px solid ${check.passed ? '#10B981' : '#DC2626'}`
+                            }}>
+                              <span style={{ fontSize: '1.25rem', lineHeight: 1 }}>{check.passed ? '✅' : '❌'}</span>
+                              <div style={{ flex: 1 }}>
+                                <div style={{ fontWeight: 600, fontSize: '0.875rem', marginBottom: '0.25rem', color: '#1E293B' }}>
+                                  {check.check}
+                                </div>
+                                <div style={{ fontSize: '0.8125rem', color: '#64748B' }}>
+                                  {check.message || (check.passed ? 'Verified' : 'Failed')}
+                                </div>
+                              </div>
+                            </div>
+                          ))}
+                          {validationStatus.audit_results?.map((check, index) => (
+                            <div key={index} style={{ 
+                              display: 'flex', 
+                              alignItems: 'flex-start', 
+                              gap: '0.75rem',
+                              padding: '0.75rem',
+                              background: check.passed ? 'rgba(16, 185, 129, 0.05)' : 'rgba(220, 38, 38, 0.05)',
+                              borderRadius: '6px',
+                              borderLeft: `4px solid ${check.passed ? '#10B981' : '#DC2626'}`
+                            }}>
+                              <span style={{ fontSize: '1.25rem', lineHeight: 1 }}>{check.passed ? '✅' : '❌'}</span>
+                              <div style={{ flex: 1 }}>
+                                <div style={{ fontWeight: 600, fontSize: '0.875rem', marginBottom: '0.25rem', color: '#1E293B' }}>
+                                  {check.check}
+                                </div>
+                                <div style={{ fontSize: '0.8125rem', color: '#64748B' }}>
+                                  {check.message || (check.passed ? 'Verified' : 'Failed')}
+                                </div>
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                      
+                      {/* Summary */}
+                      <div style={{ 
+                        marginTop: '1rem', 
+                        padding: '0.75rem', 
+                        background: validationStatus.validation_passed ? 'rgba(16, 185, 129, 0.1)' : 'rgba(220, 38, 38, 0.1)',
+                        borderRadius: '6px',
+                        fontSize: '0.875rem',
+                        fontWeight: 500,
+                        color: validationStatus.validation_passed ? '#065F46' : '#991B1B',
+                        textAlign: 'center'
+                      }}>
+                        {validationStatus.validation_passed 
+                          ? `✅ All ${validationStatus.validation_results?.length || 0} checks passed - Ready to proceed` 
+                          : `❌ ${validationStatus.validation_results?.filter(v => !v.passed).length || 0} check(s) failed - Please review`}
                       </div>
                     </div>
                   )}
