@@ -16,7 +16,7 @@ const PACKING_STEPS = [
   { num: 5, name: 'Place Coil on Station', type: 'confirm', description: 'Confirm coil placed on station' },
   { num: 6, name: 'Remove ID Sticker from Bare Coil', type: 'confirm', description: 'Remove ID sticker from coil' },
   { num: 7, name: 'Paste ID Sticker on Station Board', type: 'confirm', description: 'Paste ID sticker on station board' },
-  { num: 8, name: 'Scan OD & Station Stickers', type: 'scan', scanType: 'COIL', description: 'Scan OD sticker and Station sticker' },
+  { num: 8, name: 'Scan OD & Station Stickers', type: 'scan', scanType: 'OD_STICKER', description: 'Scan OD sticker for verification (optional double-check)' },
   { num: 9, name: 'System Validation', type: 'auto', description: 'System validates coil-station mapping' },
   { num: 10, name: 'Photo: Bare Coil & Station Stickers', type: 'photo', description: 'Capture photo of stickers' },
   { num: 11, name: 'Start Packing', type: 'confirm', description: 'Begin packing process' },
