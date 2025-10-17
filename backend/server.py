@@ -1362,38 +1362,48 @@ async def execute_step(step_data: StepExecution, current_user: Dict = Depends(ge
     elif step_data.step_number in [5, 6, 7]:
         pass  # Acknowledgment steps, no additional logic
     
-    # ===== STEP 8: Link Coil ↔ Station Using Both Barcodes (DUO-SCAN) =====
+    # ===== STEP 8: Link Coil ↔ Station Using 3 Barcodes (TRI-SCAN) =====
     elif step_data.step_number == 8:
-        # Multi-scan step: expect 2 scans (OD + Station)
+        # Multi-scan step: expect 3 scans (ID on board, Station, OD on coil)
         if "scans" not in step_data.data:
-            raise HTTPException(status_code=400, detail="Multi-scan required: OD + Station barcode")
+            raise HTTPException(status_code=400, detail="Multi-scan required: ID on board + Station + OD on coil")
         
         scans = step_data.data["scans"]
-        if len(scans) != 2:
-            raise HTTPException(status_code=400, detail=f"Expected 2 scans, got {len(scans)}")
+        if len(scans) != 3:
+            raise HTTPException(status_code=400, detail=f"Expected 3 scans, got {len(scans)}")
         
         # Extract scan barcodes
-        od_scan = next((s for s in scans if s.get("type") == "OD"), None)
+        id_scan = next((s for s in scans if s.get("type") == "ID"), None)
         station_scan = next((s for s in scans if s.get("type") == "STATION"), None)
+        od_scan = next((s for s in scans if s.get("type") == "OD"), None)
         
-        if not all([od_scan, station_scan]):
-            raise HTTPException(status_code=400, detail="Missing required scan types: OD, STATION")
+        if not all([id_scan, station_scan, od_scan]):
+            raise HTTPException(status_code=400, detail="Missing required scan types: ID, STATION, OD")
         
-        # Parse coil ID from OD barcode
+        # Parse coil IDs from ID and OD barcodes
         pattern = r'^(\S+)\s+'
+        id_match = re.match(pattern, id_scan["barcode"])
         od_match = re.match(pattern, od_scan["barcode"])
         
-        if not od_match:
-            raise HTTPException(status_code=400, detail="Invalid barcode format in OD scan")
+        if not id_match or not od_match:
+            raise HTTPException(status_code=400, detail="Invalid barcode format in ID or OD scan")
         
+        id_coil_id = id_match.group(1)
         od_coil_id = od_match.group(1)
         
-        # VALIDATE: OD matches Step 3 coil_id (identity chain)
+        # VALIDATE: ID on board == OD on coil (both same coil)
+        if id_coil_id != od_coil_id:
+            raise HTTPException(
+                status_code=400,
+                detail=f"🚨 ID/OD MISMATCH\n\nID on board: {id_coil_id}\nOD on coil: {od_coil_id}\n\nBoth must be from the same coil."
+            )
+        
+        # VALIDATE: Both match Step 3 coil_id (identity chain)
         identity_check = await validate_identity_chain(step_data.work_order_id, od_coil_id, 8)
         if not identity_check["valid"] and not has_override:
             raise HTTPException(
                 status_code=400,
-                detail=f"🚨 IDENTITY CHAIN BROKEN\n\nStep 3 Coil: {identity_check.get('step3_coil_id')}\nStep 8 OD Scan: {od_coil_id}\n\n{identity_check['error_message']}"
+                detail=f"🚨 IDENTITY CHAIN BROKEN\n\nStep 3 Coil: {identity_check.get('step3_coil_id')}\nStep 8 Scans: {od_coil_id}\n\n{identity_check['error_message']}"
             )
         
         # VALIDATE: Station barcode matches Step 2 station scan
@@ -1410,7 +1420,19 @@ async def execute_step(step_data: StepExecution, current_user: Dict = Depends(ge
                     detail=f"🚨 STATION MISMATCH\n\nStep 2: {step2_scan['barcode']}\nStep 8: {station_scan['barcode']}\n\nStation barcode must match Step 2 scan."
                 )
         
-        # Store both scans
+        # VALIDATE: Station is locked to this session
+        station = await db.stations.find_one({
+            "mpl": wo.get("assigned_mpl"),
+            "station_code": wo.get("assigned_station")
+        })
+        
+        if not station or station.get("current_work_order_id") != step_data.work_order_id:
+            raise HTTPException(
+                status_code=400,
+                detail=f"🚨 STATION NOT LOCKED\n\nStation {wo.get('assigned_mpl')}-{wo.get('assigned_station')} is not locked to this session.\n\nConflicting session detected."
+            )
+        
+        # Store all 3 scans
         for scan in scans:
             scan_doc = {
                 "id": str(uuid.uuid4()),
