@@ -1875,22 +1875,19 @@ async def execute_step(step_data: StepExecution, current_user: Dict = Depends(ge
         if validation_errors and not has_override:
             error_message = (
                 "🚨 MANUAL ENTRY VALIDATION FAILED\n\n"
-                "The details you wrote on the metal jacket DO NOT MATCH the coil scanned in Step 3.\n\n"
+                "The details you entered DO NOT MATCH the coil scanned in Step 3.\n\n"
                 + "\n\n".join(validation_errors) +
                 "\n\n⚠️ ACTION REQUIRED:\n"
-                "1. Verify what you wrote on the jacket\n"
-                "2. Re-enter the correct values matching the coil barcode\n"
-                "3. Or contact supervisor if you believe the coil data is incorrect\n\n"
-                "Human-readable must mirror machine-readable!"
+                "Please cross-check what you wrote on the Metal Jacket manually and fix the errors above."
             )
             raise HTTPException(status_code=400, detail=error_message)
         
         # Store manual entry (validated or overridden)
         response_data["manual_entry"] = manual_data
         response_data["validation_status"] = {
-            "coil_number_match": entered_coil_no == wo.get("coil_id"),
-            "thickness_match": thickness_diff <= 0.1 if 'thickness_diff' in locals() else False,
-            "width_match": width_diff <= 2.0 if 'width_diff' in locals() else False
+            "coil_number_match": entered_coil_no.upper() == actual_coil_id.upper(),
+            "thickness_match": entered_thickness == actual_thickness if 'entered_thickness' in locals() and 'actual_thickness' in locals() else False,
+            "width_match": entered_width == actual_width if 'entered_width' in locals() and 'actual_width' in locals() else False
         }
     
     # ===== STEP 15: Scan Metal Jacket Sticker + Coil OD (DUO-SCAN) =====
