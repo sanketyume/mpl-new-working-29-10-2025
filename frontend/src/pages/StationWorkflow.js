@@ -609,73 +609,89 @@ function StationWorkflow() {
                     <div style={{ marginTop: '1rem', padding: '1rem', background: '#F0FDF4', border: '2px solid #10B981', borderRadius: '8px' }}>
                       <h4 style={{ fontWeight: 600, marginBottom: '0.75rem', color: '#065F46' }}>📊 Scanned Coil Data vs Database</h4>
                       <div style={{ fontSize: '0.875rem' }}>
-                        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '0.5rem', marginBottom: '0.5rem', fontWeight: 600, borderBottom: '1px solid #D1FAE5', paddingBottom: '0.5rem' }}>
+                        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr 1fr', gap: '0.5rem', marginBottom: '0.5rem', fontWeight: 600, borderBottom: '1px solid #D1FAE5', paddingBottom: '0.5rem' }}>
                           <div>Parameter</div>
                           <div>Scanned</div>
                           <div>Database</div>
+                          <div>Difference</div>
                         </div>
                         
-                        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '0.5rem', marginBottom: '0.25rem' }}>
+                        {/* Coil ID */}
+                        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr 1fr', gap: '0.5rem', marginBottom: '0.25rem', padding: '0.25rem', background: parsedBarcode.coilId !== workOrder.coil_id ? '#FEE2E2' : 'transparent', borderRadius: '4px' }}>
                           <div><strong>Coil ID:</strong></div>
                           <div style={{ color: parsedBarcode.coilId !== workOrder.coil_id ? '#DC2626' : 'inherit', fontWeight: parsedBarcode.coilId !== workOrder.coil_id ? 600 : 'normal' }}>
-                            {parsedBarcode.coilId} {parsedBarcode.coilId !== workOrder.coil_id && '⚠️'}
+                            {parsedBarcode.coilId}
                           </div>
                           <div style={{ color: parsedBarcode.coilId !== workOrder.coil_id ? '#DC2626' : 'inherit', fontWeight: parsedBarcode.coilId !== workOrder.coil_id ? 600 : 'normal' }}>
                             {workOrder.coil_id || '-'}
                           </div>
+                          <div style={{ color: parsedBarcode.coilId !== workOrder.coil_id ? '#DC2626' : '#10B981', fontWeight: 600 }}>
+                            {parsedBarcode.coilId === workOrder.coil_id ? '✓ Match' : '⚠️ Mismatch'}
+                          </div>
                         </div>
                         
-                        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '0.5rem', marginBottom: '0.25rem', background: Math.abs(parsedBarcode.thickness - (workOrder.coil?.thickness || 0)) > 0.1 ? '#FEE2E2' : 'transparent', padding: '0.25rem', borderRadius: '4px' }}>
+                        {/* Thickness */}
+                        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr 1fr', gap: '0.5rem', marginBottom: '0.25rem', background: Math.abs(parsedBarcode.thickness - (workOrder.coil?.thickness || 0)) > 0.01 ? (Math.abs(parsedBarcode.thickness - (workOrder.coil?.thickness || 0)) > 0.1 ? '#FEE2E2' : '#FEF3C7') : 'transparent', padding: '0.25rem', borderRadius: '4px' }}>
                           <div><strong>Thickness:</strong></div>
-                          <div style={{ color: Math.abs(parsedBarcode.thickness - (workOrder.coil?.thickness || 0)) > 0.1 ? '#DC2626' : 'inherit', fontWeight: Math.abs(parsedBarcode.thickness - (workOrder.coil?.thickness || 0)) > 0.1 ? 600 : 'normal' }}>
-                            {parsedBarcode.thickness}mm {Math.abs(parsedBarcode.thickness - (workOrder.coil?.thickness || 0)) > 0.1 && '⚠️'}
+                          <div style={{ color: Math.abs(parsedBarcode.thickness - (workOrder.coil?.thickness || 0)) > 0.01 ? (Math.abs(parsedBarcode.thickness - (workOrder.coil?.thickness || 0)) > 0.1 ? '#DC2626' : '#D97706') : 'inherit', fontWeight: Math.abs(parsedBarcode.thickness - (workOrder.coil?.thickness || 0)) > 0.01 ? 600 : 'normal' }}>
+                            {parsedBarcode.thickness}mm
                           </div>
-                          <div style={{ color: Math.abs(parsedBarcode.thickness - (workOrder.coil?.thickness || 0)) > 0.1 ? '#DC2626' : 'inherit', fontWeight: Math.abs(parsedBarcode.thickness - (workOrder.coil?.thickness || 0)) > 0.1 ? 600 : 'normal' }}>
+                          <div style={{ color: Math.abs(parsedBarcode.thickness - (workOrder.coil?.thickness || 0)) > 0.01 ? (Math.abs(parsedBarcode.thickness - (workOrder.coil?.thickness || 0)) > 0.1 ? '#DC2626' : '#D97706') : 'inherit', fontWeight: Math.abs(parsedBarcode.thickness - (workOrder.coil?.thickness || 0)) > 0.01 ? 600 : 'normal' }}>
                             {workOrder.coil?.thickness}mm
                           </div>
+                          <div style={{ color: Math.abs(parsedBarcode.thickness - (workOrder.coil?.thickness || 0)) > 0.01 ? (Math.abs(parsedBarcode.thickness - (workOrder.coil?.thickness || 0)) > 0.1 ? '#DC2626' : '#D97706') : '#10B981', fontWeight: 600 }}>
+                            {Math.abs(parsedBarcode.thickness - (workOrder.coil?.thickness || 0)) < 0.01 ? '✓ Match' : `${Math.abs(parsedBarcode.thickness - (workOrder.coil?.thickness || 0)).toFixed(2)}mm ${Math.abs(parsedBarcode.thickness - (workOrder.coil?.thickness || 0)) > 0.1 ? '⚠️' : '⚡'}`}
+                          </div>
                         </div>
                         
-                        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '0.5rem', marginBottom: '0.25rem', background: Math.abs(parsedBarcode.width - (workOrder.coil?.width || 0)) > 2 ? '#FEE2E2' : 'transparent', padding: '0.25rem', borderRadius: '4px' }}>
+                        {/* Width */}
+                        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr 1fr', gap: '0.5rem', marginBottom: '0.25rem', background: Math.abs(parsedBarcode.width - (workOrder.coil?.width || 0)) > 0.1 ? (Math.abs(parsedBarcode.width - (workOrder.coil?.width || 0)) > 2 ? '#FEE2E2' : '#FEF3C7') : 'transparent', padding: '0.25rem', borderRadius: '4px' }}>
                           <div><strong>Width:</strong></div>
-                          <div style={{ color: Math.abs(parsedBarcode.width - (workOrder.coil?.width || 0)) > 2 ? '#DC2626' : 'inherit', fontWeight: Math.abs(parsedBarcode.width - (workOrder.coil?.width || 0)) > 2 ? 600 : 'normal' }}>
-                            {parsedBarcode.width}mm {Math.abs(parsedBarcode.width - (workOrder.coil?.width || 0)) > 2 && '⚠️'}
+                          <div style={{ color: Math.abs(parsedBarcode.width - (workOrder.coil?.width || 0)) > 0.1 ? (Math.abs(parsedBarcode.width - (workOrder.coil?.width || 0)) > 2 ? '#DC2626' : '#D97706') : 'inherit', fontWeight: Math.abs(parsedBarcode.width - (workOrder.coil?.width || 0)) > 0.1 ? 600 : 'normal' }}>
+                            {parsedBarcode.width}mm
                           </div>
-                          <div style={{ color: Math.abs(parsedBarcode.width - (workOrder.coil?.width || 0)) > 2 ? '#DC2626' : 'inherit', fontWeight: Math.abs(parsedBarcode.width - (workOrder.coil?.width || 0)) > 2 ? 600 : 'normal' }}>
+                          <div style={{ color: Math.abs(parsedBarcode.width - (workOrder.coil?.width || 0)) > 0.1 ? (Math.abs(parsedBarcode.width - (workOrder.coil?.width || 0)) > 2 ? '#DC2626' : '#D97706') : 'inherit', fontWeight: Math.abs(parsedBarcode.width - (workOrder.coil?.width || 0)) > 0.1 ? 600 : 'normal' }}>
                             {workOrder.coil?.width}mm
                           </div>
+                          <div style={{ color: Math.abs(parsedBarcode.width - (workOrder.coil?.width || 0)) > 0.1 ? (Math.abs(parsedBarcode.width - (workOrder.coil?.width || 0)) > 2 ? '#DC2626' : '#D97706') : '#10B981', fontWeight: 600 }}>
+                            {Math.abs(parsedBarcode.width - (workOrder.coil?.width || 0)) < 0.1 ? '✓ Match' : `${Math.abs(parsedBarcode.width - (workOrder.coil?.width || 0)).toFixed(0)}mm ${Math.abs(parsedBarcode.width - (workOrder.coil?.width || 0)) > 2 ? '⚠️' : '⚡'}`}
+                          </div>
                         </div>
                         
-                        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '0.5rem', marginBottom: '0.25rem', background: Math.abs(parsedBarcode.diameter - (workOrder.coil?.diameter || 0)) > 15 ? '#FEE2E2' : 'transparent', padding: '0.25rem', borderRadius: '4px' }}>
+                        {/* Diameter */}
+                        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr 1fr', gap: '0.5rem', marginBottom: '0.25rem', background: Math.abs(parsedBarcode.diameter - (workOrder.coil?.diameter || 0)) > 0.1 ? (Math.abs(parsedBarcode.diameter - (workOrder.coil?.diameter || 0)) > 15 ? '#FEE2E2' : '#FEF3C7') : 'transparent', padding: '0.25rem', borderRadius: '4px' }}>
                           <div><strong>Diameter:</strong></div>
-                          <div style={{ color: Math.abs(parsedBarcode.diameter - (workOrder.coil?.diameter || 0)) > 15 ? '#DC2626' : 'inherit', fontWeight: Math.abs(parsedBarcode.diameter - (workOrder.coil?.diameter || 0)) > 15 ? 600 : 'normal' }}>
-                            {parsedBarcode.diameter}mm {Math.abs(parsedBarcode.diameter - (workOrder.coil?.diameter || 0)) > 15 && '⚠️'}
+                          <div style={{ color: Math.abs(parsedBarcode.diameter - (workOrder.coil?.diameter || 0)) > 0.1 ? (Math.abs(parsedBarcode.diameter - (workOrder.coil?.diameter || 0)) > 15 ? '#DC2626' : '#D97706') : 'inherit', fontWeight: Math.abs(parsedBarcode.diameter - (workOrder.coil?.diameter || 0)) > 0.1 ? 600 : 'normal' }}>
+                            {parsedBarcode.diameter}mm
                           </div>
-                          <div style={{ color: Math.abs(parsedBarcode.diameter - (workOrder.coil?.diameter || 0)) > 15 ? '#DC2626' : 'inherit', fontWeight: Math.abs(parsedBarcode.diameter - (workOrder.coil?.diameter || 0)) > 15 ? 600 : 'normal' }}>
+                          <div style={{ color: Math.abs(parsedBarcode.diameter - (workOrder.coil?.diameter || 0)) > 0.1 ? (Math.abs(parsedBarcode.diameter - (workOrder.coil?.diameter || 0)) > 15 ? '#DC2626' : '#D97706') : 'inherit', fontWeight: Math.abs(parsedBarcode.diameter - (workOrder.coil?.diameter || 0)) > 0.1 ? 600 : 'normal' }}>
                             {workOrder.coil?.diameter}mm
                           </div>
+                          <div style={{ color: Math.abs(parsedBarcode.diameter - (workOrder.coil?.diameter || 0)) > 0.1 ? (Math.abs(parsedBarcode.diameter - (workOrder.coil?.diameter || 0)) > 15 ? '#DC2626' : '#D97706') : '#10B981', fontWeight: 600 }}>
+                            {Math.abs(parsedBarcode.diameter - (workOrder.coil?.diameter || 0)) < 0.1 ? '✓ Match' : `${Math.abs(parsedBarcode.diameter - (workOrder.coil?.diameter || 0)).toFixed(0)}mm ${Math.abs(parsedBarcode.diameter - (workOrder.coil?.diameter || 0)) > 15 ? '⚠️' : '⚡'}`}
+                          </div>
                         </div>
                         
-                        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '0.5rem', background: Math.abs(parsedBarcode.weight - (workOrder.coil?.net_weight || 0)) > 0.5 ? '#FEF3C7' : 'transparent', padding: '0.25rem', borderRadius: '4px' }}>
+                        {/* Weight */}
+                        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr 1fr', gap: '0.5rem', background: Math.abs(parsedBarcode.weight - (workOrder.coil?.net_weight || 0)) > 0.1 ? (Math.abs(parsedBarcode.weight - (workOrder.coil?.net_weight || 0)) > 0.5 ? '#FEF3C7' : '#FEF3C7') : 'transparent', padding: '0.25rem', borderRadius: '4px' }}>
                           <div><strong>Weight:</strong></div>
-                          <div style={{ color: Math.abs(parsedBarcode.weight - (workOrder.coil?.net_weight || 0)) > 0.5 ? '#D97706' : 'inherit', fontWeight: Math.abs(parsedBarcode.weight - (workOrder.coil?.net_weight || 0)) > 0.5 ? 600 : 'normal' }}>
-                            {parsedBarcode.weight}t {Math.abs(parsedBarcode.weight - (workOrder.coil?.net_weight || 0)) > 0.5 && '⚠️'}
+                          <div style={{ color: Math.abs(parsedBarcode.weight - (workOrder.coil?.net_weight || 0)) > 0.1 ? '#D97706' : 'inherit', fontWeight: Math.abs(parsedBarcode.weight - (workOrder.coil?.net_weight || 0)) > 0.1 ? 600 : 'normal' }}>
+                            {parsedBarcode.weight}t
                           </div>
-                          <div style={{ color: Math.abs(parsedBarcode.weight - (workOrder.coil?.net_weight || 0)) > 0.5 ? '#D97706' : 'inherit', fontWeight: Math.abs(parsedBarcode.weight - (workOrder.coil?.net_weight || 0)) > 0.5 ? 600 : 'normal' }}>
+                          <div style={{ color: Math.abs(parsedBarcode.weight - (workOrder.coil?.net_weight || 0)) > 0.1 ? '#D97706' : 'inherit', fontWeight: Math.abs(parsedBarcode.weight - (workOrder.coil?.net_weight || 0)) > 0.1 ? 600 : 'normal' }}>
                             {workOrder.coil?.net_weight}t
+                          </div>
+                          <div style={{ color: Math.abs(parsedBarcode.weight - (workOrder.coil?.net_weight || 0)) > 0.1 ? '#D97706' : '#10B981', fontWeight: 600 }}>
+                            {Math.abs(parsedBarcode.weight - (workOrder.coil?.net_weight || 0)) < 0.1 ? '✓ Match' : `${Math.abs(parsedBarcode.weight - (workOrder.coil?.net_weight || 0)).toFixed(2)}t ⚠️`}
                           </div>
                         </div>
                       </div>
                       
-                      {/* Validation message */}
-                      {workOrder.coil_id && (
-                        <div style={{ marginTop: '0.75rem', padding: '0.75rem', background: parsedBarcode.coilId === workOrder.coil_id ? '#D1FAE5' : '#FEE2E2', borderRadius: '6px' }}>
-                          {parsedBarcode.coilId === workOrder.coil_id ? (
-                            <span style={{ color: '#065F46', fontWeight: 600 }}>✓ Coil ID matches assigned coil</span>
-                          ) : (
-                            <span style={{ color: '#991B1B', fontWeight: 600 }}>⚠️ WARNING: Scanned coil ({parsedBarcode.coilId}) does NOT match assigned coil ({workOrder.coil_id})</span>
-                          )}
-                        </div>
-                      )}
+                      {/* Summary message */}
+                      <div style={{ marginTop: '0.75rem', padding: '0.75rem', background: '#EBF5FF', borderRadius: '6px', fontSize: '0.75rem' }}>
+                        <div style={{ fontWeight: 600, marginBottom: '0.25rem' }}>Legend:</div>
+                        <div>✓ = Exact match | ⚡ = Within tolerance | ⚠️ = Exceeds tolerance</div>
+                      </div>
                     </div>
                   )}
                 </div>
