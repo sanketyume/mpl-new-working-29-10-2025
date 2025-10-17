@@ -270,7 +270,6 @@ metadata:
 
 test_plan:
   current_focus:
-    - "Step 14 manual data entry validation against coil data"
     - "Update StationWorkflow for multi-scan UI (Step 8, 15, 20, 23)"
     - "Add supervisor override modal with PIN authentication"
     - "Enhanced validation displays for Steps 9, 16, 24, 27"
