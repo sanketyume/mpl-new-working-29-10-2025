@@ -1320,51 +1320,55 @@ async def execute_step(step_data: StepExecution, current_user: Dict = Depends(ge
     elif step_data.step_number in [5, 6, 7]:
         pass  # Acknowledgment steps, no additional logic
     
-    # ===== STEP 8: Link Coil ↔ Station Using Both Barcodes (TRI-SCAN) =====
+    # ===== STEP 8: Link Coil ↔ Station Using Both Barcodes (DUO-SCAN) =====
     elif step_data.step_number == 8:
-        # Multi-scan step: expect 3 scans (OD, ID on board, Station board)
+        # Multi-scan step: expect 2 scans (OD + Station)
         if "scans" not in step_data.data:
-            raise HTTPException(status_code=400, detail="Multi-scan required: OD + ID on board + Station board")
+            raise HTTPException(status_code=400, detail="Multi-scan required: OD + Station barcode")
         
         scans = step_data.data["scans"]
-        if len(scans) != 3:
-            raise HTTPException(status_code=400, detail=f"Expected 3 scans, got {len(scans)}")
+        if len(scans) != 2:
+            raise HTTPException(status_code=400, detail=f"Expected 2 scans, got {len(scans)}")
         
         # Extract scan barcodes
         od_scan = next((s for s in scans if s.get("type") == "OD"), None)
-        id_scan = next((s for s in scans if s.get("type") == "ID"), None)
         station_scan = next((s for s in scans if s.get("type") == "STATION"), None)
         
-        if not all([od_scan, id_scan, station_scan]):
-            raise HTTPException(status_code=400, detail="Missing required scan types: OD, ID, STATION")
+        if not all([od_scan, station_scan]):
+            raise HTTPException(status_code=400, detail="Missing required scan types: OD, STATION")
         
-        # Parse coil IDs from OD and ID barcodes
+        # Parse coil ID from OD barcode
         pattern = r'^(\S+)\s+'
         od_match = re.match(pattern, od_scan["barcode"])
-        id_match = re.match(pattern, id_scan["barcode"])
         
-        if not od_match or not id_match:
-            raise HTTPException(status_code=400, detail="Invalid barcode format in OD or ID scan")
+        if not od_match:
+            raise HTTPException(status_code=400, detail="Invalid barcode format in OD scan")
         
         od_coil_id = od_match.group(1)
-        id_coil_id = id_match.group(1)
         
-        # VALIDATE: OD == ID (same coil)
-        if od_coil_id != id_coil_id:
-            raise HTTPException(
-                status_code=400,
-                detail=f"🚨 OD/ID MISMATCH\n\nOD: {od_coil_id}\nID: {id_coil_id}\n\nOD and ID must be from the same coil."
-            )
-        
-        # VALIDATE: Both match Step 3 coil_id (identity chain)
+        # VALIDATE: OD matches Step 3 coil_id (identity chain)
         identity_check = await validate_identity_chain(step_data.work_order_id, od_coil_id, 8)
         if not identity_check["valid"] and not has_override:
             raise HTTPException(
                 status_code=400,
-                detail=f"🚨 IDENTITY CHAIN BROKEN\n\nStep 3 Coil: {identity_check.get('step3_coil_id')}\nStep 8 Scans: {od_coil_id}\n\n{identity_check['error_message']}"
+                detail=f"🚨 IDENTITY CHAIN BROKEN\n\nStep 3 Coil: {identity_check.get('step3_coil_id')}\nStep 8 OD Scan: {od_coil_id}\n\n{identity_check['error_message']}"
             )
         
-        # Store all 3 scans
+        # VALIDATE: Station barcode matches Step 2 station scan
+        step2_scan = await db.scans.find_one({
+            "work_order_id": step_data.work_order_id,
+            "step_number": 2,
+            "scan_type": "STATION"
+        })
+        
+        if step2_scan:
+            if station_scan["barcode"] != step2_scan["barcode"]:
+                raise HTTPException(
+                    status_code=400,
+                    detail=f"🚨 STATION MISMATCH\n\nStep 2: {step2_scan['barcode']}\nStep 8: {station_scan['barcode']}\n\nStation barcode must match Step 2 scan."
+                )
+        
+        # Store both scans
         for scan in scans:
             scan_doc = {
                 "id": str(uuid.uuid4()),
