@@ -2341,8 +2341,8 @@ async def delete_scan(work_order_id: str, step_number: int, scan_type: str, curr
     if not wo:
         raise HTTPException(status_code=404, detail="Work order not found")
     
-    # Delete the scan
-    result = await db.scans.delete_one({
+    # Delete ALL scans of this type (in case of duplicates)
+    result = await db.scans.delete_many({
         "work_order_id": work_order_id,
         "step_number": step_number,
         "scan_type": scan_type
@@ -2357,10 +2357,11 @@ async def delete_scan(work_order_id: str, step_number: int, scan_type: str, curr
         "DELETE_SCAN",
         "SCAN",
         f"{work_order_id}_step{step_number}_{scan_type}",
-        old_value={"work_order_id": work_order_id, "step": step_number, "type": scan_type}
+        old_value={"work_order_id": work_order_id, "step": step_number, "type": scan_type, "deleted_count": result.deleted_count}
     )
     
-    return {"message": f"Scan {scan_type} deleted successfully"}
+    return {"message": f"Deleted {result.deleted_count} scan(s) of type {scan_type}"}
+
 
 @api_router.get("/packing/step-history/{work_order_id}")
 async def get_step_execution_history(work_order_id: str, current_user: Dict = Depends(get_current_user)):
