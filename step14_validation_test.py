@@ -221,8 +221,12 @@ class Step14ValidationTester:
                     ]
                 }
             elif step == 9:
-                # Validation step
+                # Validation step with supervisor override for barcode uniqueness
                 step_data = {"validation": True}
+                supervisor_override = {
+                    "pin": "0000",
+                    "reason": "Testing Step 14 validation - bypassing Step 9 validation"
+                }
             else:
                 # Simple confirmation
                 step_data = {"confirmation": True}
