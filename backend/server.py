@@ -321,6 +321,20 @@ class StepExecution(BaseModel):
     data: Dict[str, Any]  # Flexible data for scans, weights, confirmations
     # For multi-scan steps, data["scans"] will be a list of scan objects
     # Example: data["scans"] = [{"type": "OD", "barcode": "..."}, {"type": "ID", "barcode": "..."}]
+    supervisor_override: Optional[Dict[str, Any]] = None  # {"pin": str, "reason": str, "photo_id": str}
+
+class SupervisorOverride(BaseModel):
+    pin: str
+    reason: str
+    work_order_id: str
+    step_number: int
+    override_type: str  # "WEIGHT_TOLERANCE", "VALIDATION", "STATION_UNLOCK"
+
+class StationUnlockRequest(BaseModel):
+    mpl: str
+    station: str
+    supervisor_pin: str
+    reason: str
 
 class Station(BaseModel):
     model_config = ConfigDict(extra="ignore")
