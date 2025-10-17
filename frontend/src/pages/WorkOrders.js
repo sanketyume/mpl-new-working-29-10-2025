@@ -305,6 +305,7 @@ function WorkOrders() {
                   data-testid="filter-mpl-select"
                 >
                   <option value="ALL">All Lines</option>
+                  <option value="UNASSIGNED">Unassigned</option>
                   <option value="MPL1">MPL1</option>
                   <option value="MPL2">MPL2</option>
                   <option value="MPL3">MPL3</option>
