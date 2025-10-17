@@ -1834,12 +1834,26 @@ async def execute_step(step_data: StepExecution, current_user: Dict = Depends(ge
         manual_data = step_data.data["manual_data"]
         print(f"[DEBUG] manual_data = {manual_data}")
         
-        # Validate against actual coil data
-        if not wo.get("coil"):
-            raise HTTPException(status_code=400, detail="Coil data not found in work order")
+        # Get the scanned barcode from Step 3 to compare against
+        step3_scan = await db.scans.find_one({"work_order_id": step_data.work_order_id, "step_number": 3})
+        if not step3_scan:
+            raise HTTPException(status_code=400, detail="Step 3 scan not found. Cannot validate manual entry.")
         
-        coil = wo["coil"]
-        print(f"[DEBUG] coil from work order = {coil}")
+        # Parse Step 3 barcode to get the values that were scanned
+        # Format: "24AC40001 3.6X1250X1500 23.6"
+        barcode = step3_scan["barcode"]
+        pattern = r'^(\S+)\s+([\d.]+)X([\d.]+)X([\d.]+)\s+([\d.]+)$'
+        match = re.match(pattern, barcode)
+        
+        if not match:
+            raise HTTPException(status_code=400, detail="Cannot parse Step 3 barcode for validation")
+        
+        scanned_coil_id = match.group(1)
+        scanned_thickness = float(match.group(2))
+        scanned_width = float(match.group(3))
+        
+        print(f"[DEBUG] Scanned values from Step 3 - coil_id: {scanned_coil_id}, thickness: {scanned_thickness}, width: {scanned_width}")
+        
         validation_errors = []
         
         # Validate Coil Number (case-insensitive)
