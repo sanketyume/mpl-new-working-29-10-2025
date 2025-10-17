@@ -1168,6 +1168,182 @@ async def restart_packing(start_data: StartPacking, current_user: Dict = Depends
     
     return {"message": "Packing restarted with new MPL/Station", "current_step": 3}
 
+@api_router.post("/packing/validate-step/{work_order_id}/{step_number}")
+async def validate_step_only(work_order_id: str, step_number: int, current_user: Dict = Depends(get_current_user)):
+    """Validate a step without progressing (for validation steps like 9, 16, 24, 27)"""
+    wo = await db.work_orders.find_one({"id": work_order_id})
+    if not wo:
+        raise HTTPException(status_code=404, detail="Work order not found")
+    
+    if wo["packing_status"] != "IN_PROGRESS":
+        raise HTTPException(status_code=400, detail="Packing not in progress")
+    
+    # Import regex for barcode parsing
+    import re
+    
+    # Run validation based on step number
+    validation_results = []
+    all_passed = True
+    
+    if step_number == 9:
+        # Step 9 validation logic (copied from execute_step)
+        # Check 1: Step 2 Station scan
+        step2_scan = await db.scans.find_one({"work_order_id": work_order_id, "step_number": 2})
+        station_ok = step2_scan is not None
+        all_passed = all_passed and station_ok
+        validation_results.append({
+            "check": "Step 2: Station Barcode Scanned",
+            "passed": station_ok,
+            "message": f"Station: {step2_scan['barcode']}" if step2_scan else "Not scanned"
+        })
+        
+        # Check 2: Step 3 Coil identity scan
+        step3_scan = await db.scans.find_one({"work_order_id": work_order_id, "step_number": 3})
+        coil_identity_ok = step3_scan is not None
+        all_passed = all_passed and coil_identity_ok
+        validation_results.append({
+            "check": "Step 3: Coil Identity Binding",
+            "passed": coil_identity_ok,
+            "message": f"Coil: {wo['coil_id']}" if step3_scan else "Not scanned"
+        })
+        
+        # Check 3: Step 4 Net weight captured
+        net_weight = await db.weights.find_one({"work_order_id": work_order_id, "weight_type": "NET"})
+        weight_ok = net_weight is not None and net_weight['weight_value'] > 0
+        all_passed = all_passed and weight_ok
+        validation_results.append({
+            "check": "Step 4: Net Weight Captured",
+            "passed": weight_ok,
+            "message": f"{net_weight['weight_value']}t" if net_weight else "Not captured"
+        })
+        
+        # Check 4: Step 8 Tri-scan complete
+        step8_scans_raw = await db.scans.find({"work_order_id": work_order_id, "step_number": 8}, {"_id": 0}).to_list(None)
+        step8_scans = []
+        seen_types = set()
+        for scan in step8_scans_raw:
+            if scan["scan_type"] not in seen_types:
+                step8_scans.append(scan)
+                seen_types.add(scan["scan_type"])
+        
+        tri_scan_ok = len(step8_scans) >= 3
+        all_passed = all_passed and tri_scan_ok
+        validation_results.append({
+            "check": "Step 8: Tri-Scan Complete (ID + Station + OD)",
+            "passed": tri_scan_ok,
+            "message": f"{len(step8_scans)}/3 unique scan types" if len(step8_scans) < 3 else "Complete"
+        })
+        
+        # Check 5: Label types correct
+        if tri_scan_ok:
+            scan_types = sorted([s["scan_type"] for s in step8_scans])
+            expected_types = sorted(["ID", "STATION", "OD"])
+            label_types_ok = scan_types == expected_types
+            all_passed = all_passed and label_types_ok
+            validation_results.append({
+                "check": "Step 8: Label Types Correct",
+                "passed": label_types_ok,
+                "message": f"Found: {', '.join(scan_types)}" if label_types_ok else f"Expected: ID, STATION, OD"
+            })
+        else:
+            all_passed = False
+            validation_results.append({
+                "check": "Step 8: Label Types Correct",
+                "passed": False,
+                "message": "Tri-scan incomplete"
+            })
+        
+        # Check 6: Identity chain
+        if step3_scan and tri_scan_ok:
+            step8_od = await db.scans.find_one({"work_order_id": work_order_id, "step_number": 8, "scan_type": "OD"})
+            step8_id = await db.scans.find_one({"work_order_id": work_order_id, "step_number": 8, "scan_type": "ID"})
+            
+            if step8_od and step8_id:
+                identity_check = await validate_identity_chain(work_order_id, step8_od["barcode"], 9)
+                pattern = r'^(\S+)\s+'
+                od_match = re.match(pattern, step8_od["barcode"])
+                id_match = re.match(pattern, step8_id["barcode"])
+                
+                if od_match and id_match:
+                    od_coil_id = od_match.group(1)
+                    id_coil_id = id_match.group(1)
+                    id_od_match = od_coil_id == id_coil_id
+                else:
+                    id_od_match = False
+                
+                identity_ok = identity_check["valid"] and id_od_match
+                all_passed = all_passed and identity_ok
+                validation_results.append({
+                    "check": "Identity Chain: Step 3 ↔ Step 8 Match (ID == OD)",
+                    "passed": identity_ok,
+                    "message": f"Coil {wo['coil_id']} consistent" if identity_ok else "Mismatch detected"
+                })
+            else:
+                all_passed = False
+                validation_results.append({
+                    "check": "Identity Chain: Step 3 ↔ Step 8 Match (ID == OD)",
+                    "passed": False,
+                    "message": "Step 8 OD or ID scan not found"
+                })
+        else:
+            all_passed = False
+            validation_results.append({
+                "check": "Identity Chain: Step 3 ↔ Step 8 Match (ID == OD)",
+                "passed": False,
+                "message": "Prerequisites missing"
+            })
+        
+        # Check 7: Barcode uniqueness
+        if tri_scan_ok and step3_scan:
+            all_unique = True
+            for scan in step8_scans + [step3_scan]:
+                is_unique = await check_barcode_uniqueness(scan["barcode"], "COIL", work_order_id)
+                if not is_unique:
+                    all_unique = False
+                    break
+            
+            all_passed = all_passed and all_unique
+            validation_results.append({
+                "check": "Barcode Uniqueness (Plant-Wide)",
+                "passed": all_unique,
+                "message": "All barcodes unique" if all_unique else "Duplicates found"
+            })
+        
+        # Check 8: Coil NOT previously FG-labeled
+        existing_fg = await db.work_orders.find_one({
+            "coil_id": wo.get("coil_id"),
+            "fg_code": {"$exists": True, "$ne": None},
+            "packing_status": "COMPLETED",
+            "id": {"$ne": work_order_id}
+        })
+        
+        not_fg_labeled = existing_fg is None
+        all_passed = all_passed and not_fg_labeled
+        validation_results.append({
+            "check": "Coil NOT Previously FG-Labeled",
+            "passed": not_fg_labeled,
+            "message": f"Fresh coil" if not_fg_labeled else f"Already has FG: {existing_fg.get('fg_code')}"
+        })
+        
+        # Check 9: Station lock
+        station = await db.stations.find_one({
+            "mpl": wo.get("assigned_mpl"),
+            "station_code": wo.get("assigned_station")
+        })
+        station_ok = station and station.get("current_work_order_id") == work_order_id
+        all_passed = all_passed and station_ok
+        validation_results.append({
+            "check": "Station Lock Active",
+            "passed": station_ok,
+            "message": f"{wo.get('assigned_mpl')}-{wo.get('assigned_station')} locked" if station_ok else "Not locked"
+        })
+    
+    return {
+        "validation_passed": all_passed,
+        "validation_results": validation_results,
+        "message": f"✅ All {len(validation_results)} validations passed" if all_passed else f"❌ {sum(1 for v in validation_results if not v['passed'])} validation(s) failed"
+    }
+
 @api_router.post("/packing/execute-step")
 async def execute_step(step_data: StepExecution, current_user: Dict = Depends(get_current_user)):
     """
