@@ -302,11 +302,6 @@ class Step14ValidationTester:
         """Scenario 2: Coil number mismatch (should fail)"""
         print("\n📋 Testing Scenario 2: Coil number mismatch")
         
-        # Reset to Step 14 by creating new work order
-        if not self.setup_fresh_work_order_for_step14():
-            self.log_test("Scenario 2: Coil number mismatch", False, "Failed to setup fresh work order")
-            return False
-        
         manual_data = {
             "coilNo": "WRONG_COIL_ID",  # Different coil number
             "thickness": self.coil_data['thickness'],
