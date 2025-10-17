@@ -607,20 +607,50 @@ function StationWorkflow() {
                   {/* Display parsed barcode data for Step 3 and Step 8 */}
                   {(step.num === 3 || step.num === 8) && parsedBarcode && (
                     <div style={{ marginTop: '1rem', padding: '1rem', background: '#F0FDF4', border: '2px solid #10B981', borderRadius: '8px' }}>
-                      <h4 style={{ fontWeight: 600, marginBottom: '0.75rem', color: '#065F46' }}>📊 Scanned Coil Data</h4>
-                      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '0.5rem', fontSize: '0.875rem' }}>
-                        <div><strong>Coil ID:</strong> {parsedBarcode.coilId}</div>
-                        <div><strong>Thickness:</strong> {parsedBarcode.thickness}mm</div>
-                        <div><strong>Width:</strong> {parsedBarcode.width}mm</div>
-                        <div><strong>Diameter:</strong> {parsedBarcode.diameter}mm</div>
-                        <div><strong>Weight:</strong> {parsedBarcode.weight}t</div>
+                      <h4 style={{ fontWeight: 600, marginBottom: '0.75rem', color: '#065F46' }}>📊 Scanned Coil Data vs Database</h4>
+                      <div style={{ fontSize: '0.875rem' }}>
+                        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '0.5rem', marginBottom: '0.5rem', fontWeight: 600, borderBottom: '1px solid #D1FAE5', paddingBottom: '0.5rem' }}>
+                          <div>Parameter</div>
+                          <div>Scanned</div>
+                          <div>Database</div>
+                        </div>
+                        
+                        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '0.5rem', marginBottom: '0.25rem' }}>
+                          <div><strong>Coil ID:</strong></div>
+                          <div>{parsedBarcode.coilId}</div>
+                          <div>{workOrder.coil_id || '-'}</div>
+                        </div>
+                        
+                        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '0.5rem', marginBottom: '0.25rem', background: Math.abs(parsedBarcode.thickness - (workOrder.coil?.thickness || 0)) > 0.1 ? '#FEE2E2' : 'transparent', padding: '0.25rem', borderRadius: '4px' }}>
+                          <div><strong>Thickness:</strong></div>
+                          <div>{parsedBarcode.thickness}mm</div>
+                          <div>{workOrder.coil?.thickness}mm {Math.abs(parsedBarcode.thickness - (workOrder.coil?.thickness || 0)) > 0.1 && <span style={{ color: '#DC2626' }}>⚠️</span>}</div>
+                        </div>
+                        
+                        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '0.5rem', marginBottom: '0.25rem', background: Math.abs(parsedBarcode.width - (workOrder.coil?.width || 0)) > 2 ? '#FEE2E2' : 'transparent', padding: '0.25rem', borderRadius: '4px' }}>
+                          <div><strong>Width:</strong></div>
+                          <div>{parsedBarcode.width}mm</div>
+                          <div>{workOrder.coil?.width}mm {Math.abs(parsedBarcode.width - (workOrder.coil?.width || 0)) > 2 && <span style={{ color: '#DC2626' }}>⚠️</span>}</div>
+                        </div>
+                        
+                        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '0.5rem', marginBottom: '0.25rem', background: Math.abs(parsedBarcode.diameter - (workOrder.coil?.diameter || 0)) > 15 ? '#FEE2E2' : 'transparent', padding: '0.25rem', borderRadius: '4px' }}>
+                          <div><strong>Diameter:</strong></div>
+                          <div>{parsedBarcode.diameter}mm</div>
+                          <div>{workOrder.coil?.diameter}mm {Math.abs(parsedBarcode.diameter - (workOrder.coil?.diameter || 0)) > 15 && <span style={{ color: '#DC2626' }}>⚠️</span>}</div>
+                        </div>
+                        
+                        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '0.5rem', background: Math.abs(parsedBarcode.weight - (workOrder.coil?.net_weight || 0)) > 0.5 ? '#FEF3C7' : 'transparent', padding: '0.25rem', borderRadius: '4px' }}>
+                          <div><strong>Weight:</strong></div>
+                          <div>{parsedBarcode.weight}t</div>
+                          <div>{workOrder.coil?.net_weight}t {Math.abs(parsedBarcode.weight - (workOrder.coil?.net_weight || 0)) > 0.5 && <span style={{ color: '#D97706' }}>⚠️</span>}</div>
+                        </div>
                       </div>
                       
                       {/* Validation message */}
                       {workOrder.coil_id && (
                         <div style={{ marginTop: '0.75rem', padding: '0.75rem', background: parsedBarcode.coilId === workOrder.coil_id ? '#D1FAE5' : '#FEE2E2', borderRadius: '6px' }}>
                           {parsedBarcode.coilId === workOrder.coil_id ? (
-                            <span style={{ color: '#065F46', fontWeight: 600 }}>✓ Coil matches assigned coil ({workOrder.coil_id})</span>
+                            <span style={{ color: '#065F46', fontWeight: 600 }}>✓ Coil ID matches assigned coil</span>
                           ) : (
                             <span style={{ color: '#991B1B', fontWeight: 600 }}>⚠️ WARNING: Scanned coil ({parsedBarcode.coilId}) does NOT match assigned coil ({workOrder.coil_id})</span>
                           )}
