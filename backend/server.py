@@ -826,6 +826,63 @@ async def get_stations(mpl: str, current_user: Dict = Depends(get_current_user))
     stations = await db.stations.find({"mpl": mpl}, {"_id": 0}).sort("station_number", 1).to_list(20)
     return stations
 
+@api_router.post("/stations/unlock")
+async def unlock_station(unlock_req: StationUnlockRequest, current_user: Dict = Depends(get_current_user)):
+    """Supervisor endpoint to unlock a locked/occupied station"""
+    # Validate supervisor PIN
+    if not validate_supervisor_pin(unlock_req.supervisor_pin):
+        raise HTTPException(status_code=403, detail="Invalid supervisor PIN")
+    
+    # Find station
+    station = await db.stations.find_one({
+        "mpl": unlock_req.mpl,
+        "station_code": unlock_req.station
+    })
+    
+    if not station:
+        raise HTTPException(status_code=404, detail=f"Station {unlock_req.station} not found in {unlock_req.mpl}")
+    
+    # Get current work order if any
+    current_wo_id = station.get("current_work_order_id")
+    
+    # Unlock station
+    await db.stations.update_one(
+        {"mpl": unlock_req.mpl, "station_code": unlock_req.station},
+        {"$set": {
+            "state": "IDLE",
+            "current_work_order_id": None,
+            "current_coil_id": None,
+            "operator_id": None,
+            "locked_reason": None,
+            "updated_at": datetime.now(timezone.utc).isoformat()
+        }}
+    )
+    
+    # If there was a work order, mark it as aborted
+    if current_wo_id:
+        await db.work_orders.update_one(
+            {"id": current_wo_id},
+            {"$set": {
+                "packing_status": "ABORTED",
+                "updated_at": datetime.now(timezone.utc).isoformat()
+            }}
+        )
+    
+    # Log supervisor override
+    await log_audit(
+        current_user["sub"],
+        "SUPERVISOR_STATION_UNLOCK",
+        "STATION",
+        f"{unlock_req.mpl}-{unlock_req.station}",
+        old_value={"work_order_id": current_wo_id} if current_wo_id else None,
+        reason=unlock_req.reason
+    )
+    
+    return {
+        "message": f"Station {unlock_req.mpl}-{unlock_req.station} unlocked successfully",
+        "aborted_work_order": current_wo_id
+    }
+
 # Packing Workflow Routes
 @api_router.post("/packing/direct-start")
 async def direct_start_packing(start_data: DirectStartPacking, current_user: Dict = Depends(get_current_user)):
