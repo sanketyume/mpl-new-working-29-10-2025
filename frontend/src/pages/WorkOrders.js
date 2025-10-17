@@ -337,6 +337,7 @@ function WorkOrders() {
                   <th>Packing Style</th>
                   <th>Thickness</th>
                   <th>Width</th>
+                  <th>Diameter</th>
                   <th>Net Weight</th>
                   <th>Actions</th>
                 </tr>
@@ -358,6 +359,7 @@ function WorkOrders() {
                     <td>{wo.coil?.packing_style || '-'}</td>
                     <td>{wo.coil?.thickness}mm</td>
                     <td>{wo.coil?.width}mm</td>
+                    <td>{wo.coil?.diameter}mm</td>
                     <td>
                       <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
                         {wo.coil?.net_weight}t
