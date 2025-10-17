@@ -89,7 +89,7 @@ class Step14ValidationTester:
         response = requests.post(
             f"{self.base_url}/work-orders/assign",
             json={
-                "coil_ids": ["TEST14BUG"],
+                "coil_ids": [self.test_coil_id],
                 "mpl": "MPL1"
             },
             headers=self.get_headers()
