@@ -136,6 +136,11 @@ class Step14ValidationTester:
         
         if start_response.status_code != 200:
             print(f"❌ Failed to start packing: {start_response.status_code}")
+            try:
+                error_detail = start_response.json().get('detail', 'Unknown error')
+                print(f"   Error: {error_detail}")
+            except:
+                print(f"   Response: {start_response.text}")
             return None
         
         print("✅ Packing started successfully")
