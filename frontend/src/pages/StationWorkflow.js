@@ -16,7 +16,7 @@ const PACKING_STEPS = [
   { num: 5, name: 'Place Coil on Manual Station', type: 'confirm', description: 'Physical control matches digital lock' },
   { num: 6, name: 'Remove Duplicate ID Barcode', type: 'confirm', description: 'Remove ID sticker (duplicate of OD)' },
   { num: 7, name: 'Park ID Sticker on Station Board', type: 'confirm', description: 'Paste ID sticker on station board for custody' },
-  { num: 8, name: 'Link Coil ↔ Station (Tri-Scan)', type: 'multi_scan', scanTypes: ['OD', 'ID', 'STATION'], scanCount: 3, description: 'Scan: OD on coil + ID on board + Station board (identity chain validation)' },
+  { num: 8, name: 'Link Coil ↔ Station (Duo-Scan)', type: 'multi_scan', scanTypes: ['OD', 'STATION'], scanCount: 2, description: 'Scan: OD on coil + Station barcode (verify identity chain)' },
   { num: 9, name: 'System Validation', type: 'validation', description: 'Validate labels, link, identity chain' },
   { num: 10, name: 'Photo Evidence (Bare Stage)', type: 'photo', description: 'Photo showing OD on coil + ID on board (readable)' },
   { num: 11, name: 'Start Packing to Metal Jacketing', type: 'confirm', description: 'Progress only after identity & evidence locked' },
