@@ -923,7 +923,7 @@ class MPLSystemTester:
         # Find our assigned work order
         test_wo = None
         for wo in work_orders:
-            if wo.get('coil_id') == '24AC40006' and wo.get('packing_status') == 'NOT_STARTED':
+            if wo.get('coil_id') == test_coil_id and wo.get('packing_status') == 'NOT_STARTED':
                 test_wo = wo
                 break
 
