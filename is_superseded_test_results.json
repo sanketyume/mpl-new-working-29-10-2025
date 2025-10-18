@@ -1,0 +1,131 @@
+{
+  "timestamp": "2025-10-18T08:00:39.034669",
+  "test_type": "is_superseded_flag_validation",
+  "summary": {
+    "tests_run": 13,
+    "tests_passed": 5,
+    "success_rate": 38.46153846153847,
+    "overall_success": false
+  },
+  "detailed_results": [
+    {
+      "name": "Login as Operator",
+      "method": "POST",
+      "endpoint": "auth/login",
+      "expected_status": 200,
+      "actual_status": 200,
+      "success": true,
+      "user_role": null
+    },
+    {
+      "name": "Login as Admin",
+      "method": "POST",
+      "endpoint": "auth/login",
+      "expected_status": 200,
+      "actual_status": 200,
+      "success": true,
+      "user_role": null
+    },
+    {
+      "name": "Create Test Coil",
+      "method": "POST",
+      "endpoint": "coils/create-manual",
+      "expected_status": 200,
+      "actual_status": 200,
+      "success": true,
+      "user_role": "admin"
+    },
+    {
+      "name": "Direct Start Packing",
+      "method": "POST",
+      "endpoint": "packing/direct-start",
+      "expected_status": 200,
+      "actual_status": 400,
+      "success": false,
+      "user_role": "operator"
+    },
+    {
+      "name": "Step 3 - First Execution (Coil Scan)",
+      "method": "POST",
+      "endpoint": "packing/execute-step",
+      "expected_status": 200,
+      "actual_status": 422,
+      "success": false,
+      "user_role": "operator"
+    },
+    {
+      "name": "Step 4 - Net Weight",
+      "method": "POST",
+      "endpoint": "packing/execute-step",
+      "expected_status": 200,
+      "actual_status": 422,
+      "success": false,
+      "user_role": "operator"
+    },
+    {
+      "name": "Go Back to Step 3",
+      "method": "POST",
+      "endpoint": "packing/go-back/None",
+      "expected_status": 200,
+      "actual_status": 422,
+      "success": false,
+      "user_role": "operator"
+    },
+    {
+      "name": "Step 3 - Second Execution (Re-scan Same Coil)",
+      "method": "POST",
+      "endpoint": "packing/execute-step",
+      "expected_status": 200,
+      "actual_status": 422,
+      "success": false,
+      "user_role": "operator"
+    },
+    {
+      "name": "Get Step Data (Should Filter Superseded)",
+      "method": "GET",
+      "endpoint": "packing/step-data/None/3",
+      "expected_status": 200,
+      "actual_status": 404,
+      "success": false,
+      "user_role": "operator"
+    },
+    {
+      "name": "Internal Coil Packing Report",
+      "method": "GET",
+      "endpoint": "reports/coil-packing/TEST1760774438",
+      "expected_status": 200,
+      "actual_status": 404,
+      "success": false,
+      "user_role": "operator"
+    },
+    {
+      "name": "Customer Packing Report",
+      "method": "GET",
+      "endpoint": "reports/coil-packing-customer/TEST1760774438",
+      "expected_status": 404,
+      "actual_status": 404,
+      "success": true,
+      "user_role": "operator"
+    },
+    {
+      "name": "Progress to Step 6",
+      "method": "POST",
+      "endpoint": "packing/execute-step",
+      "expected_status": 200,
+      "actual_status": 422,
+      "success": false,
+      "user_role": "operator"
+    },
+    {
+      "name": "Get All Step Data",
+      "method": "GET",
+      "endpoint": "packing/step-data/None",
+      "expected_status": 200,
+      "actual_status": 200,
+      "success": true,
+      "user_role": "operator"
+    }
+  ],
+  "work_order_id": null,
+  "coil_id": "TEST1760774438"
+}
