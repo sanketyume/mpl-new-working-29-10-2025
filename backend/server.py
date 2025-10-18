@@ -2475,23 +2475,8 @@ async def execute_step(step_data: StepExecution, current_user: Dict = Depends(ge
     
     # ===== STEP 21-22: Manual operations and FG generation =====
     elif step_data.step_number in [21, 22]:
-        if step_data.step_number == 22:
-            # Generate FG sticker (unique barcode)
-            fg_code = f"FG{uuid.uuid4().hex[:12].upper()}"
-            
-            # Check uniqueness (exclude current work order for redo scenarios)
-            is_unique = await check_barcode_uniqueness(fg_code, "FG", step_data.work_order_id)
-            while not is_unique:
-                fg_code = f"FG{uuid.uuid4().hex[:12].upper()}"
-                is_unique = await check_barcode_uniqueness(fg_code, "FG", step_data.work_order_id)
-            
-            # Store FG code in work order
-            await db.work_orders.update_one(
-                {"id": step_data.work_order_id},
-                {"$set": {"fg_code": fg_code, "updated_at": datetime.now(timezone.utc).isoformat()}}
-            )
-            
-            response_data["fg_code"] = fg_code
+        # Step 21 is manual, Step 22 waits for FG label generation via separate endpoint
+        pass
     
     # ===== STEP 23: Scan FG Sticker + Metal Jacket Sticker (DUO-SCAN) =====
     elif step_data.step_number == 23:
