@@ -114,6 +114,82 @@ function StationWorkflow() {
     }
   };
 
+  // Load FG Label data for Step 22
+  const loadFgLabel = async () => {
+    try {
+      const response = await axios.get(`${API}/packing/fg-label/${workOrderId}`);
+      if (response.data.exists) {
+        setFgLabelData(response.data.label);
+        setFgLabelExists(true);
+        setGeneratedFgCode(response.data.label.fg_code);
+      } else {
+        setFgLabelData(response.data.label_data);
+        setFgLabelExists(false);
+      }
+    } catch (error) {
+      console.error('Failed to load FG label:', error);
+      toast({
+        title: "Error",
+        description: error.response?.data?.detail || "Failed to load FG label data",
+        variant: "destructive"
+      });
+    }
+  };
+
+  const generateFgLabel = async (regenerate = false) => {
+    setFgGenerating(true);
+    try {
+      const response = await axios.post(
+        `${API}/packing/fg-label/generate/${workOrderId}?regenerate=${regenerate}`
+      );
+      setFgLabelData(response.data.fg_label);
+      setGeneratedFgCode(response.data.fg_label.fg_code);
+      setFgLabelExists(true);
+      setShowFgPreview(false);
+      toast({
+        title: "Success",
+        description: `FG Label ${regenerate ? 'regenerated' : 'generated'} successfully: ${response.data.fg_label.fg_code}`
+      });
+    } catch (error) {
+      console.error('Failed to generate FG label:', error);
+      toast({
+        title: "Error",
+        description: error.response?.data?.detail || "Failed to generate FG label",
+        variant: "destructive"
+      });
+    } finally {
+      setFgGenerating(false);
+    }
+  };
+
+  const printFgLabel = async () => {
+    setFgPrinting(true);
+    try {
+      const response = await axios.post(`${API}/packing/fg-label/print/${workOrderId}`);
+      toast({
+        title: "Success",
+        description: `FG Label sent to printer. Job ID: ${response.data.printer_response.job_id}`
+      });
+      // Reload to update print count
+      await loadFgLabel();
+    } catch (error) {
+      console.error('Failed to print FG label:', error);
+      toast({
+        title: "Error",
+        description: error.response?.data?.detail || "Failed to print FG label",
+        variant: "destructive"
+      });
+    } finally {
+      setFgPrinting(false);
+    }
+  };
+
+  useEffect(() => {
+    if (workOrderId && currentStep === 22) {
+      loadFgLabel();
+    }
+  }, [workOrderId, currentStep]);
+
   useEffect(() => {
     // Fetch photos when on a photo step
     const step = PACKING_STEPS.find(s => s.num === currentStep);
