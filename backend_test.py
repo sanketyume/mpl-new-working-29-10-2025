@@ -868,7 +868,8 @@ class MPLSystemTester:
         print("   Testing complete step re-execution scenario with weight deduplication")
 
         # First, create a new coil for testing
-        test_coil_id = "24AC99999"  # Use a unique coil ID
+        import time
+        test_coil_id = f"24AC{int(time.time()) % 100000}"  # Use a unique coil ID based on timestamp
         create_coil_success, _ = self.run_test(
             "Create Test Coil for Weight Deduplication",
             "POST",
