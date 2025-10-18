@@ -875,7 +875,7 @@ class MPLSystemTester:
             200,
             data={
                 "mpl": "MPL1",
-                "station": "MPS15",
+                "station": "MPS4",
                 "operator_id": "test-weight-dedup"
             },
             user_role='operator'
