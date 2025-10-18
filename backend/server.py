@@ -4193,6 +4193,12 @@ async def execute_step(step_data: StepExecution, current_user: Dict = Depends(ge
                     "updated_at": datetime.now(timezone.utc).isoformat()
                 }}
             )
+        
+        # Broadcast packing completed for real-time dashboard updates
+        await manager.broadcast({
+            "type": "packing_completed",
+            "work_order_id": step_data.work_order_id
+        })
     
     await db.work_orders.update_one({"id": step_data.work_order_id}, {"$set": update_data})
     
