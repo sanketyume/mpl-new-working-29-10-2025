@@ -1796,14 +1796,21 @@ async def print_fg_label(work_order_id: str, current_user: Dict = Depends(get_cu
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Printer API error: {str(e)}")
 
-@api_router.get("/reports/coil-packing/{work_order_id}")
-async def get_coil_packing_report(work_order_id: str, current_user: Dict = Depends(get_current_user)):
-    """Generate comprehensive coil packing report data"""
+@api_router.get("/reports/coil-packing/{coil_id}")
+async def get_coil_packing_report(coil_id: str, current_user: Dict = Depends(get_current_user)):
+    """Generate comprehensive coil packing report data by Coil ID"""
     
-    # Get work order
-    wo = await db.work_orders.find_one({"id": work_order_id}, {"_id": 0})
+    # Get the most recent completed work order for this coil
+    wo = await db.work_orders.find_one(
+        {"coil_id": coil_id, "packing_status": "COMPLETED"},
+        {"_id": 0},
+        sort=[("completed_at", -1)]
+    )
+    
     if not wo:
-        raise HTTPException(status_code=404, detail="Work order not found")
+        raise HTTPException(status_code=404, detail=f"No completed work order found for Coil ID: {coil_id}")
+    
+    work_order_id = wo["id"]
     
     # Get coil data
     coil = wo.get("coil", {})
@@ -1878,7 +1885,7 @@ async def get_coil_packing_report(work_order_id: str, current_user: Dict = Depen
     
     # Compile report
     report = {
-        "report_id": f"RPT-{work_order_id[:8].upper()}",
+        "report_id": f"RPT-{coil_id}",
         "generated_at": datetime.now(timezone.utc).isoformat(),
         "generated_by": current_user.get("name", current_user["sub"]),
         "work_order": {
