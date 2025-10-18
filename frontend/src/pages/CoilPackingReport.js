@@ -11,20 +11,20 @@ import { Label } from '../components/ui/label';
 function CoilPackingReport() {
   const { user } = useContext(AuthContext);
   const navigate = useNavigate();
-  const [workOrderId, setWorkOrderId] = useState('');
+  const [coilId, setCoilId] = useState('');
   const [report, setReport] = useState(null);
   const [loading, setLoading] = useState(false);
   const reportRef = useRef();
 
   const fetchReport = async () => {
-    if (!workOrderId) {
-      toast.error('Please enter a Work Order ID');
+    if (!coilId) {
+      toast.error('Please enter a Coil ID');
       return;
     }
 
     setLoading(true);
     try {
-      const response = await axios.get(`${API}/reports/coil-packing/${workOrderId}`);
+      const response = await axios.get(`${API}/reports/coil-packing/${coilId}`);
       setReport(response.data);
       toast.success('Report generated successfully');
     } catch (error) {
