@@ -3,7 +3,7 @@ import { useParams, useNavigate, Link } from 'react-router-dom';
 import { AuthContext, API } from '../App';
 import axios from 'axios';
 import { toast } from 'sonner';
-import { LayoutDashboard, Package, BarChart3, FileText, Camera, Scale, Printer, CheckCircle, AlertCircle, ArrowRight, ArrowLeft } from 'lucide-react';
+import { LayoutDashboard, Package, BarChart3, FileText, Camera, Scale, Printer, CheckCircle, AlertCircle, ArrowRight, ArrowLeft, Shield, User, Clock } from 'lucide-react';
 import { Button } from '../components/ui/button';
 import { Input } from '../components/ui/input';
 import { Label } from '../components/ui/label';
