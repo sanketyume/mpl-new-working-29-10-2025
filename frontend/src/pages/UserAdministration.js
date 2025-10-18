@@ -222,6 +222,10 @@ function UserAdministration() {
               User Admin
             </Link>
           )}
+          <Link to="/profile" className="nav-item" data-testid="nav-profile">
+            <FileText size={20} />
+            Profile
+          </Link>
         </nav>
         <div className="sidebar-footer">
           <div className="user-info">
