@@ -1465,6 +1465,229 @@ async def validate_step_only(work_order_id: str, step_number: int, current_user:
         "message": f"✅ All {len(validation_results)} validations passed" if all_passed else f"❌ {sum(1 for v in validation_results if not v['passed'])} validation(s) failed"
     }
 
+@api_router.get("/packing/fg-label/{work_order_id}")
+async def get_fg_label(work_order_id: str, current_user: Dict = Depends(get_current_user)):
+    """Get or generate FG label data for preview/confirmation"""
+    wo = await db.work_orders.find_one({"id": work_order_id})
+    if not wo:
+        raise HTTPException(status_code=404, detail="Work order not found")
+    
+    # Check if FG label already exists
+    existing_label = await db.fg_labels.find_one({"work_order_id": work_order_id}, {"_id": 0})
+    
+    if existing_label:
+        return {
+            "exists": True,
+            "label": existing_label,
+            "message": "FG Label already generated. You can reprint or regenerate."
+        }
+    
+    # Get coil data
+    coil = wo.get("coil")
+    if not coil:
+        raise HTTPException(status_code=400, detail="Coil data not found in work order")
+    
+    # Get Step 3 scan for coil barcode
+    step3_scan = await db.scans.find_one({
+        "work_order_id": work_order_id,
+        "step_number": 3
+    })
+    
+    # Get Step 15 jacket scan
+    step15_jacket = await db.scans.find_one({
+        "work_order_id": work_order_id,
+        "step_number": 15,
+        "scan_type": "JACKET"
+    })
+    
+    # Get net weight
+    net_weight_record = await db.weights.find_one({
+        "work_order_id": work_order_id,
+        "weight_type": "NET"
+    })
+    
+    # Get gross weight
+    gross_weight_record = await db.weights.find_one({
+        "work_order_id": work_order_id,
+        "weight_type": "GROSS"
+    })
+    
+    if not all([step3_scan, net_weight_record, gross_weight_record]):
+        raise HTTPException(
+            status_code=400,
+            detail="Missing required data. Ensure Steps 3, 4, and 20 are completed."
+        )
+    
+    # Prepare FG label data
+    label_data = {
+        "coil_id": wo["coil_id"],
+        "thickness": coil.get("thickness"),
+        "width": coil.get("width"),
+        "diameter": coil.get("diameter"),
+        "net_weight": net_weight_record["weight_value"],
+        "gross_weight": gross_weight_record["weight_value"],
+        "coil_barcode": step3_scan["barcode"],
+        "jacket_barcode": step15_jacket["barcode"] if step15_jacket else None,
+        "mpl": wo.get("assigned_mpl"),
+        "station": wo.get("assigned_station"),
+        "packing_style": wo.get("packing_style"),
+        "operator_id": wo.get("operator_id")
+    }
+    
+    return {
+        "exists": False,
+        "label_data": label_data,
+        "message": "FG Label data generated. Please confirm to create label."
+    }
+
+@api_router.post("/packing/fg-label/generate/{work_order_id}")
+async def generate_fg_label(work_order_id: str, regenerate: bool = False, current_user: Dict = Depends(get_current_user)):
+    """Generate and save FG label"""
+    wo = await db.work_orders.find_one({"id": work_order_id})
+    if not wo:
+        raise HTTPException(status_code=404, detail="Work order not found")
+    
+    # Check if label already exists
+    existing_label = await db.fg_labels.find_one({"work_order_id": work_order_id})
+    
+    if existing_label and not regenerate:
+        raise HTTPException(
+            status_code=400,
+            detail="FG Label already exists. Set regenerate=true to create a new one."
+        )
+    
+    # Get label data
+    label_response = await get_fg_label(work_order_id, current_user)
+    label_data = label_response.get("label_data") or label_response.get("label", {})
+    
+    # Generate unique FG code
+    fg_code = f"FG{uuid.uuid4().hex[:12].upper()}"
+    
+    # Check uniqueness
+    is_unique = await check_barcode_uniqueness(fg_code, "FG", work_order_id)
+    while not is_unique:
+        fg_code = f"FG{uuid.uuid4().hex[:12].upper()}"
+        is_unique = await check_barcode_uniqueness(fg_code, "FG", work_order_id)
+    
+    # Create FG label record
+    fg_label = {
+        "id": str(uuid.uuid4()),
+        "work_order_id": work_order_id,
+        "fg_code": fg_code,
+        "coil_id": label_data["coil_id"],
+        "thickness": label_data["thickness"],
+        "width": label_data["width"],
+        "diameter": label_data["diameter"],
+        "net_weight": label_data["net_weight"],
+        "gross_weight": label_data["gross_weight"],
+        "coil_barcode": label_data["coil_barcode"],
+        "jacket_barcode": label_data.get("jacket_barcode"),
+        "mpl": label_data["mpl"],
+        "station": label_data["station"],
+        "packing_style": label_data["packing_style"],
+        "operator_id": label_data["operator_id"],
+        "created_by": current_user["sub"],
+        "created_at": datetime.now(timezone.utc).isoformat(),
+        "print_count": 0,
+        "last_printed_at": None
+    }
+    
+    # Delete old label if regenerating
+    if regenerate and existing_label:
+        await db.fg_labels.delete_one({"work_order_id": work_order_id})
+    
+    # Save new label
+    await db.fg_labels.insert_one(fg_label)
+    
+    # Update work order with FG code
+    await db.work_orders.update_one(
+        {"id": work_order_id},
+        {"$set": {"fg_code": fg_code, "updated_at": datetime.now(timezone.utc).isoformat()}}
+    )
+    
+    # Log audit
+    await log_audit(
+        current_user["sub"],
+        "GENERATE_FG_LABEL" if not regenerate else "REGENERATE_FG_LABEL",
+        "FG_LABEL",
+        fg_label["id"],
+        new_value={"fg_code": fg_code, "coil_id": label_data["coil_id"]}
+    )
+    
+    return {
+        "message": "FG Label generated successfully",
+        "fg_label": fg_label
+    }
+
+@api_router.post("/packing/fg-label/print/{work_order_id}")
+async def print_fg_label(work_order_id: str, current_user: Dict = Depends(get_current_user)):
+    """Send FG label to printer API"""
+    # Get FG label
+    fg_label = await db.fg_labels.find_one({"work_order_id": work_order_id}, {"_id": 0})
+    if not fg_label:
+        raise HTTPException(status_code=404, detail="FG Label not found. Generate label first.")
+    
+    # Prepare printer payload
+    printer_payload = {
+        "label_type": "FG_COIL",
+        "fg_code": fg_label["fg_code"],
+        "coil_id": fg_label["coil_id"],
+        "thickness": fg_label["thickness"],
+        "width": fg_label["width"],
+        "diameter": fg_label["diameter"],
+        "net_weight": fg_label["net_weight"],
+        "gross_weight": fg_label["gross_weight"],
+        "mpl": fg_label["mpl"],
+        "station": fg_label["station"],
+        "timestamp": datetime.now(timezone.utc).isoformat()
+    }
+    
+    # TODO: Replace with actual printer API call
+    # For now, mock the printer API response
+    try:
+        # Simulated printer API call
+        # response = requests.post("http://printer-api/print", json=printer_payload, timeout=5)
+        # response.raise_for_status()
+        
+        # Mock success response
+        printer_response = {
+            "status": "success",
+            "printer_id": "FG_PRINTER_01",
+            "job_id": f"PRINT_{uuid.uuid4().hex[:8].upper()}",
+            "message": "Label sent to printer successfully"
+        }
+        
+        # Update print count and timestamp
+        await db.fg_labels.update_one(
+            {"work_order_id": work_order_id},
+            {
+                "$set": {
+                    "last_printed_at": datetime.now(timezone.utc).isoformat(),
+                    "last_printed_by": current_user["sub"]
+                },
+                "$inc": {"print_count": 1}
+            }
+        )
+        
+        # Log audit
+        await log_audit(
+            current_user["sub"],
+            "PRINT_FG_LABEL",
+            "FG_LABEL",
+            fg_label["id"],
+            new_value={"fg_code": fg_label["fg_code"], "printer_job": printer_response["job_id"]}
+        )
+        
+        return {
+            "message": "FG Label printed successfully",
+            "printer_response": printer_response,
+            "fg_code": fg_label["fg_code"],
+            "print_count": fg_label["print_count"] + 1
+        }
+        
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Printer API error: {str(e)}")
+
 @api_router.post("/packing/execute-step")
 async def execute_step(step_data: StepExecution, current_user: Dict = Depends(get_current_user)):
     """
