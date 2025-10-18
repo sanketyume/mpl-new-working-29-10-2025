@@ -1263,29 +1263,120 @@ function StationWorkflow() {
                 </div>
               )}
 
-              {/* Label Generation (Step 22) */}
+              {/* Label Generation (Step 22) - FG Label with Preview and Print */}
               {step?.type === 'label' && (
                 <div>
-                  <div style={{ padding: '1rem', background: '#F0FDF4', border: '2px solid #10B981', borderRadius: '8px', textAlign: 'center' }}>
-                    {generatedFgCode ? (
-                      <>
-                        <h4 style={{ fontWeight: 600, marginBottom: '0.5rem', color: '#065F46' }}>✅ FG Sticker Generated</h4>
+                  {fgLabelExists ? (
+                    /* Existing Label - Show Reprint/Regenerate Options */
+                    <div style={{ padding: '1.5rem', background: '#F0FDF4', border: '2px solid #10B981', borderRadius: '8px' }}>
+                      <div style={{ textAlign: 'center', marginBottom: '1rem' }}>
+                        <h4 style={{ fontWeight: 600, color: '#065F46', marginBottom: '0.5rem' }}>✅ FG Label Already Generated</h4>
                         <div style={{ fontSize: '1.5rem', fontWeight: 700, fontFamily: 'monospace', color: '#10B981', marginTop: '0.5rem' }}>
-                          {generatedFgCode}
+                          {fgLabelData?.fg_code}
                         </div>
-                        <div style={{ fontSize: '0.875rem', color: '#065F46', marginTop: '0.5rem' }}>
-                          This code will be used in Step 23
+                        {fgLabelData?.print_count > 0 && (
+                          <div style={{ fontSize: '0.875rem', color: '#065F46', marginTop: '0.25rem' }}>
+                            Printed {fgLabelData.print_count} time(s)
+                          </div>
+                        )}
+                      </div>
+                      
+                      {/* Label Data Preview */}
+                      <div style={{ background: 'white', padding: '1rem', borderRadius: '6px', marginBottom: '1rem', border: '1px solid #D1FAE5' }}>
+                        <div style={{ fontWeight: 600, marginBottom: '0.75rem', color: '#065F46' }}>Label Information:</div>
+                        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.5rem', fontSize: '0.875rem' }}>
+                          <div><strong>Coil ID:</strong> {fgLabelData?.coil_id}</div>
+                          <div><strong>Thickness:</strong> {fgLabelData?.thickness}mm</div>
+                          <div><strong>Width:</strong> {fgLabelData?.width}mm</div>
+                          <div><strong>Diameter:</strong> {fgLabelData?.diameter}mm</div>
+                          <div><strong>Net Weight:</strong> {fgLabelData?.net_weight}t</div>
+                          <div><strong>Gross Weight:</strong> {fgLabelData?.gross_weight}t</div>
                         </div>
-                      </>
-                    ) : (
-                      <>
-                        <h4 style={{ fontWeight: 600, marginBottom: '0.5rem', color: '#065F46' }}>Generate Final FG Sticker</h4>
-                        <div style={{ fontSize: '0.875rem', color: '#065F46' }}>
-                          Click Continue to generate unique FG barcode
+                      </div>
+                      
+                      {/* Action Buttons */}
+                      <div style={{ display: 'flex', gap: '0.5rem' }}>
+                        <Button 
+                          onClick={printFgLabel} 
+                          disabled={fgPrinting}
+                          style={{ flex: 1, background: '#10B981', color: 'white' }}
+                        >
+                          {fgPrinting ? 'Printing...' : '🖨️ Print Label'}
+                        </Button>
+                        <Button 
+                          onClick={() => generateFgLabel(true)} 
+                          disabled={fgGenerating}
+                          variant="outline"
+                          style={{ flex: 1 }}
+                        >
+                          {fgGenerating ? 'Regenerating...' : '🔄 Regenerate New FG'}
+                        </Button>
+                      </div>
+                    </div>
+                  ) : (
+                    /* No Label - Show Generate Button */
+                    <div style={{ padding: '1.5rem', background: '#FEF3C7', border: '2px solid #F59E0B', borderRadius: '8px' }}>
+                      <div style={{ textAlign: 'center', marginBottom: '1rem' }}>
+                        <h4 style={{ fontWeight: 600, color: '#92400E', marginBottom: '0.5rem' }}>Generate FG Label</h4>
+                        <div style={{ fontSize: '0.875rem', color: '#92400E' }}>
+                          Click below to preview and generate the FG label
                         </div>
-                      </>
-                    )}
-                  </div>
+                      </div>
+                      
+                      {showFgPreview && fgLabelData ? (
+                        /* Preview Mode */
+                        <div>
+                          <div style={{ background: 'white', padding: '1rem', borderRadius: '6px', marginBottom: '1rem', border: '1px solid #FDE68A' }}>
+                            <div style={{ fontWeight: 600, marginBottom: '0.75rem', color: '#92400E' }}>Preview Label Data:</div>
+                            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.5rem', fontSize: '0.875rem' }}>
+                              <div><strong>Coil ID:</strong> {fgLabelData.coil_id}</div>
+                              <div><strong>Thickness:</strong> {fgLabelData.thickness}mm</div>
+                              <div><strong>Width:</strong> {fgLabelData.width}mm</div>
+                              <div><strong>Diameter:</strong> {fgLabelData.diameter}mm</div>
+                              <div><strong>Net Weight:</strong> {fgLabelData.net_weight}t</div>
+                              <div><strong>Gross Weight:</strong> {fgLabelData.gross_weight}t</div>
+                            </div>
+                            <div style={{ marginTop: '0.75rem', padding: '0.5rem', background: '#FEF3C7', borderRadius: '4px', fontSize: '0.75rem', color: '#92400E' }}>
+                              <strong>Coil Barcode:</strong> {fgLabelData.coil_barcode}
+                            </div>
+                            {fgLabelData.jacket_barcode && (
+                              <div style={{ marginTop: '0.5rem', padding: '0.5rem', background: '#FEF3C7', borderRadius: '4px', fontSize: '0.75rem', color: '#92400E' }}>
+                                <strong>Jacket Barcode:</strong> {fgLabelData.jacket_barcode}
+                              </div>
+                            )}
+                          </div>
+                          
+                          <div style={{ display: 'flex', gap: '0.5rem' }}>
+                            <Button 
+                              onClick={() => generateFgLabel(false)} 
+                              disabled={fgGenerating}
+                              style={{ flex: 1, background: '#10B981', color: 'white' }}
+                            >
+                              {fgGenerating ? 'Generating...' : '✅ Confirm & Generate'}
+                            </Button>
+                            <Button 
+                              onClick={() => setShowFgPreview(false)} 
+                              variant="outline"
+                              style={{ flex: 1 }}
+                            >
+                              Cancel
+                            </Button>
+                          </div>
+                        </div>
+                      ) : (
+                        /* Initial State */
+                        <Button 
+                          onClick={() => {
+                            setShowFgPreview(true);
+                            loadFgLabel();
+                          }} 
+                          style={{ width: '100%', background: '#F59E0B', color: 'white' }}
+                        >
+                          📋 Preview Label Data
+                        </Button>
+                      )}
+                    </div>
+                  )}
                 </div>
               )}
 
