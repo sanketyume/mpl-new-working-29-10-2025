@@ -5098,6 +5098,133 @@ async def delete_packing_style(style_id: str, current_user: Dict = Depends(requi
     if not existing:
         raise HTTPException(status_code=404, detail="Packing style not found")
     
+
+
+# ===== AUDIT LOG ENDPOINTS (ISO 27001:2022 - A.8.15) =====
+
+@api_router.get("/audit-logs")
+async def get_audit_logs(
+    page: int = 1,
+    limit: int = 50,
+    user_id: str = None,
+    action: str = None,
+    entity_type: str = None,
+    start_date: str = None,
+    end_date: str = None,
+    current_user: Dict = Depends(require_role([UserRole.ADMIN, UserRole.MANAGER]))
+):
+    """
+    Get audit logs with pagination and filters (Admin/Manager only)
+    ISO 27001:2022 - A.8.15 (Logging)
+    2-year retention as per compliance requirements
+    """
+    # Build filter query
+    query = {}
+    
+    if user_id:
+        query["user_id"] = user_id
+    
+    if action:
+        query["action"] = action
+    
+    if entity_type:
+        query["entity_type"] = entity_type
+    
+    if start_date and end_date:
+        query["timestamp"] = {
+            "$gte": start_date,
+            "$lte": end_date
+        }
+    elif start_date:
+        query["timestamp"] = {"$gte": start_date}
+    elif end_date:
+        query["timestamp"] = {"$lte": end_date}
+    
+    # Get total count
+    total = await db.audit_logs.count_documents(query)
+    
+    # Get paginated logs
+    skip = (page - 1) * limit
+    logs = await db.audit_logs.find(query, {"_id": 0}).sort("timestamp", -1).skip(skip).limit(limit).to_list(None)
+    
+    # Get user details for display
+    user_ids = list(set([log["user_id"] for log in logs]))
+    users = await db.users.find({"id": {"$in": user_ids}}, {"_id": 0, "id": 1, "username": 1, "full_name": 1}).to_list(None)
+    user_map = {u["id"]: u for u in users}
+    
+    # Enrich logs with user details
+    for log in logs:
+        user = user_map.get(log["user_id"])
+        if user:
+            log["username"] = user["username"]
+            log["user_full_name"] = user["full_name"]
+    
+    return {
+        "logs": logs,
+        "total": total,
+        "page": page,
+        "limit": limit,
+        "pages": (total + limit - 1) // limit
+    }
+
+@api_router.get("/audit-logs/actions")
+async def get_audit_actions(current_user: Dict = Depends(require_role([UserRole.ADMIN, UserRole.MANAGER]))):
+    """Get distinct audit actions for filter dropdown"""
+    actions = await db.audit_logs.distinct("action")
+    return {"actions": sorted(actions)}
+
+@api_router.get("/audit-logs/entity-types")
+async def get_audit_entity_types(current_user: Dict = Depends(require_role([UserRole.ADMIN, UserRole.MANAGER]))):
+    """Get distinct entity types for filter dropdown"""
+    entity_types = await db.audit_logs.distinct("entity_type")
+    return {"entity_types": sorted(entity_types)}
+
+@api_router.get("/audit-logs/stats")
+async def get_audit_stats(current_user: Dict = Depends(require_role([UserRole.ADMIN, UserRole.MANAGER]))):
+    """Get audit log statistics"""
+    total_logs = await db.audit_logs.count_documents({})
+    
+    # Logs by action
+    actions_pipeline = [
+        {"$group": {"_id": "$action", "count": {"$sum": 1}}},
+        {"$sort": {"count": -1}},
+        {"$limit": 10}
+    ]
+    top_actions = await db.audit_logs.aggregate(actions_pipeline).to_list(None)
+    
+    # Logs by user
+    users_pipeline = [
+        {"$group": {"_id": "$user_id", "count": {"$sum": 1}}},
+        {"$sort": {"count": -1}},
+        {"$limit": 10}
+    ]
+    top_users_data = await db.audit_logs.aggregate(users_pipeline).to_list(None)
+    
+    # Get user details
+    user_ids = [u["_id"] for u in top_users_data]
+    users = await db.users.find({"id": {"$in": user_ids}}, {"_id": 0, "id": 1, "username": 1, "full_name": 1}).to_list(None)
+    user_map = {u["id"]: u for u in users}
+    
+    top_users = []
+    for item in top_users_data:
+        user = user_map.get(item["_id"])
+        top_users.append({
+            "user_id": item["_id"],
+            "username": user["username"] if user else "Unknown",
+            "full_name": user["full_name"] if user else "Unknown",
+            "count": item["count"]
+        })
+    
+    # Recent logs
+    recent_logs = await db.audit_logs.find({}, {"_id": 0}).sort("timestamp", -1).limit(10).to_list(None)
+    
+    return {
+        "total_logs": total_logs,
+        "top_actions": top_actions,
+        "top_users": top_users,
+        "recent_logs": recent_logs
+    }
+
     await db.packing_styles.delete_one({"id": style_id})
     await log_audit(current_user["sub"], "DELETE", "PACKING_STYLE", style_id, old_value=existing)
     return {"message": "Packing style deleted"}
