@@ -142,7 +142,7 @@ class IsSupersededTester:
         """Start a work order for testing"""
         print("\n🚀 Starting work order...")
         
-        # Create direct start work order
+        # Create direct start work order - use an available station
         success, response = self.run_test(
             "Direct Start Packing",
             "POST",
@@ -150,7 +150,7 @@ class IsSupersededTester:
             200,
             data={
                 "mpl": "MPL1",
-                "station": "MPS10",
+                "station": "MPS3",  # Use available station
                 "operator_id": "test-operator-superseded"
             },
             user_role='operator'
