@@ -2596,6 +2596,18 @@ async def print_fg_label(work_order_id: str, current_user: Dict = Depends(get_cu
             "message": "FG Label printed successfully",
             "printer_response": printer_response,
             "fg_code": fg_label["fg_code"],
+
+
+@api_router.get("/fg-labels/work-order/{work_order_id}")
+async def get_fg_label_by_work_order(work_order_id: str, current_user: Dict = Depends(get_current_user)):
+    """Get FG label for a specific work order"""
+    fg_label = await db.fg_labels.find_one({"work_order_id": work_order_id}, {"_id": 0})
+    
+    if not fg_label:
+        raise HTTPException(status_code=404, detail="FG label not found for this work order")
+    
+    return fg_label
+
             "print_count": fg_label["print_count"] + 1
         }
         
