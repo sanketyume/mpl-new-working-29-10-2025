@@ -77,6 +77,7 @@ function App() {
             <Route path="/station/:workOrderId" element={user ? <StationWorkflow /> : <Navigate to="/login" />} />
             <Route path="/manager-dashboard" element={user ? <ManagerDashboard /> : <Navigate to="/login" />} />
             <Route path="/reports" element={user ? <Reports /> : <Navigate to="/login" />} />
+            <Route path="/reports/coil-packing" element={user ? <CoilPackingReport /> : <Navigate to="/login" />} />
             <Route path="/packing-styles" element={user ? <PackingStyles /> : <Navigate to="/login" />} />
           </Routes>
         </BrowserRouter>
