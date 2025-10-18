@@ -1798,7 +1798,7 @@ async def print_fg_label(work_order_id: str, current_user: Dict = Depends(get_cu
 
 @api_router.get("/reports/coil-packing-customer/{coil_id}")
 async def get_coil_packing_customer_report(coil_id: str, current_user: Dict = Depends(get_current_user)):
-    """Generate customer-facing coil packing report with validated steps only"""
+    """Generate customer-facing coil packing report with all completed steps, actions, barcodes, photos, and timestamps"""
     
     # Get the most recent completed work order for this coil
     wo = await db.work_orders.find_one(
@@ -1816,47 +1816,81 @@ async def get_coil_packing_customer_report(coil_id: str, current_user: Dict = De
     # Get FG label
     fg_label = await db.fg_labels.find_one({"work_order_id": work_order_id}, {"_id": 0})
     
-    # Get validation steps (9, 16, 24, 27)
-    validation_steps = [9, 16, 24, 27]
-    validation_summary = []
-    
-    for step_num in validation_steps:
-        step_exec = await db.step_executions.find_one(
-            {"work_order_id": work_order_id, "step_number": step_num},
-            {"_id": 0}
-        )
-        if step_exec:
-            validation_summary.append({
-                "step_number": step_num,
-                "step_name": step_exec.get("step_name"),
-                "validation_results": step_exec.get("validation_results", []),
-                "validation_passed": step_exec.get("validation_passed", False),
-                "completed_at": step_exec.get("completed_at")
-            })
-    
-    # Get key photos (Step 10, 17, 26 - final quality evidence)
-    key_photos = []
-    for step_num in [10, 17, 26]:
-        photos = await db.photos.find(
-            {"work_order_id": work_order_id, "step_number": step_num},
-            {"_id": 0}
-        ).limit(2).to_list(None)
-        if photos:
-            key_photos.extend([{"step": step_num, "photo": p} for p in photos])
-    
-    # Get weights
-    net_weight = await db.weights.find_one(
-        {"work_order_id": work_order_id, "weight_type": "NET"},
+    # Get ALL step executions (customer wants all completed steps with actions)
+    step_executions = await db.step_executions.find(
+        {"work_order_id": work_order_id},
         {"_id": 0}
-    )
-    gross_weight = await db.weights.find_one(
-        {"work_order_id": work_order_id, "weight_type": "GROSS"},
-        {"_id": 0}
-    )
+    ).sort("step_number", 1).to_list(None)
     
-    # Get key scans
-    step3_scan = await db.scans.find_one({"work_order_id": work_order_id, "step_number": 3}, {"_id": 0})
-    step23_scans = await db.scans.find({"work_order_id": work_order_id, "step_number": 23}, {"_id": 0}).to_list(None)
+    # Get all scans
+    scans = await db.scans.find(
+        {"work_order_id": work_order_id},
+        {"_id": 0}
+    ).sort([("step_number", 1), ("timestamp", 1)]).to_list(None)
+    
+    # Get all weights
+    weights = await db.weights.find(
+        {"work_order_id": work_order_id},
+        {"_id": 0}
+    ).sort("timestamp", 1).to_list(None)
+    
+    # Get all photos
+    photos = await db.photos.find(
+        {"work_order_id": work_order_id},
+        {"_id": 0}
+    ).sort([("step_number", 1), ("timestamp", 1)]).to_list(None)
+    
+    # Build step-wise summary with all actions
+    step_summary = []
+    for step_exec in step_executions:
+        step_num = step_exec["step_number"]
+        step_name = step_exec.get("step_name", f"Step {step_num}")
+        
+        # Get scans for this step
+        step_scans = [s for s in scans if s["step_number"] == step_num]
+        
+        # Get photos for this step
+        step_photos = [p for p in photos if p["step_number"] == step_num]
+        
+        # Get weights for this step
+        step_weights = []
+        if step_num == 4:  # Net weight
+            net_weight = next((w for w in weights if w["weight_type"] == "NET"), None)
+            if net_weight:
+                step_weights.append(net_weight)
+        elif step_num == 20:  # Gross weight
+            gross_weight = next((w for w in weights if w["weight_type"] == "GROSS"), None)
+            if gross_weight:
+                step_weights.append(gross_weight)
+        
+        # Build step data
+        step_data = {
+            "step_number": step_num,
+            "step_name": step_name,
+            "status": step_exec.get("status"),
+            "operator_name": step_exec.get("operator_name"),
+            "completed_at": step_exec.get("completed_at"),
+            "actions_performed": [],
+            "barcodes_scanned": [{"type": s.get("scan_type"), "barcode": s.get("barcode")} for s in step_scans],
+            "photos_captured": len(step_photos),
+            "photos": step_photos,
+            "weights": step_weights,
+            "last_action_timestamp": step_exec.get("completed_at")
+        }
+        
+        # Add action descriptions
+        if step_scans:
+            step_data["actions_performed"].append(f"Scanned {len(step_scans)} barcode(s)")
+        if step_photos:
+            step_data["actions_performed"].append(f"Captured {len(step_photos)} photo(s)")
+        if step_weights:
+            step_data["actions_performed"].append(f"Recorded weight: {step_weights[0]['weight_value']}t")
+        if step_exec.get("validation_results"):
+            step_data["actions_performed"].append("System validation performed")
+        if not step_data["actions_performed"]:
+            step_data["actions_performed"].append("Step completed")
+        
+        step_summary.append(step_data)
     
     # Compile customer report
     report = {
@@ -1870,22 +1904,29 @@ async def get_coil_packing_customer_report(coil_id: str, current_user: Dict = De
             "thickness": coil.get("thickness"),
             "width": coil.get("width"),
             "diameter": coil.get("diameter"),
+            "net_weight": coil.get("net_weight"),
+            "gross_weight": coil.get("gross_weight"),
             "packing_style": wo.get("packing_style")
-        },
-        "weights": {
-            "net_weight": net_weight["weight_value"] if net_weight else None,
-            "gross_weight": gross_weight["weight_value"] if gross_weight else None,
-            "packing_material_weight": (gross_weight["weight_value"] - net_weight["weight_value"]) if (net_weight and gross_weight) else None
         },
         "fg_label": {
             "fg_code": fg_label["fg_code"] if fg_label else None,
-            "created_at": fg_label["created_at"] if fg_label else None
+            "created_at": fg_label["created_at"] if fg_label else None,
+            "print_count": fg_label.get("print_count", 0) if fg_label else 0
         },
-        "quality_validations": validation_summary,
-        "quality_photos": key_photos,
-        "packing_completed_at": wo.get("completed_at"),
-        "mpl": wo.get("assigned_mpl"),
-        "certifications": {\n"quality_checked": True,\n"identity_verified": True,\n"weight_verified": True\n        }\n    }\n    \n    return report\n\n@api_router.get(\"/reports/coil-packing/{coil_id}\")
+        "packing_summary": {
+            "total_steps_completed": len(step_executions),
+            "total_barcodes_scanned": len(scans),
+            "total_photos_captured": len(photos),
+            "packing_started_at": wo.get("started_at"),
+            "packing_completed_at": wo.get("completed_at"),
+            "assigned_mpl": wo.get("assigned_mpl")
+        },
+        "steps": step_summary
+    }
+    
+    return report
+
+@api_router.get("/reports/coil-packing/{coil_id}")
 async def get_coil_packing_report(coil_id: str, current_user: Dict = Depends(get_current_user)):
     """Generate comprehensive coil packing report data by Coil ID"""
     
