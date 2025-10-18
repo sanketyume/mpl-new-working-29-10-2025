@@ -1459,6 +1459,98 @@ async def validate_step_only(work_order_id: str, step_number: int, current_user:
         
         print(f"[DEBUG] validate-step endpoint - Step 16 validation complete. Total checks: {len(validation_results)}, All passed: {all_passed}")
     
+    elif step_number == 24:
+        # Step 24 validation logic - FG Label and Jacket Coil ID matching
+        print(f"[DEBUG] validate-step endpoint - Step 24 validation started")
+        
+        # Check 1: FG Label generated
+        fg_label = await db.fg_labels.find_one({"work_order_id": work_order_id})
+        fg_label_ok = fg_label is not None
+        all_passed = all_passed and fg_label_ok
+        validation_results.append({
+            "check": "Step 22: FG Label Generated",
+            "passed": fg_label_ok,
+            "message": f"FG Code: {fg_label['fg_code']}" if fg_label else "Not generated"
+        })
+        
+        # Check 2: Step 23 FG scan
+        step23_fg_scan = await db.scans.find_one({
+            "work_order_id": work_order_id,
+            "step_number": 23,
+            "scan_type": "FG"
+        })
+        fg_scan_ok = step23_fg_scan is not None
+        all_passed = all_passed and fg_scan_ok
+        validation_results.append({
+            "check": "Step 23: FG Scanned",
+            "passed": fg_scan_ok,
+            "message": f"Scanned: {step23_fg_scan['barcode']}" if step23_fg_scan else "Not scanned"
+        })
+        
+        # Check 3: Step 23 Jacket scan
+        step23_jacket_scan = await db.scans.find_one({
+            "work_order_id": work_order_id,
+            "step_number": 23,
+            "scan_type": "JACKET"
+        })
+        jacket_scan_ok = step23_jacket_scan is not None
+        all_passed = all_passed and jacket_scan_ok
+        validation_results.append({
+            "check": "Step 23: Jacket Scanned",
+            "passed": jacket_scan_ok,
+            "message": f"Scanned: {step23_jacket_scan['barcode'][:30]}..." if step23_jacket_scan else "Not scanned"
+        })
+        
+        # Check 4: CRITICAL - Coil ID Match
+        if fg_label and step23_jacket_scan:
+            pattern = r'^(\S+)'
+            jacket_match = re.match(pattern, step23_jacket_scan["barcode"])
+            jacket_coil_id = jacket_match.group(1) if jacket_match else step23_jacket_scan["barcode"]
+            fg_coil_id = fg_label.get("coil_id")
+            
+            coil_id_match = fg_coil_id and jacket_coil_id.upper() == fg_coil_id.upper()
+            all_passed = all_passed and coil_id_match
+            validation_results.append({
+                "check": "FG Label ↔ Jacket Coil ID Match",
+                "passed": coil_id_match,
+                "message": f"Both for Coil: {fg_coil_id}" if coil_id_match else f"FG: {fg_coil_id} ≠ Jacket: {jacket_coil_id}"
+            })
+        else:
+            all_passed = False
+            validation_results.append({
+                "check": "FG Label ↔ Jacket Coil ID Match",
+                "passed": False,
+                "message": "Missing FG label or Jacket scan"
+            })
+        
+        # Check 5: Net weight
+        net_weight = await db.weights.find_one({
+            "work_order_id": work_order_id,
+            "weight_type": "NET"
+        })
+        net_weight_ok = net_weight is not None
+        all_passed = all_passed and net_weight_ok
+        validation_results.append({
+            "check": "Net Weight Captured",
+            "passed": net_weight_ok,
+            "message": f"{net_weight['weight_value']}t" if net_weight else "Not captured"
+        })
+        
+        # Check 6: Gross weight
+        gross_weight = await db.weights.find_one({
+            "work_order_id": work_order_id,
+            "weight_type": "GROSS"
+        })
+        gross_weight_ok = gross_weight is not None
+        all_passed = all_passed and gross_weight_ok
+        validation_results.append({
+            "check": "Gross Weight Captured",
+            "passed": gross_weight_ok,
+            "message": f"{gross_weight['weight_value']}t" if gross_weight else "Not captured"
+        })
+        
+        print(f"[DEBUG] validate-step endpoint - Step 24 validation complete. Total checks: {len(validation_results)}, All passed: {all_passed}")
+    
     return {
         "validation_passed": all_passed,
         "validation_results": validation_results,
