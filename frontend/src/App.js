@@ -11,6 +11,7 @@ import StationWorkflow from './pages/StationWorkflow';
 import ManagerDashboard from './pages/ManagerDashboard';
 import Reports from './pages/Reports';
 import CoilPackingReport from './pages/CoilPackingReport';
+import CustomerPackingReport from './pages/CustomerPackingReport';
 import PackingStyles from './pages/PackingStyles';
 import './App.css';
 
