@@ -2773,28 +2773,109 @@ async def execute_step(step_data: StepExecution, current_user: Dict = Depends(ge
         response_data["fg_code"] = fg_scan["barcode"]
         response_data["jacket_barcode"] = jacket_scan["barcode"]
     
-    # ===== STEP 24: System Validation of FG & Jacket =====
+    # ===== STEP 24: System Validation of FG & Jacket (Coil ID Matching) =====
     elif step_data.step_number == 24:
         validation_results = []
+        all_passed = True
         
-        # Check FG code present
-        fg_present = wo.get("fg_code") is not None
-        validation_results.append({"check": "FG Code Generated", "passed": fg_present})
+        # Check 1: FG Label generated in Step 22
+        fg_label = await db.fg_labels.find_one({"work_order_id": step_data.work_order_id})
+        fg_label_ok = fg_label is not None
+        all_passed = all_passed and fg_label_ok
+        validation_results.append({
+            "check": "Step 22: FG Label Generated",
+            "passed": fg_label_ok,
+            "message": f"FG Code: {fg_label['fg_code']}" if fg_label else "Not generated"
+        })
         
-        # Check Step 23 scans
-        step23_scans = await db.scans.count_documents({"work_order_id": step_data.work_order_id, "step_number": 23})
-        validation_results.append({"check": "Step 23 FG+Jacket Scans", "passed": step23_scans == 2})
+        # Check 2: Step 23 FG scan
+        step23_fg_scan = await db.scans.find_one({
+            "work_order_id": step_data.work_order_id,
+            "step_number": 23,
+            "scan_type": "FG"
+        })
+        fg_scan_ok = step23_fg_scan is not None
+        all_passed = all_passed and fg_scan_ok
+        validation_results.append({
+            "check": "Step 23: FG Scanned",
+            "passed": fg_scan_ok,
+            "message": f"Scanned: {step23_fg_scan['barcode']}" if step23_fg_scan else "Not scanned"
+        })
         
-        # Check weights present
-        net_weight = await db.weights.find_one({"work_order_id": step_data.work_order_id, "weight_type": "NET"})
-        gross_weight = await db.weights.find_one({"work_order_id": step_data.work_order_id, "weight_type": "GROSS"})
-        validation_results.append({"check": "Weights Captured", "passed": net_weight is not None and gross_weight is not None})
+        # Check 3: Step 23 Jacket scan
+        step23_jacket_scan = await db.scans.find_one({
+            "work_order_id": step_data.work_order_id,
+            "step_number": 23,
+            "scan_type": "JACKET"
+        })
+        jacket_scan_ok = step23_jacket_scan is not None
+        all_passed = all_passed and jacket_scan_ok
+        validation_results.append({
+            "check": "Step 23: Jacket Scanned",
+            "passed": jacket_scan_ok,
+            "message": f"Scanned: {step23_jacket_scan['barcode'][:30]}..." if step23_jacket_scan else "Not scanned"
+        })
         
-        all_passed = all(v["passed"] for v in validation_results)
+        # Check 4: CRITICAL - Verify FG Label and Jacket are for the same Coil ID
+        if fg_label and step23_jacket_scan:
+            # Extract coil ID from jacket barcode
+            pattern = r'^(\S+)'
+            jacket_match = re.match(pattern, step23_jacket_scan["barcode"])
+            jacket_coil_id = jacket_match.group(1) if jacket_match else step23_jacket_scan["barcode"]
+            
+            # Get coil ID from FG label
+            fg_coil_id = fg_label.get("coil_id")
+            
+            coil_id_match = fg_coil_id and jacket_coil_id.upper() == fg_coil_id.upper()
+            all_passed = all_passed and coil_id_match
+            validation_results.append({
+                "check": "FG Label ↔ Jacket Coil ID Match",
+                "passed": coil_id_match,
+                "message": f"Both for Coil: {fg_coil_id}" if coil_id_match else f"FG: {fg_coil_id} ≠ Jacket: {jacket_coil_id}"
+            })
+        else:
+            all_passed = False
+            validation_results.append({
+                "check": "FG Label ↔ Jacket Coil ID Match",
+                "passed": False,
+                "message": "Missing FG label or Jacket scan"
+            })
+        
+        # Check 5: Net weight captured
+        net_weight = await db.weights.find_one({
+            "work_order_id": step_data.work_order_id,
+            "weight_type": "NET"
+        })
+        net_weight_ok = net_weight is not None
+        all_passed = all_passed and net_weight_ok
+        validation_results.append({
+            "check": "Net Weight Captured",
+            "passed": net_weight_ok,
+            "message": f"{net_weight['weight_value']}t" if net_weight else "Not captured"
+        })
+        
+        # Check 6: Gross weight captured
+        gross_weight = await db.weights.find_one({
+            "work_order_id": step_data.work_order_id,
+            "weight_type": "GROSS"
+        })
+        gross_weight_ok = gross_weight is not None
+        all_passed = all_passed and gross_weight_ok
+        validation_results.append({
+            "check": "Gross Weight Captured",
+            "passed": gross_weight_ok,
+            "message": f"{gross_weight['weight_value']}t" if gross_weight else "Not captured"
+        })
+        
         response_data["validation_results"] = validation_results
+        response_data["validation_passed"] = all_passed
         
         if not all_passed and not has_override:
-            raise HTTPException(status_code=400, detail="FG validation failed")
+            failed_checks = [v["check"] for v in validation_results if not v["passed"]]
+            raise HTTPException(
+                status_code=400,
+                detail=f"🚨 STEP 24 FG VALIDATION FAILED\n\nFailed checks:\n" + "\n".join(f"• {check}" for check in failed_checks) + "\n\n⚠️ This ensures correct labels are pasted on the coil.\n\nSupervisor override required to proceed."
+            )
     
     # ===== STEP 25-26: Final manual operations =====
     elif step_data.step_number in [25, 26]:
