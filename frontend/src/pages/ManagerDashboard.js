@@ -48,12 +48,18 @@ function ManagerDashboard() {
           </Link>
           {user?.role === 'ADMIN' && (
             <Link to="/user-administration" className="nav-item" data-testid="nav-user-admin">
-              <FileText size={20} />
+              <Shield size={20} />
               User Administration
             </Link>
           )}
+          {user?.role === 'ADMIN' && (
+            <Link to="/shift-settings" className="nav-item" data-testid="nav-shift-settings">
+              <Clock size={20} />
+              Shift Settings
+            </Link>
+          )}
           <Link to="/profile" className="nav-item" data-testid="nav-profile">
-            <FileText size={20} />
+            <User size={20} />
             Profile
           </Link>
         </nav>
