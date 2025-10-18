@@ -473,6 +473,7 @@ function WorkOrders() {
                 {paginatedWorkOrders.map((wo) => (
                   <tr key={wo.id} data-testid={`work-order-row-${wo.coil_id}`}>
                     <td><strong>{wo.coil_id}</strong></td>
+                    <td>{wo.coil?.customer || '-'}</td>
                     <td>
                       {wo.packing_status === 'UNASSIGNED' ? (
                         <span className="badge badge-secondary">-</span>
@@ -500,6 +501,23 @@ function WorkOrders() {
                           </button>
                         )}
                       </div>
+                    </td>
+                    <td>
+                      {fgLabels[wo.id] ? (
+                        <span style={{ 
+                          fontFamily: 'monospace', 
+                          fontSize: '0.875rem',
+                          padding: '0.25rem 0.5rem',
+                          background: '#DCFCE7',
+                          color: '#16A34A',
+                          borderRadius: '4px',
+                          fontWeight: 600
+                        }}>
+                          {fgLabels[wo.id].fg_code}
+                        </span>
+                      ) : (
+                        <span style={{ color: '#9CA3AF', fontSize: '0.875rem' }}>Pending Step 22</span>
+                      )}
                     </td>
                     <td>
                       <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
