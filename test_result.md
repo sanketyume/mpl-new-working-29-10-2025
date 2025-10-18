@@ -297,7 +297,6 @@ metadata:
 
 test_plan:
   current_focus:
-    - "Customer Packing Report Backend Endpoint"
     - "Customer Packing Report Implementation"
   stuck_tasks: []
   test_all: false
