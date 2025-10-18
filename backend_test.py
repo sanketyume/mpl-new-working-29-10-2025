@@ -1025,7 +1025,7 @@ class MPLSystemTester:
         go_back_success, _ = self.run_test(
             "Go Back to Step 3",
             "POST",
-            f"packing/go-back/{work_order_id}/3",
+            f"packing/go-back/{work_order_id}?target_step=3",
             200,
             user_role='operator'
         )
