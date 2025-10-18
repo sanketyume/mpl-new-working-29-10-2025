@@ -201,6 +201,18 @@ backend:
         agent: "main"
         comment: "User reported that when navigating from Step 15 back to Step 14 (or any step), previously entered values are empty. Fixed for Step 14 by: (1) Adding manual_data to /packing/step-data/{work_order_id} endpoint, (2) Adding manual_data retrieval from step_executions in /packing/step-data/{work_order_id}/{step_number} endpoint, (3) Updated loadPreviousStepData function to handle manual_entry type and populate manualData state. Need to verify this works for all step types (scans, weights, photos, manual_entry)."
 
+  - task: "Customer Packing Report Backend Endpoint"
+    implemented: true
+    working: "NA"
+    file: "/app/backend/server.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: true
+    status_history:
+      - working: "NA"
+        agent: "main"
+        comment: "Enhanced /api/reports/coil-packing-customer/{coil_id} endpoint to return comprehensive customer-facing report. Features: (1) All completed steps with step name, status, operator, and timestamps, (2) Actions performed at each step with descriptions, (3) Complete barcode scan history with types, (4) Photo records per step with timestamps, (5) Weight recordings with device and timestamp info, (6) Coil details, FG label info, and packing summary with totals. Returns all data needed for customer-facing report with professional formatting."
+
 frontend:
   - task: "Update StationWorkflow for multi-scan UI (Step 8, 15, 20, 23)"
     implemented: true
