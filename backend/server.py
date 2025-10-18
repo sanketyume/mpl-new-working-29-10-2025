@@ -2716,13 +2716,29 @@ async def execute_step(step_data: StepExecution, current_user: Dict = Depends(ge
         if not all([fg_scan, jacket_scan]):
             raise HTTPException(status_code=400, detail="Missing FG or JACKET scan")
         
-        # Validate FG code matches generated one
+        # Validate FG code matches generated one from Step 22
         wo_fg = wo.get("fg_code")
         if not wo_fg:
             raise HTTPException(status_code=400, detail="FG code not generated. Complete Step 22 first.")
         
         if fg_scan["barcode"] != wo_fg:
             raise HTTPException(status_code=400, detail=f"Scanned FG '{fg_scan['barcode']}' ≠ generated FG '{wo_fg}'")
+        
+        # Validate jacket matches Step 20 jacket scan
+        step20_jacket = await db.scans.find_one({
+            "work_order_id": step_data.work_order_id,
+            "step_number": 20,
+            "scan_type": "JACKET"
+        })
+        
+        if step20_jacket:
+            if jacket_scan["barcode"].strip().upper() != step20_jacket["barcode"].strip().upper():
+                raise HTTPException(
+                    status_code=400,
+                    detail=f"🚨 JACKET MISMATCH\n\nStep 20 JACKET: {step20_jacket['barcode']}\nStep 23 JACKET: {jacket_scan['barcode']}\n\nMust scan the same jacket."
+                )
+        else:
+            raise HTTPException(status_code=400, detail="Step 20 jacket scan not found. Complete Step 20 first.")
         
         # Validate jacket identity chain
         jacket_id = jacket_scan["barcode"]
@@ -2734,6 +2750,12 @@ async def execute_step(step_data: StepExecution, current_user: Dict = Depends(ge
         is_unique = await check_barcode_uniqueness(fg_scan["barcode"], "FG", step_data.work_order_id)
         if not is_unique and not has_override:
             raise HTTPException(status_code=400, detail="FG barcode already used")
+        
+        # Delete existing Step 23 scans to prevent duplicates
+        await db.scans.delete_many({
+            "work_order_id": step_data.work_order_id,
+            "step_number": 23
+        })
         
         # Store scans
         for scan in scans:
@@ -2747,6 +2769,9 @@ async def execute_step(step_data: StepExecution, current_user: Dict = Depends(ge
                 "timestamp": datetime.now(timezone.utc).isoformat()
             }
             await db.scans.insert_one(scan_doc)
+        
+        response_data["fg_code"] = fg_scan["barcode"]
+        response_data["jacket_barcode"] = jacket_scan["barcode"]
     
     # ===== STEP 24: System Validation of FG & Jacket =====
     elif step_data.step_number == 24:
