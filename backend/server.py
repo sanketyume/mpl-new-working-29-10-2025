@@ -2598,8 +2598,9 @@ async def print_fg_label(work_order_id: str, current_user: Dict = Depends(get_cu
             "fg_code": fg_label["fg_code"],
             "print_count": fg_label["print_count"] + 1
         }
+        
     except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Failed to print label: {str(e)}")
+        raise HTTPException(status_code=500, detail=f"Printer API error: {str(e)}")
 
 @api_router.get("/fg-labels/work-order/{work_order_id}")
 async def get_fg_label_by_work_order(work_order_id: str, current_user: Dict = Depends(get_current_user)):
@@ -2610,12 +2611,6 @@ async def get_fg_label_by_work_order(work_order_id: str, current_user: Dict = De
         raise HTTPException(status_code=404, detail="FG label not found for this work order")
     
     return fg_label
-
-            "print_count": fg_label["print_count"] + 1
-        }
-        
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Printer API error: {str(e)}")
 
 @api_router.get("/reports/coil-packing-customer/{coil_id}")
 async def get_coil_packing_customer_report(coil_id: str, current_user: Dict = Depends(get_current_user)):
