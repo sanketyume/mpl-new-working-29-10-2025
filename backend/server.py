@@ -1738,6 +1738,8 @@ async def print_fg_label(work_order_id: str, current_user: Dict = Depends(get_cu
         "label_type": "FG_COIL",
         "fg_code": fg_label["fg_code"],
         "coil_id": fg_label["coil_id"],
+        "customer": fg_label.get("customer"),
+        "order_number": fg_label.get("order_number"),
         "thickness": fg_label["thickness"],
         "width": fg_label["width"],
         "diameter": fg_label["diameter"],
