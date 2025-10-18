@@ -1,14 +1,16 @@
 {
-  "timestamp": "2025-10-18T07:43:25.964540",
+  "timestamp": "2025-10-18T08:08:32.735024",
   "summary": {
-    "tests_run": 39,
-    "tests_passed": 34,
-    "success_rate": 87.17948717948718,
+    "tests_run": 36,
+    "tests_passed": 30,
+    "success_rate": 83.33333333333334,
     "failed_categories": [
+      "Work Orders",
       "Packing Workflow",
       "Direct Start Packing",
       "Regular Packing Step 8 Validation",
-      "Barcode Format Validation"
+      "Barcode Format Validation",
+      "Weight Deduplication (is_superseded Flag)"
     ]
   },
   "detailed_results": [
@@ -134,8 +136,8 @@
       "method": "POST",
       "endpoint": "work-orders/assign",
       "expected_status": 200,
-      "actual_status": 200,
-      "success": true,
+      "actual_status": 400,
+      "success": false,
       "user_role": "planner"
     },
     {
@@ -220,9 +222,9 @@
       "user_role": "admin"
     },
     {
-      "name": "Customer Report - In Progress Coil (BUG14T17607009719124)",
+      "name": "Customer Report - In Progress Coil (PENDING)",
       "method": "GET",
-      "endpoint": "reports/coil-packing-customer/BUG14T17607009719124",
+      "endpoint": "reports/coil-packing-customer/PENDING",
       "expected_status": 404,
       "actual_status": 404,
       "success": true,
@@ -278,51 +280,6 @@
       "method": "POST",
       "endpoint": "packing/direct-start",
       "expected_status": 200,
-      "actual_status": 200,
-      "success": true,
-      "user_role": "operator"
-    },
-    {
-      "name": "Direct Start Packing - Invalid MPL",
-      "method": "POST",
-      "endpoint": "packing/direct-start",
-      "expected_status": 400,
-      "actual_status": 400,
-      "success": true,
-      "user_role": "operator"
-    },
-    {
-      "name": "Direct Start Packing - Invalid Station",
-      "method": "POST",
-      "endpoint": "packing/direct-start",
-      "expected_status": 404,
-      "actual_status": 404,
-      "success": true,
-      "user_role": "operator"
-    },
-    {
-      "name": "Progress to Step 4",
-      "method": "POST",
-      "endpoint": "packing/execute-step",
-      "expected_status": 200,
-      "actual_status": 400,
-      "success": false,
-      "user_role": "operator"
-    },
-    {
-      "name": "Direct Start Packing - For Invalid Tests",
-      "method": "POST",
-      "endpoint": "packing/direct-start",
-      "expected_status": 200,
-      "actual_status": 200,
-      "success": true,
-      "user_role": "operator"
-    },
-    {
-      "name": "Progress WO2 to Step 4",
-      "method": "POST",
-      "endpoint": "packing/execute-step",
-      "expected_status": 200,
       "actual_status": 400,
       "success": false,
       "user_role": "operator"
@@ -358,6 +315,24 @@
       "name": "Create Direct Start for Barcode Testing",
       "method": "POST",
       "endpoint": "packing/direct-start",
+      "expected_status": 200,
+      "actual_status": 400,
+      "success": false,
+      "user_role": "operator"
+    },
+    {
+      "name": "Create Direct Start for Weight Deduplication Test",
+      "method": "POST",
+      "endpoint": "packing/direct-start",
+      "expected_status": 200,
+      "actual_status": 200,
+      "success": true,
+      "user_role": "operator"
+    },
+    {
+      "name": "Step 3 - Scan Coil (First Time)",
+      "method": "POST",
+      "endpoint": "packing/execute-step",
       "expected_status": 200,
       "actual_status": 400,
       "success": false,
