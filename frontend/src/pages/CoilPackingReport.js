@@ -85,12 +85,12 @@ function CoilPackingReport() {
       <div className="no-print" style={{ padding: '2rem', background: 'white', margin: '1rem 2rem', borderRadius: '8px', boxShadow: '0 1px 3px rgba(0,0,0,0.1)' }}>
         <div style={{ display: 'flex', gap: '1rem', alignItems: 'end' }}>
           <div style={{ flex: 1 }}>
-            <Label htmlFor="work-order-id">Work Order ID</Label>
+            <Label htmlFor="coil-id">Coil ID</Label>
             <Input
-              id="work-order-id"
-              placeholder="Enter Work Order ID"
-              value={workOrderId}
-              onChange={(e) => setWorkOrderId(e.target.value)}
+              id="coil-id"
+              placeholder="e.g., 24AC40001"
+              value={coilId}
+              onChange={(e) => setCoilId(e.target.value)}
               onKeyPress={(e) => e.key === 'Enter' && fetchReport()}
             />
           </div>
