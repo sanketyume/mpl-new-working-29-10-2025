@@ -331,6 +331,60 @@ async def validate_identity_chain(work_order_id: str, new_scan: str, step_number
         "scanned_coil_id": scanned_coil_id
     }
 
+
+async def mark_old_records_as_superseded(work_order_id: str, step_number: int):
+    """
+    Mark old records as superseded when a step is re-executed.
+    This maintains audit trail while ensuring reports show only latest data.
+    
+    Marks as superseded:
+    - step_executions for this step
+    - scans for this step
+    - photos for this step  
+    - weights for this step
+    """
+    # Mark old step executions as superseded
+    await db.step_executions.update_many(
+        {
+            "work_order_id": work_order_id,
+            "step_number": step_number,
+            "is_superseded": {"$exists": False}
+        },
+        {"$set": {"is_superseded": True, "superseded_at": datetime.now(timezone.utc).isoformat()}}
+    )
+    
+    # Mark old scans as superseded
+    await db.scans.update_many(
+        {
+            "work_order_id": work_order_id,
+            "step_number": step_number,
+            "is_superseded": {"$exists": False}
+        },
+        {"$set": {"is_superseded": True, "superseded_at": datetime.now(timezone.utc).isoformat()}}
+    )
+    
+    # Mark old photos as superseded
+    await db.photos.update_many(
+        {
+            "work_order_id": work_order_id,
+            "step_number": step_number,
+            "is_superseded": {"$exists": False}
+        },
+        {"$set": {"is_superseded": True, "superseded_at": datetime.now(timezone.utc).isoformat()}}
+    )
+    
+    # Mark old weights as superseded
+    await db.weights.update_many(
+        {
+            "work_order_id": work_order_id,
+            "step_number": step_number,
+            "is_superseded": {"$exists": False}
+        },
+        {"$set": {"is_superseded": True, "superseded_at": datetime.now(timezone.utc).isoformat()}}
+    )
+    
+    print(f"[DEBUG] Marked old records as superseded for work_order={work_order_id}, step={step_number}")
+
 class StationState(str, Enum):
     IDLE = "IDLE"
     OCCUPIED = "OCCUPIED"
