@@ -23,7 +23,7 @@ function Reports() {
       title: 'Coil Packing Report (Customer)',
       description: 'Professional report for customers with key packing information and quality validations',
       icon: FileText,
-      path: '/reports/coil-packing-customer',
+      path: '/reports/customer-packing',
       color: '#3B82F6',
       badge: 'For Customers'
     },
