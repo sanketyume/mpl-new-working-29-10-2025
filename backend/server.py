@@ -281,11 +281,12 @@ async def validate_identity_chain(work_order_id: str, new_scan: str, step_number
         "error_message": str (if invalid)
     }
     """
-    # Get Step 3 coil scan to establish identity
+    # Get Step 3 coil scan to establish identity (exclude superseded)
     step3_scan = await db.scans.find_one({
         "work_order_id": work_order_id,
         "step_number": 3,
-        "scan_type": "COIL"
+        "scan_type": "COIL",
+        "is_superseded": {"$ne": True}
     })
     
     if not step3_scan:
