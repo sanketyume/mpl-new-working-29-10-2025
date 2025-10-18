@@ -858,6 +858,301 @@ class MPLSystemTester:
 
         return all_tests_passed
 
+    def test_weight_deduplication_superseded_flag(self):
+        """Test is_superseded flag implementation for weight deduplication"""
+        if 'operator' not in self.tokens:
+            print("❌ Operator token not available for weight deduplication tests")
+            return False
+
+        print("\n🔍 Testing Weight Deduplication with is_superseded Flag...")
+        print("   Testing complete step re-execution scenario with weight deduplication")
+
+        # Create a direct start work order for testing
+        direct_start_success, direct_start_response = self.run_test(
+            "Create Direct Start for Weight Deduplication Test",
+            "POST",
+            "packing/direct-start",
+            200,
+            data={
+                "mpl": "MPL1",
+                "station": "MPS15",
+                "operator_id": "test-weight-dedup"
+            },
+            user_role='operator'
+        )
+
+        if not direct_start_success:
+            return False
+
+        work_order_id = direct_start_response.get('work_order_id')
+        print(f"   ✅ Created work order: {work_order_id}")
+
+        # Step 1: Execute Step 3 (scan coil) - First time
+        step3_success, _ = self.run_test(
+            "Step 3 - Scan Coil (First Time)",
+            "POST",
+            "packing/execute-step",
+            200,
+            data={
+                "work_order_id": work_order_id,
+                "step_number": 3,
+                "data": {
+                    "scan": "24AC40005 3.8X1300X1600 25.2",
+                    "scan_type": "COIL"
+                }
+            },
+            user_role='operator'
+        )
+
+        if not step3_success:
+            print("❌ Failed to execute Step 3 first time")
+            return False
+
+        # Step 2: Execute Step 4 (net weight) - First time
+        step4_first_success, _ = self.run_test(
+            "Step 4 - Net Weight (First Time)",
+            "POST",
+            "packing/execute-step",
+            200,
+            data={
+                "work_order_id": work_order_id,
+                "step_number": 4,
+                "data": {
+                    "weight": 25.2,
+                    "device": "Scale-001",
+                    "timestamp": datetime.now().isoformat()
+                }
+            },
+            user_role='operator'
+        )
+
+        if not step4_first_success:
+            print("❌ Failed to execute Step 4 first time")
+            return False
+
+        # Step 3: Check that we have 1 NET weight record
+        step_data_success, step_data_response = self.run_test(
+            "Check Step Data After First Weight",
+            "GET",
+            f"packing/step-data/{work_order_id}",
+            200,
+            user_role='operator'
+        )
+
+        if not step_data_success:
+            print("❌ Failed to get step data after first weight")
+            return False
+
+        # Verify we have exactly 1 NET weight
+        weights = step_data_response.get('weights', [])
+        net_weights = [w for w in weights if w.get('weight_type') == 'NET']
+        
+        if len(net_weights) != 1:
+            print(f"❌ Expected 1 NET weight after first execution, got {len(net_weights)}")
+            return False
+        
+        first_weight_value = net_weights[0]['weight_value']
+        print(f"   ✅ First NET weight recorded: {first_weight_value}t")
+
+        # Step 4: Go back to Step 3 (simulate operator going back)
+        # This is simulated by just executing Step 3 again
+        step3_second_success, _ = self.run_test(
+            "Step 3 - Scan Coil (Second Time - Go Back)",
+            "POST",
+            "packing/execute-step",
+            200,
+            data={
+                "work_order_id": work_order_id,
+                "step_number": 3,
+                "data": {
+                    "scan": "24AC40005 3.8X1300X1600 25.2",
+                    "scan_type": "COIL"
+                }
+            },
+            user_role='operator'
+        )
+
+        if not step3_second_success:
+            print("❌ Failed to execute Step 3 second time")
+            return False
+
+        # Step 5: Execute Step 4 (net weight) - Second time with DIFFERENT value
+        step4_second_success, _ = self.run_test(
+            "Step 4 - Net Weight (Second Time - Different Value)",
+            "POST",
+            "packing/execute-step",
+            200,
+            data={
+                "work_order_id": work_order_id,
+                "step_number": 4,
+                "data": {
+                    "weight": 25.5,  # Different weight value
+                    "device": "Scale-002",
+                    "timestamp": datetime.now().isoformat()
+                }
+            },
+            user_role='operator'
+        )
+
+        if not step4_second_success:
+            print("❌ Failed to execute Step 4 second time")
+            return False
+
+        # Step 6: Check that we have only 1 NET weight (old one should be superseded)
+        step_data_final_success, step_data_final_response = self.run_test(
+            "Check Step Data After Second Weight",
+            "GET",
+            f"packing/step-data/{work_order_id}",
+            200,
+            user_role='operator'
+        )
+
+        if not step_data_final_success:
+            print("❌ Failed to get step data after second weight")
+            return False
+
+        # Verify we still have exactly 1 NET weight (the latest one)
+        final_weights = step_data_final_response.get('weights', [])
+        final_net_weights = [w for w in final_weights if w.get('weight_type') == 'NET']
+        
+        if len(final_net_weights) != 1:
+            print(f"❌ CRITICAL: Expected 1 NET weight after re-execution, got {len(final_net_weights)}")
+            print(f"   This indicates weight deduplication is NOT working!")
+            for i, weight in enumerate(final_net_weights):
+                print(f"   Weight {i+1}: {weight['weight_value']}t, superseded: {weight.get('is_superseded', 'not set')}")
+            return False
+        
+        final_weight_value = final_net_weights[0]['weight_value']
+        
+        # Verify the weight value is the latest one (25.5, not 25.2)
+        if final_weight_value != 25.5:
+            print(f"❌ Expected latest weight value 25.5t, got {final_weight_value}t")
+            return False
+        
+        print(f"   ✅ Weight deduplication working: Only 1 NET weight with latest value {final_weight_value}t")
+
+        # Step 7: Test the same scenario for GROSS weight (Step 20)
+        # First, progress through steps to reach Step 20
+        print("   🔍 Testing GROSS weight deduplication (Step 20)...")
+        
+        # Progress through steps 5-19 to reach Step 20
+        progression_success = True
+        for step in range(5, 20):
+            if step in [8, 15]:  # Multi-scan steps need special handling
+                continue  # Skip for now to focus on weight testing
+            
+            step_success, _ = self.run_test(
+                f"Progress to Step {step + 1}",
+                "POST",
+                "packing/execute-step",
+                200,
+                data={
+                    "work_order_id": work_order_id,
+                    "step_number": step,
+                    "data": {"confirmation": True}
+                },
+                user_role='operator'
+            )
+            if not step_success:
+                # Some steps might fail due to missing prerequisites, that's OK for this test
+                continue
+
+        # Execute Step 20 (gross weight) - First time
+        step20_first_success, _ = self.run_test(
+            "Step 20 - Gross Weight (First Time)",
+            "POST",
+            "packing/execute-step",
+            200,
+            data={
+                "work_order_id": work_order_id,
+                "step_number": 20,
+                "data": {
+                    "scans": [
+                        {"type": "JACKET", "barcode": "24AC40005"},
+                        {"type": "GROSS", "barcode": "GROSS_WEIGHT"}
+                    ],
+                    "weight": 27.8,
+                    "device": "Scale-003"
+                }
+            },
+            user_role='operator'
+        )
+
+        # Execute Step 20 again with different weight
+        step20_second_success, _ = self.run_test(
+            "Step 20 - Gross Weight (Second Time - Different Value)",
+            "POST",
+            "packing/execute-step",
+            200,
+            data={
+                "work_order_id": work_order_id,
+                "step_number": 20,
+                "data": {
+                    "scans": [
+                        {"type": "JACKET", "barcode": "24AC40005"},
+                        {"type": "GROSS", "barcode": "GROSS_WEIGHT"}
+                    ],
+                    "weight": 28.1,  # Different gross weight
+                    "device": "Scale-004"
+                }
+            },
+            user_role='operator'
+        )
+
+        # Check GROSS weight deduplication
+        if step20_first_success or step20_second_success:
+            step_data_gross_success, step_data_gross_response = self.run_test(
+                "Check Step Data After Gross Weight Re-execution",
+                "GET",
+                f"packing/step-data/{work_order_id}",
+                200,
+                user_role='operator'
+            )
+
+            if step_data_gross_success:
+                gross_weights = step_data_gross_response.get('weights', [])
+                gross_weight_records = [w for w in gross_weights if w.get('weight_type') == 'GROSS']
+                
+                if len(gross_weight_records) == 1:
+                    print(f"   ✅ GROSS weight deduplication working: Only 1 GROSS weight")
+                elif len(gross_weight_records) > 1:
+                    print(f"   ❌ GROSS weight deduplication FAILED: {len(gross_weight_records)} GROSS weights found")
+                    return False
+
+        # Step 8: Test reports show only latest weights
+        print("   🔍 Testing reports show only latest weights...")
+        
+        # Test customer packing report
+        customer_report_success, customer_report_response = self.run_test(
+            "Customer Report - Weight Deduplication Check",
+            "GET",
+            f"reports/coil-packing-customer/24AC40005",
+            200,  # Might be 404 if coil not completed, that's OK
+            user_role='operator'
+        )
+
+        # Test internal step-data endpoint
+        step_data_check_success, step_data_check_response = self.run_test(
+            "Step Data Endpoint - Weight Deduplication Check",
+            "GET",
+            f"packing/step-data/{work_order_id}/4",
+            200,
+            user_role='operator'
+        )
+
+        if step_data_check_success:
+            step4_weights = step_data_check_response.get('weights', [])
+            step4_net_weights = [w for w in step4_weights if w.get('weight_type') == 'NET']
+            
+            if len(step4_net_weights) == 1:
+                print(f"   ✅ Step-specific data endpoint shows only 1 NET weight")
+            else:
+                print(f"   ❌ Step-specific data endpoint shows {len(step4_net_weights)} NET weights")
+                return False
+
+        print("   ✅ Weight deduplication test completed successfully")
+        return True
+
 def main():
     print("🚀 Starting MPL System Backend API Tests")
     print("=" * 50)
