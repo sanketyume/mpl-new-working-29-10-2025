@@ -4803,6 +4803,215 @@ async def get_dashboard_stats(current_user: Dict = Depends(get_current_user)):
         mpl_stats=mpl_stats
     )
 
+
+@api_router.get("/dashboard/stats/shift")
+async def get_dashboard_stats_with_shift(
+    shift_name: str = None,
+    comparison_mode: str = "none",  # "none", "shift", "day"
+    current_user: Dict = Depends(get_current_user)
+):
+    """
+    Get dashboard statistics with shift filtering and comparison
+    
+    Parameters:
+    - shift_name: Filter by specific shift (e.g., "Shift-A"), None for all shifts
+    - comparison_mode: "none", "shift" (current vs previous shift), "day" (current day vs previous day)
+    """
+    
+    # Get current shift if not specified
+    if not shift_name:
+        current_shift = await get_shift_for_timestamp(datetime.now(timezone.utc))
+        if current_shift:
+            shift_name = current_shift["name"]
+    
+    # Build base query for shift filtering
+    shift_filter = {}
+    if shift_name:
+        shift_filter["shift_name"] = shift_name
+    
+    # === CURRENT PERIOD STATS ===
+    
+    # For "shift" comparison: get current shift's start/end times today
+    # For "day" comparison: get today 00:00 to 23:59
+    now = datetime.now(timezone.utc)
+    
+    if comparison_mode == "shift" and shift_name:
+        # Get shift boundaries for today
+        current_start, current_end = await get_shift_boundaries(shift_name, now)
+        
+        # If shift crosses midnight and we're past midnight, use yesterday's shift
+        if current_end < now and now.hour < 12:
+            current_start = current_start - timedelta(days=1)
+            current_end = current_end - timedelta(days=1)
+    elif comparison_mode == "day":
+        current_start = now.replace(hour=0, minute=0, second=0, microsecond=0)
+        current_end = now.replace(hour=23, minute=59, second=59, microsecond=999999)
+    else:
+        # No time filtering, just shift filtering
+        current_start = None
+        current_end = None
+    
+    # Build time filter
+    time_filter = {}
+    if current_start and current_end:
+        time_filter["completed_at"] = {
+            "$gte": current_start.isoformat(),
+            "$lte": current_end.isoformat()
+        }
+    
+    # Current stats
+    current_query = {**shift_filter, **time_filter, "packing_status": "COMPLETED"}
+    completed_current = await db.work_orders.count_documents(current_query)
+    
+    in_progress_query = {**shift_filter, "packing_status": "IN_PROGRESS"}
+    in_progress = await db.work_orders.count_documents(in_progress_query)
+    
+    # Average pack time for current period
+    completed_orders_current = await db.work_orders.find(
+        {**current_query, "started_at": {"$exists": True}},
+        {"_id": 0}
+    ).to_list(100)
+    
+    avg_pack_time_current = 0
+    if completed_orders_current:
+        times = []
+        for order in completed_orders_current:
+            if isinstance(order.get("started_at"), str) and isinstance(order.get("completed_at"), str):
+                start = datetime.fromisoformat(order["started_at"])
+                end = datetime.fromisoformat(order["completed_at"])
+                times.append((end - start).total_seconds() / 60)
+        if times:
+            avg_pack_time_current = sum(times) / len(times)
+    
+    # === COMPARISON PERIOD STATS ===
+    comparison_stats = None
+    
+    if comparison_mode == "shift" and shift_name:
+        # Get previous shift occurrence (yesterday same shift)
+        prev_start = current_start - timedelta(days=1)
+        prev_end = current_end - timedelta(days=1)
+        
+        prev_time_filter = {
+            "completed_at": {
+                "$gte": prev_start.isoformat(),
+                "$lte": prev_end.isoformat()
+            }
+        }
+        
+        prev_query = {**shift_filter, **prev_time_filter, "packing_status": "COMPLETED"}
+        completed_prev = await db.work_orders.count_documents(prev_query)
+        
+        completed_orders_prev = await db.work_orders.find(
+            {**prev_query, "started_at": {"$exists": True}},
+            {"_id": 0}
+        ).to_list(100)
+        
+        avg_pack_time_prev = 0
+        if completed_orders_prev:
+            times_prev = []
+            for order in completed_orders_prev:
+                if isinstance(order.get("started_at"), str) and isinstance(order.get("completed_at"), str):
+                    start = datetime.fromisoformat(order["started_at"])
+                    end = datetime.fromisoformat(order["completed_at"])
+                    times_prev.append((end - start).total_seconds() / 60)
+            if times_prev:
+                avg_pack_time_prev = sum(times_prev) / len(times_prev)
+        
+        comparison_stats = {
+            "period": "previous_shift",
+            "completed": completed_prev,
+            "avg_pack_time_minutes": round(avg_pack_time_prev, 2),
+            "change_completed": completed_current - completed_prev,
+            "change_avg_time": round(avg_pack_time_current - avg_pack_time_prev, 2)
+        }
+    
+    elif comparison_mode == "day":
+        # Get previous day stats
+        prev_day_start = current_start - timedelta(days=1)
+        prev_day_end = current_end - timedelta(days=1)
+        
+        prev_day_filter = {
+            "completed_at": {
+                "$gte": prev_day_start.isoformat(),
+                "$lte": prev_day_end.isoformat()
+            },
+            "packing_status": "COMPLETED"
+        }
+        
+        if shift_name:
+            prev_day_filter["shift_name"] = shift_name
+        
+        completed_prev_day = await db.work_orders.count_documents(prev_day_filter)
+        
+        completed_orders_prev_day = await db.work_orders.find(
+            {**prev_day_filter, "started_at": {"$exists": True}},
+            {"_id": 0}
+        ).to_list(100)
+        
+        avg_pack_time_prev_day = 0
+        if completed_orders_prev_day:
+            times_prev_day = []
+            for order in completed_orders_prev_day:
+                if isinstance(order.get("started_at"), str) and isinstance(order.get("completed_at"), str):
+                    start = datetime.fromisoformat(order["started_at"])
+                    end = datetime.fromisoformat(order["completed_at"])
+                    times_prev_day.append((end - start).total_seconds() / 60)
+            if times_prev_day:
+                avg_pack_time_prev_day = sum(times_prev_day) / len(times_prev_day)
+        
+        comparison_stats = {
+            "period": "previous_day",
+            "completed": completed_prev_day,
+            "avg_pack_time_minutes": round(avg_pack_time_prev_day, 2),
+            "change_completed": completed_current - completed_prev_day,
+            "change_avg_time": round(avg_pack_time_current - avg_pack_time_prev_day, 2)
+        }
+    
+    # Utilization (current moment)
+    total_stations = 60
+    occupied_stations = await db.stations.count_documents({"state": "OCCUPIED"})
+    utilization = (occupied_stations / total_stations) * 100 if total_stations > 0 else 0
+    
+    # Per-MPL stats (with shift filter)
+    mpl_stats = {}
+    for mpl in ["MPL1", "MPL2", "MPL3"]:
+        mpl_in_progress = await db.work_orders.count_documents({
+            **shift_filter,
+            "assigned_mpl": mpl,
+            "packing_status": "IN_PROGRESS"
+        })
+        mpl_completed_query = {
+            **shift_filter,
+            **time_filter,
+            "assigned_mpl": mpl,
+            "packing_status": "COMPLETED"
+        }
+        mpl_completed = await db.work_orders.count_documents(mpl_completed_query)
+        mpl_stats[mpl] = {
+            "in_progress": mpl_in_progress,
+            "completed": mpl_completed
+        }
+    
+    # Get all active shifts for dropdown
+    all_shifts = await db.shifts.find({"is_active": True}, {"_id": 0}).sort("start_time", 1).to_list(None)
+    
+    return {
+        "shift_name": shift_name,
+        "comparison_mode": comparison_mode,
+        "current": {
+            "completed": completed_current,
+            "in_progress": in_progress,
+            "avg_pack_time_minutes": round(avg_pack_time_current, 2),
+            "utilization_percentage": round(utilization, 2),
+            "mpl_stats": mpl_stats
+        },
+        "comparison": comparison_stats,
+        "available_shifts": [s["name"] for s in all_shifts],
+        "period_start": current_start.isoformat() if current_start else None,
+        "period_end": current_end.isoformat() if current_end else None
+    }
+
+
 # Reports
 @api_router.get("/reports/coil/{coil_id}")
 async def get_coil_report(coil_id: str, current_user: Dict = Depends(get_current_user)):
