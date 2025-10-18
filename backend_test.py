@@ -4,7 +4,7 @@ import json
 from datetime import datetime
 
 class MPLSystemTester:
-    def __init__(self, base_url="https://mpl-validation.preview.emergentagent.com/api"):
+    def __init__(self, base_url="https://coilpack-flow.preview.emergentagent.com/api"):
         self.base_url = base_url
         self.tokens = {}  # Store tokens for different users
         self.tests_run = 0

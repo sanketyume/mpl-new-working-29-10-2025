@@ -17,7 +17,7 @@ from datetime import datetime, timedelta
 import time
 
 class Phase1BackendTester:
-    def __init__(self, base_url="https://mpl-validation.preview.emergentagent.com/api"):
+    def __init__(self, base_url="https://coilpack-flow.preview.emergentagent.com/api"):
         self.base_url = base_url
         self.token = None
         self.tests_run = 0
