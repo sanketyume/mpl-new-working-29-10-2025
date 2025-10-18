@@ -2133,6 +2133,9 @@ async def execute_step(step_data: StepExecution, current_user: Dict = Depends(ge
     # Import regex for barcode parsing
     import re
     
+    # Mark old records as superseded (maintains audit trail while preventing duplicates in reports)
+    await mark_old_records_as_superseded(step_data.work_order_id, step_data.step_number)
+    
     # Response warnings and messages
     warnings = []
     response_data = {}
