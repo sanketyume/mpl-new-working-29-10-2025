@@ -63,6 +63,11 @@ function StationWorkflow() {
   const [overrideReason, setOverrideReason] = useState('');
   const [manualData, setManualData] = useState({ coilNo: '', thickness: '', width: '' });
   const [generatedFgCode, setGeneratedFgCode] = useState(null);
+  const [fgLabelData, setFgLabelData] = useState(null);
+  const [fgLabelExists, setFgLabelExists] = useState(false);
+  const [showFgPreview, setShowFgPreview] = useState(false);
+  const [fgGenerating, setFgGenerating] = useState(false);
+  const [fgPrinting, setFgPrinting] = useState(false);
 
   useEffect(() => {
     fetchWorkOrder();
