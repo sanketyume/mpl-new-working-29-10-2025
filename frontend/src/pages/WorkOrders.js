@@ -13,6 +13,7 @@ function WorkOrders() {
   const { user, logout } = useContext(AuthContext);
   const navigate = useNavigate();
   const [workOrders, setWorkOrders] = useState([]);
+  const [fgLabels, setFgLabels] = useState({});  // Map work_order_id -> fg_label
   const [coils, setCoils] = useState([]);
   const [selectedCoils, setSelectedCoils] = useState([]);
   const [loading, setLoading] = useState(false);
