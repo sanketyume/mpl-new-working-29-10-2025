@@ -137,6 +137,54 @@ async def seed_database():
             await db.packing_styles.insert_one(style)
             print(f"✓ Created packing style: {style['code']} - {style['name']}")
     
+    # Create default shifts
+    default_shifts = [
+        {
+            "id": "shift-a",
+            "name": "Shift-A",
+            "start_time": "06:00",
+            "end_time": "14:00",
+            "is_active": True,
+            "created_at": datetime.now(timezone.utc).isoformat(),
+            "updated_at": datetime.now(timezone.utc).isoformat()
+        },
+        {
+            "id": "shift-b",
+            "name": "Shift-B",
+            "start_time": "14:00",
+            "end_time": "22:00",
+            "is_active": True,
+            "created_at": datetime.now(timezone.utc).isoformat(),
+            "updated_at": datetime.now(timezone.utc).isoformat()
+        },
+        {
+            "id": "shift-c",
+            "name": "Shift-C",
+            "start_time": "22:00",
+            "end_time": "06:00",
+            "is_active": True,
+            "created_at": datetime.now(timezone.utc).isoformat(),
+            "updated_at": datetime.now(timezone.utc).isoformat()
+        }
+    ]
+    
+    for shift in default_shifts:
+        existing_shift = await db.shifts.find_one({"name": shift["name"]})
+        if not existing_shift:
+            await db.shifts.insert_one(shift)
+            print(f"✓ Created shift: {shift['name']} ({shift['start_time']} - {shift['end_time']})")
+    
+    # Create default shift settings
+    existing_settings = await db.shift_settings.find_one({"id": "shift_settings"})
+    if not existing_settings:
+        shift_settings = {
+            "id": "shift_settings",
+            "allow_overlap": False,
+            "updated_at": datetime.now(timezone.utc).isoformat()
+        }
+        await db.shift_settings.insert_one(shift_settings)
+        print("✓ Created default shift settings (overlap disabled)")
+    
     print("\nDatabase seeding completed!")
     print("\nDefault Users:")
     print("  Admin     - username: admin,    password: admin123")
