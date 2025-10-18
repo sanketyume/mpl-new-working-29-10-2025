@@ -1213,6 +1213,212 @@ async def change_own_password(password_data: ChangeOwnPassword, current_user: Di
     return {"message": "Password changed successfully"}
 
 
+
+# ===== SHIFT MANAGEMENT ENDPOINTS =====
+
+@api_router.get("/shifts/settings")
+async def get_shift_settings(current_user: Dict = Depends(get_current_user)):
+    """Get shift settings (allow_overlap toggle)"""
+    settings = await db.shift_settings.find_one({"id": "shift_settings"}, {"_id": 0})
+    if not settings:
+        # Create default settings
+        default_settings = {
+            "id": "shift_settings",
+            "allow_overlap": False,
+            "updated_at": datetime.now(timezone.utc).isoformat()
+        }
+        await db.shift_settings.insert_one(default_settings)
+        return default_settings
+    return settings
+
+@api_router.put("/shifts/settings")
+async def update_shift_settings(allow_overlap: bool, current_user: Dict = Depends(require_role([UserRole.ADMIN]))):
+    """Update shift settings (Admin only)"""
+    await db.shift_settings.update_one(
+        {"id": "shift_settings"},
+        {"$set": {"allow_overlap": allow_overlap, "updated_at": datetime.now(timezone.utc).isoformat()}},
+        upsert=True
+    )
+    
+    # Audit log
+    await log_audit(
+        current_user["sub"],
+        "UPDATE_SHIFT_SETTINGS",
+        "SHIFT_SETTINGS",
+        "shift_settings",
+        new_value={"allow_overlap": allow_overlap}
+    )
+    
+    return {"message": "Shift settings updated successfully", "allow_overlap": allow_overlap}
+
+@api_router.get("/shifts", response_model=List[Shift])
+async def get_all_shifts(current_user: Dict = Depends(get_current_user)):
+    """Get all shifts"""
+    shifts = await db.shifts.find({}, {"_id": 0}).sort("start_time", 1).to_list(None)
+    return shifts
+
+@api_router.post("/shifts", response_model=Shift)
+async def create_shift(shift_data: ShiftCreate, current_user: Dict = Depends(require_role([UserRole.ADMIN]))):
+    """Create new shift (Admin only)"""
+    
+    # Validate time format
+    try:
+        time_to_minutes(shift_data.start_time)
+        time_to_minutes(shift_data.end_time)
+    except:
+        raise HTTPException(status_code=400, detail="Invalid time format. Use HH:MM (24-hour format)")
+    
+    # Check for duplicate name
+    existing = await db.shifts.find_one({"name": shift_data.name})
+    if existing:
+        raise HTTPException(status_code=400, detail=f"Shift with name '{shift_data.name}' already exists")
+    
+    # Check for overlap (if not allowed)
+    settings = await db.shift_settings.find_one({"id": "shift_settings"})
+    allow_overlap = settings.get("allow_overlap", False) if settings else False
+    
+    if not allow_overlap:
+        existing_shifts = await db.shifts.find({}, {"_id": 0}).to_list(None)
+        if check_shift_overlap(shift_data.start_time, shift_data.end_time, existing_shifts):
+            raise HTTPException(
+                status_code=400,
+                detail="Shift times overlap with existing shifts. Enable 'Allow Overlap' in settings if needed."
+            )
+    
+    # Create shift
+    shift = Shift(
+        name=shift_data.name,
+        start_time=shift_data.start_time,
+        end_time=shift_data.end_time
+    )
+    
+    shift_doc = shift.model_dump()
+    shift_doc['created_at'] = shift_doc['created_at'].isoformat()
+    shift_doc['updated_at'] = shift_doc['updated_at'].isoformat()
+    
+    await db.shifts.insert_one(shift_doc)
+    
+    # Audit log
+    await log_audit(
+        current_user["sub"],
+        "CREATE_SHIFT",
+        "SHIFT",
+        shift.id,
+        new_value={"name": shift.name, "start_time": shift.start_time, "end_time": shift.end_time}
+    )
+    
+    return shift
+
+@api_router.put("/shifts/{shift_id}", response_model=Shift)
+async def update_shift(shift_id: str, shift_data: ShiftUpdate, current_user: Dict = Depends(require_role([UserRole.ADMIN]))):
+    """Update shift (Admin only)"""
+    
+    # Check if shift exists
+    existing_shift = await db.shifts.find_one({"id": shift_id}, {"_id": 0})
+    if not existing_shift:
+        raise HTTPException(status_code=404, detail="Shift not found")
+    
+    # Build update dict
+    update_data = {}
+    old_values = {}
+    
+    if shift_data.name is not None:
+        # Check for duplicate name
+        name_check = await db.shifts.find_one({"name": shift_data.name, "id": {"$ne": shift_id}})
+        if name_check:
+            raise HTTPException(status_code=400, detail=f"Shift with name '{shift_data.name}' already exists")
+        update_data["name"] = shift_data.name
+        old_values["name"] = existing_shift.get("name")
+    
+    # Validate and check overlap for time changes
+    if shift_data.start_time is not None or shift_data.end_time is not None:
+        new_start = shift_data.start_time if shift_data.start_time else existing_shift["start_time"]
+        new_end = shift_data.end_time if shift_data.end_time else existing_shift["end_time"]
+        
+        # Validate time format
+        try:
+            time_to_minutes(new_start)
+            time_to_minutes(new_end)
+        except:
+            raise HTTPException(status_code=400, detail="Invalid time format. Use HH:MM (24-hour format)")
+        
+        # Check for overlap (if not allowed)
+        settings = await db.shift_settings.find_one({"id": "shift_settings"})
+        allow_overlap = settings.get("allow_overlap", False) if settings else False
+        
+        if not allow_overlap:
+            existing_shifts = await db.shifts.find({}, {"_id": 0}).to_list(None)
+            if check_shift_overlap(new_start, new_end, existing_shifts, exclude_shift_id=shift_id):
+                raise HTTPException(
+                    status_code=400,
+                    detail="Shift times overlap with existing shifts. Enable 'Allow Overlap' in settings if needed."
+                )
+        
+        if shift_data.start_time:
+            update_data["start_time"] = shift_data.start_time
+            old_values["start_time"] = existing_shift.get("start_time")
+        if shift_data.end_time:
+            update_data["end_time"] = shift_data.end_time
+            old_values["end_time"] = existing_shift.get("end_time")
+    
+    if shift_data.is_active is not None:
+        update_data["is_active"] = shift_data.is_active
+        old_values["is_active"] = existing_shift.get("is_active")
+    
+    if not update_data:
+        raise HTTPException(status_code=400, detail="No fields to update")
+    
+    update_data["updated_at"] = datetime.now(timezone.utc).isoformat()
+    
+    # Update shift
+    await db.shifts.update_one({"id": shift_id}, {"$set": update_data})
+    
+    # Audit log
+    await log_audit(
+        current_user["sub"],
+        "UPDATE_SHIFT",
+        "SHIFT",
+        shift_id,
+        old_value=old_values,
+        new_value=update_data
+    )
+    
+    # Return updated shift
+    updated_shift = await db.shifts.find_one({"id": shift_id}, {"_id": 0})
+    return Shift(**updated_shift)
+
+@api_router.delete("/shifts/{shift_id}")
+async def delete_shift(shift_id: str, current_user: Dict = Depends(require_role([UserRole.ADMIN]))):
+    """Delete shift (Admin only)"""
+    
+    # Check if shift exists
+    existing_shift = await db.shifts.find_one({"id": shift_id}, {"_id": 0})
+    if not existing_shift:
+        raise HTTPException(status_code=404, detail="Shift not found")
+    
+    # Delete shift
+    await db.shifts.delete_one({"id": shift_id})
+    
+    # Audit log
+    await log_audit(
+        current_user["sub"],
+        "DELETE_SHIFT",
+        "SHIFT",
+        shift_id,
+        old_value={"name": existing_shift.get("name"), "start_time": existing_shift.get("start_time"), "end_time": existing_shift.get("end_time")}
+    )
+    
+    return {"message": f"Shift '{existing_shift.get('name')}' deleted successfully"}
+
+@api_router.get("/shifts/current")
+async def get_current_shift(current_user: Dict = Depends(get_current_user)):
+    """Get current shift based on current time"""
+    current_shift = await get_shift_for_timestamp(datetime.now(timezone.utc))
+    if current_shift:
+        return current_shift
+    return {"message": "No shift configured for current time"}
+
+
 # Coil Routes (Mock MES Integration)
 @api_router.post("/coils", response_model=Coil)
 async def create_coil(coil_data: CoilCreate, current_user: Dict = Depends(get_current_user)):
