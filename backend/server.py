@@ -2995,29 +2995,75 @@ async def execute_step(step_data: StepExecution, current_user: Dict = Depends(ge
         # Final audit: check all mandatory scans and photos
         audit_results = []
         
+        print(f"[DEBUG] Step 27 - Starting final audit for work_order_id: {step_data.work_order_id}")
+        
         # Check mandatory scan steps: 2, 3, 8, 15, 20, 23
         for step in [2, 3, 8, 15, 20, 23]:
             scan_count = await db.scans.count_documents({"work_order_id": step_data.work_order_id, "step_number": step})
             expected = 3 if step == 8 else 2 if step in [15, 20, 23] else 1
-            audit_results.append({"check": f"Step {step} Scans", "passed": scan_count >= expected})
+            passed = scan_count >= expected
+            audit_results.append({
+                "check": f"Step {step} Scans",
+                "passed": passed,
+                "expected": expected,
+                "actual": scan_count,
+                "message": f"{scan_count}/{expected} scans" if not passed else f"✓ {scan_count} scans"
+            })
+            print(f"[DEBUG] Step 27 - Step {step} scans: {scan_count}/{expected} - {'PASS' if passed else 'FAIL'}")
         
-        # Check photos at steps 10, 17, 26 (if photos collection exists)
+        # Check photos at steps 10, 17, 26
         for step in [10, 17, 26]:
             photo_count = await db.photos.count_documents({"work_order_id": step_data.work_order_id, "step_number": step})
-            audit_results.append({"check": f"Step {step} Photo", "passed": photo_count > 0})
+            expected_min = 2 if step in [10, 17] else 1
+            passed = photo_count >= expected_min
+            audit_results.append({
+                "check": f"Step {step} Photos",
+                "passed": passed,
+                "expected": expected_min,
+                "actual": photo_count,
+                "message": f"{photo_count}/{expected_min} photos" if not passed else f"✓ {photo_count} photos"
+            })
+            print(f"[DEBUG] Step 27 - Step {step} photos: {photo_count}/{expected_min} - {'PASS' if passed else 'FAIL'}")
         
         # Check weights
         net_weight = await db.weights.find_one({"work_order_id": step_data.work_order_id, "weight_type": "NET"})
         gross_weight = await db.weights.find_one({"work_order_id": step_data.work_order_id, "weight_type": "GROSS"})
-        audit_results.append({"check": "Net Weight", "passed": net_weight is not None})
-        audit_results.append({"check": "Gross Weight", "passed": gross_weight is not None})
+        
+        audit_results.append({
+            "check": "Net Weight (Step 4)",
+            "passed": net_weight is not None,
+            "message": f"{net_weight['weight_value']}t" if net_weight else "Not captured"
+        })
+        audit_results.append({
+            "check": "Gross Weight (Step 20)",
+            "passed": gross_weight is not None,
+            "message": f"{gross_weight['weight_value']}t" if gross_weight else "Not captured"
+        })
+        
+        print(f"[DEBUG] Step 27 - Net weight: {'PASS' if net_weight else 'FAIL'}")
+        print(f"[DEBUG] Step 27 - Gross weight: {'PASS' if gross_weight else 'FAIL'}")
         
         all_passed = all(v["passed"] for v in audit_results)
         
+        print(f"[DEBUG] Step 27 - Final audit: {sum(1 for v in audit_results if v['passed'])}/{len(audit_results)} checks passed")
+        
         if not all_passed and not has_override:
-            raise HTTPException(status_code=400, detail="Final audit failed. Missing mandatory scans or photos.")
+            failed_checks = [v for v in audit_results if not v["passed"]]
+            error_detail = (
+                "🚨 FINAL AUDIT FAILED\n\n"
+                f"Failed Checks ({len(failed_checks)}):\n"
+                + "\n".join(f"• {check['check']}: {check.get('message', 'Failed')}" for check in failed_checks) +
+                "\n\n⚠️ Please complete all missing steps before closing the work order.\n"
+                "Or contact supervisor for override."
+            )
+            raise HTTPException(status_code=400, detail=error_detail)
         
         response_data["audit_results"] = audit_results
+        response_data["audit_summary"] = {
+            "total_checks": len(audit_results),
+            "passed": sum(1 for v in audit_results if v["passed"]),
+            "failed": sum(1 for v in audit_results if not v["passed"])
+        }
     
     # ===== DEFAULT: Other steps (simple acknowledgments) =====
     else:
