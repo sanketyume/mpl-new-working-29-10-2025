@@ -1027,7 +1027,7 @@ class MPLSystemTester:
             "POST",
             f"packing/go-back/{work_order_id}",
             200,
-            data={"target_step": 3},
+            params={"target_step": 3},
             user_role='operator'
         )
 
