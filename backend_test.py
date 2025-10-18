@@ -1173,6 +1173,7 @@ def main():
         ("Direct Start Packing", tester.test_direct_start_packing),
         ("Regular Packing Step 8 Validation", tester.test_regular_packing_step8_validation),
         ("Barcode Format Validation", tester.test_barcode_format_validation),
+        ("Weight Deduplication (is_superseded Flag)", tester.test_weight_deduplication_superseded_flag),
     ]
     
     failed_tests = []
