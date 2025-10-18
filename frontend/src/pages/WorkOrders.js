@@ -30,6 +30,8 @@ function WorkOrders() {
   const [netWeight, setNetWeight] = useState('');
   const [newCoil, setNewCoil] = useState({
     coil_id: '',
+    customer: '',
+    order_number: '',
     thickness: '',
     width: '',
     diameter: '',
