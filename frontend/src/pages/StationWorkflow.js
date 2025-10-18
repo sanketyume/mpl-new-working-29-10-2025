@@ -1451,12 +1451,17 @@ function StationWorkflow() {
                   {/* Uploaded Photos */}
                   {uploadedPhotos.length > 0 && (
                     <div>
-                      <h4 style={{ fontSize: '0.875rem', fontWeight: 600, marginBottom: '0.75rem', color: uploadedPhotos.length >= 2 ? '#10B981' : '#F59E0B' }}>
-                        {uploadedPhotos.length >= 2 ? '✓' : '⚠️'} Uploaded Photos ({uploadedPhotos.length}{currentStep === 10 ? '/2 minimum' : ''})
+                      <h4 style={{ fontSize: '0.875rem', fontWeight: 600, marginBottom: '0.75rem', color: uploadedPhotos.length >= (currentStep === 26 ? 1 : 2) ? '#10B981' : '#F59E0B' }}>
+                        {uploadedPhotos.length >= (currentStep === 26 ? 1 : 2) ? '✓' : '⚠️'} Uploaded Photos ({uploadedPhotos.length}{currentStep === 10 || currentStep === 17 ? '/2 minimum' : currentStep === 26 ? '/1 minimum' : ''})
                       </h4>
-                      {currentStep === 10 && uploadedPhotos.length < 2 && (
+                      {(currentStep === 10 || currentStep === 17) && uploadedPhotos.length < 2 && (
                         <div style={{ padding: '0.5rem', background: '#FEF3C7', border: '1px solid #F59E0B', borderRadius: '6px', marginBottom: '0.75rem', fontSize: '0.75rem', color: '#92400E' }}>
-                          📸 Step 10 requires minimum 2 photos: (1) OD on coil + (2) ID on board
+                          📸 Step {currentStep} requires minimum 2 photos
+                        </div>
+                      )}
+                      {currentStep === 26 && uploadedPhotos.length < 1 && (
+                        <div style={{ padding: '0.5rem', background: '#FEF3C7', border: '1px solid #F59E0B', borderRadius: '6px', marginBottom: '0.75rem', fontSize: '0.75rem', color: '#92400E' }}>
+                          📸 Step 26 requires minimum 1 photo of complete packaged coil with FG label visible
                         </div>
                       )}
                       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(100px, 1fr))', gap: '0.75rem' }}>
