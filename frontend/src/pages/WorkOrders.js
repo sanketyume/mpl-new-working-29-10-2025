@@ -38,11 +38,47 @@ function WorkOrders() {
     net_weight: '',
     packing_style: 'DOM1'
   });
+  const [ws, setWs] = useState(null);
   const itemsPerPage = 10;
 
   useEffect(() => {
     fetchWorkOrders();
     fetchCoils();
+    
+    // WebSocket connection for real-time updates
+    const backendUrl = API.replace('/api', '').replace('http', 'ws');
+    const wsUrl = `${backendUrl}/ws`;
+    
+    try {
+      const websocket = new WebSocket(wsUrl);
+      
+      websocket.onopen = () => {
+        console.log('Work Orders WebSocket connected');
+      };
+      
+      websocket.onmessage = (event) => {
+        const data = JSON.parse(event.data);
+        console.log('Work Orders WebSocket message:', data);
+        
+        // Refresh work orders on any update
+        if (data.type === 'packing_started' || data.type === 'packing_completed' || 
+            data.type === 'work_order_assigned' || data.type === 'station_update') {
+          fetchWorkOrders();
+        }
+      };
+      
+      websocket.onerror = (error) => {
+        console.error('Work Orders WebSocket error:', error);
+      };
+      
+      setWs(websocket);
+      
+      return () => {
+        if (websocket) websocket.close();
+      };
+    } catch (error) {
+      console.error('Failed to establish Work Orders WebSocket connection:', error);
+    }
   }, []);
 
   const fetchWorkOrders = async () => {
