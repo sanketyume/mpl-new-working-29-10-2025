@@ -794,6 +794,260 @@ async def get_me(current_user: Dict[str, Any] = Depends(get_current_user)):
         raise HTTPException(status_code=404, detail="User not found")
     return User(**user_doc)
 
+
+# ===== USER ADMINISTRATION ENDPOINTS (ISO 27001:2022 & ISO 9001:2015 Compliant) =====
+
+@api_router.get("/users", response_model=List[User])
+async def get_all_users(current_user: Dict = Depends(require_role([UserRole.ADMIN]))):
+    """Get all users (Admin only) - ISO 9001:2015 - 7.1.2 (People)"""
+    users = await db.users.find({}, {"_id": 0, "password_hash": 0}).to_list(None)
+    return users
+
+@api_router.post("/users", response_model=User)
+async def create_user(user_data: UserCreate, current_user: Dict = Depends(require_role([UserRole.ADMIN]))):
+    """
+    Create new user (Admin only)
+    ISO 27001:2022 - A.5.17 (Authentication information)
+    ISO 9001:2015 - 7.1.2 (People)
+    """
+    # Check if username already exists
+    existing = await db.users.find_one({"username": user_data.username})
+    if existing:
+        raise HTTPException(status_code=400, detail="Username already exists")
+    
+    # Validate password complexity
+    password_validation = validate_password_complexity(user_data.password)
+    if not password_validation["valid"]:
+        raise HTTPException(
+            status_code=400, 
+            detail=f"Password does not meet complexity requirements: {', '.join(password_validation['errors'])}"
+        )
+    
+    # Hash password
+    password_hash = bcrypt.hashpw(user_data.password.encode('utf-8'), bcrypt.gensalt()).decode('utf-8')
+    
+    # Create user
+    user = User(
+        username=user_data.username,
+        role=user_data.role,
+        full_name=user_data.full_name,
+        status="ACTIVE"
+    )
+    
+    user_doc = user.model_dump()
+    user_doc['password_hash'] = password_hash
+    user_doc['created_at'] = user_doc['created_at'].isoformat()
+    user_doc['last_login'] = None
+    
+    await db.users.insert_one(user_doc)
+    
+    # Save password to history
+    await save_password_to_history(user.id, password_hash)
+    
+    # Audit log (ISO 27001:2022 - A.8.15)
+    await log_audit(
+        current_user["sub"],
+        "CREATE_USER",
+        "USER",
+        user.id,
+        new_value={"username": user.username, "role": user.role, "full_name": user.full_name}
+    )
+    
+    return user
+
+@api_router.put("/users/{user_id}", response_model=User)
+async def update_user(user_id: str, user_data: UserUpdate, current_user: Dict = Depends(require_role([UserRole.ADMIN]))):
+    """
+    Update user details (Admin only)
+    ISO 27001:2022 - A.5.18 (Access rights)
+    ISO 9001:2015 - 7.1.2 (People)
+    """
+    # Check if user exists
+    existing_user = await db.users.find_one({"id": user_id}, {"_id": 0})
+    if not existing_user:
+        raise HTTPException(status_code=404, detail="User not found")
+    
+    # Build update dict (only include provided fields)
+    update_data = {}
+    old_values = {}
+    
+    if user_data.username is not None:
+        # Check if new username already exists
+        username_check = await db.users.find_one({"username": user_data.username, "id": {"$ne": user_id}})
+        if username_check:
+            raise HTTPException(status_code=400, detail="Username already exists")
+        update_data["username"] = user_data.username
+        old_values["username"] = existing_user.get("username")
+    
+    if user_data.full_name is not None:
+        update_data["full_name"] = user_data.full_name
+        old_values["full_name"] = existing_user.get("full_name")
+    
+    if user_data.role is not None:
+        update_data["role"] = user_data.role
+        old_values["role"] = existing_user.get("role")
+    
+    if user_data.status is not None:
+        update_data["status"] = user_data.status
+        old_values["status"] = existing_user.get("status")
+    
+    if not update_data:
+        raise HTTPException(status_code=400, detail="No fields to update")
+    
+    # Update user
+    await db.users.update_one({"id": user_id}, {"$set": update_data})
+    
+    # Audit log (ISO 27001:2022 - A.8.15)
+    await log_audit(
+        current_user["sub"],
+        "UPDATE_USER",
+        "USER",
+        user_id,
+        old_value=old_values,
+        new_value=update_data
+    )
+    
+    # Return updated user
+    updated_user = await db.users.find_one({"id": user_id}, {"_id": 0, "password_hash": 0})
+    return User(**updated_user)
+
+@api_router.delete("/users/{user_id}")
+async def delete_user(user_id: str, current_user: Dict = Depends(require_role([UserRole.ADMIN]))):
+    """
+    Delete user (Admin only)
+    ISO 27001:2022 - A.5.18 (Access rights)
+    ISO 9001:2015 - 7.1.2 (People)
+    """
+    # Check if user exists
+    existing_user = await db.users.find_one({"id": user_id}, {"_id": 0})
+    if not existing_user:
+        raise HTTPException(status_code=404, detail="User not found")
+    
+    # Prevent self-deletion
+    if user_id == current_user["sub"]:
+        raise HTTPException(status_code=400, detail="Cannot delete your own account")
+    
+    # Delete user
+    await db.users.delete_one({"id": user_id})
+    
+    # Audit log (ISO 27001:2022 - A.8.15)
+    await log_audit(
+        current_user["sub"],
+        "DELETE_USER",
+        "USER",
+        user_id,
+        old_value={"username": existing_user.get("username"), "role": existing_user.get("role")}
+    )
+    
+    return {"message": f"User {existing_user.get('username')} deleted successfully"}
+
+@api_router.post("/users/{user_id}/change-password")
+async def admin_change_user_password(user_id: str, password_data: ChangePassword, current_user: Dict = Depends(require_role([UserRole.ADMIN]))):
+    """
+    Admin changes user password
+    ISO 27001:2022 - A.5.17, A.5.18 (Authentication information, Password management)
+    """
+    # Check if user exists
+    existing_user = await db.users.find_one({"id": user_id}, {"_id": 0})
+    if not existing_user:
+        raise HTTPException(status_code=404, detail="User not found")
+    
+    # Validate password complexity
+    password_validation = validate_password_complexity(password_data.new_password)
+    if not password_validation["valid"]:
+        raise HTTPException(
+            status_code=400,
+            detail=f"Password does not meet complexity requirements: {', '.join(password_validation['errors'])}"
+        )
+    
+    # Check password history (prevent reuse of last 3 passwords)
+    password_allowed = await check_password_history(user_id, password_data.new_password)
+    if not password_allowed:
+        raise HTTPException(
+            status_code=400,
+            detail="Password was used recently. Please choose a different password (cannot reuse last 3 passwords)"
+        )
+    
+    # Hash new password
+    new_password_hash = bcrypt.hashpw(password_data.new_password.encode('utf-8'), bcrypt.gensalt()).decode('utf-8')
+    
+    # Update password
+    await db.users.update_one(
+        {"id": user_id},
+        {"$set": {"password_hash": new_password_hash}}
+    )
+    
+    # Save to password history
+    await save_password_to_history(user_id, new_password_hash)
+    
+    # Audit log (ISO 27001:2022 - A.8.15)
+    await log_audit(
+        current_user["sub"],
+        "ADMIN_CHANGE_PASSWORD",
+        "USER",
+        user_id,
+        new_value={"changed_by_admin": current_user["sub"], "username": existing_user.get("username")}
+    )
+    
+    return {"message": f"Password changed successfully for user {existing_user.get('username')}"}
+
+@api_router.post("/users/change-own-password")
+async def change_own_password(password_data: ChangeOwnPassword, current_user: Dict = Depends(get_current_user)):
+    """
+    User changes their own password
+    ISO 27001:2022 - A.5.17, A.5.18 (Authentication information, Password management)
+    """
+    user_id = current_user["sub"]
+    
+    # Get current user
+    existing_user = await db.users.find_one({"id": user_id}, {"_id": 0})
+    if not existing_user:
+        raise HTTPException(status_code=404, detail="User not found")
+    
+    # Verify current password
+    if not bcrypt.checkpw(password_data.current_password.encode('utf-8'), existing_user['password_hash'].encode('utf-8')):
+        raise HTTPException(status_code=401, detail="Current password is incorrect")
+    
+    # Validate new password complexity
+    password_validation = validate_password_complexity(password_data.new_password)
+    if not password_validation["valid"]:
+        raise HTTPException(
+            status_code=400,
+            detail=f"Password does not meet complexity requirements: {', '.join(password_validation['errors'])}"
+        )
+    
+    # Check password history (prevent reuse of last 3 passwords)
+    password_allowed = await check_password_history(user_id, password_data.new_password)
+    if not password_allowed:
+        raise HTTPException(
+            status_code=400,
+            detail="Password was used recently. Please choose a different password (cannot reuse last 3 passwords)"
+        )
+    
+    # Hash new password
+    new_password_hash = bcrypt.hashpw(password_data.new_password.encode('utf-8'), bcrypt.gensalt()).decode('utf-8')
+    
+    # Update password
+    await db.users.update_one(
+        {"id": user_id},
+        {"$set": {"password_hash": new_password_hash}}
+    )
+    
+    # Save to password history
+    await save_password_to_history(user_id, new_password_hash)
+    
+    # Audit log (ISO 27001:2022 - A.8.15)
+    await log_audit(
+        user_id,
+        "CHANGE_OWN_PASSWORD",
+        "USER",
+        user_id,
+        new_value={"username": existing_user.get("username")}
+    )
+    
+    return {"message": "Password changed successfully"}
+
+
 # Coil Routes (Mock MES Integration)
 @api_router.post("/coils", response_model=Coil)
 async def create_coil(coil_data: CoilCreate, current_user: Dict = Depends(get_current_user)):
