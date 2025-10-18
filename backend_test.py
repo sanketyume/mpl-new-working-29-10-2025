@@ -867,14 +867,38 @@ class MPLSystemTester:
         print("\n🔍 Testing Weight Deduplication with is_superseded Flag...")
         print("   Testing complete step re-execution scenario with weight deduplication")
 
-        # First, create a work order by assigning a coil
+        # First, create a new coil for testing
+        test_coil_id = "24AC99999"  # Use a unique coil ID
+        create_coil_success, _ = self.run_test(
+            "Create Test Coil for Weight Deduplication",
+            "POST",
+            "coils/create-manual",
+            200,
+            data={
+                "coil_id": test_coil_id,
+                "thickness": 3.6,
+                "width": 1250.0,
+                "diameter": 1500.0,
+                "net_weight": 23.6,
+                "packing_style": "DOM1",
+                "customer": "Test Customer",
+                "order_number": "TEST-ORDER-001"
+            },
+            user_role='planner'
+        )
+
+        if not create_coil_success:
+            print("❌ Failed to create test coil")
+            return False
+
+        # Now assign the coil
         assign_success, assign_response = self.run_test(
-            "Assign Coil for Weight Deduplication Test",
+            "Assign Test Coil for Weight Deduplication Test",
             "POST",
             "work-orders/assign",
             200,
             data={
-                "coil_ids": ["24AC40006"],  # Use a different coil
+                "coil_ids": [test_coil_id],
                 "mpl": "MPL1"
             },
             user_role='planner'
