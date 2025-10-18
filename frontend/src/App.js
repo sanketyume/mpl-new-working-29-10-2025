@@ -13,6 +13,8 @@ import Reports from './pages/Reports';
 import CoilPackingReport from './pages/CoilPackingReport';
 import CustomerPackingReport from './pages/CustomerPackingReport';
 import PackingStyles from './pages/PackingStyles';
+import UserAdministration from './pages/UserAdministration';
+import UserProfile from './pages/UserProfile';
 import './App.css';
 
 const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
