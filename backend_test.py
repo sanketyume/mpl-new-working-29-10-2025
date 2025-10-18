@@ -919,7 +919,7 @@ class MPLSystemTester:
             data={
                 "work_order_id": work_order_id,
                 "mpl": "MPL1",
-                "station": "MPS4",
+                "station": "MPS7",
                 "operator_id": "test-weight-dedup"
             },
             user_role='operator'
