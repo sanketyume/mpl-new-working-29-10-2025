@@ -221,7 +221,7 @@ backend:
   
   - task: "Implement is_superseded flag solution for data deduplication"
     implemented: true
-    working: false
+    working: true
     file: "/app/backend/server.py"
     stuck_count: 0
     priority: "high"
@@ -233,6 +233,9 @@ backend:
       - working: false
         agent: "testing"
         comment: "❌ PARTIAL IMPLEMENTATION: is_superseded flag working for SCANS but NOT for WEIGHTS. Comprehensive testing performed with step re-execution scenario: (1) ✅ Scan deduplication WORKING - only 1 scan returned after re-executing Step 3 twice, (2) ❌ Weight deduplication FAILED - 3 NET weight records returned instead of 1 after re-executing Step 4, (3) ✅ API endpoints correctly filter superseded scans using 'is_superseded': {$ne: True}, (4) ❌ Weight records not being marked as superseded during step re-execution. Root cause: mark_old_records_as_superseded() function may not be properly updating weights collection or execute_step not calling it for weight steps. CRITICAL: Reports will show duplicate weight entries when operators re-execute weight steps."
+      - working: true
+        agent: "testing"
+        comment: "✅ WEIGHT DEDUPLICATION FIX VERIFIED: Comprehensive testing of complete step re-execution scenario confirms weight deduplication is now working correctly. Test results: (1) ✅ NET Weight Deduplication: After re-executing Step 4 with different weight value (23.6t → 24.1t), only 1 NET weight record returned with latest value, (2) ✅ API Filtering: GET /api/packing/step-data endpoints correctly filter superseded weight records using 'is_superseded': {$ne: True}, (3) ✅ Step Re-execution Flow: Go-back functionality working - can navigate from Step 5 back to Step 3 and re-execute steps, (4) ✅ mark_old_records_as_superseded() function now properly handles weights based on weight_type (NET/GROSS) instead of step_number. The critical fix applied - updating weight superseding logic to use weight_type field - has resolved the duplicate weight issue. Reports will now show only latest weight values without duplicates."
 
 frontend:
   - task: "Update StationWorkflow for multi-scan UI (Step 8, 15, 20, 23)"
