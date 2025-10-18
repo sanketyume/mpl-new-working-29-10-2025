@@ -375,14 +375,23 @@ async def mark_old_records_as_superseded(work_order_id: str, step_number: int):
     )
     
     # Mark old weights as superseded
-    await db.weights.update_many(
-        {
-            "work_order_id": work_order_id,
-            "step_number": step_number,
-            "is_superseded": {"$exists": False}
-        },
-        {"$set": {"is_superseded": True, "superseded_at": datetime.now(timezone.utc).isoformat()}}
-    )
+    # Weights don't have step_number, so we use weight_type
+    # Step 4 = NET weight, Step 20 = GROSS weight
+    weight_type = None
+    if step_number == 4:
+        weight_type = "NET"
+    elif step_number == 20:
+        weight_type = "GROSS"
+    
+    if weight_type:
+        await db.weights.update_many(
+            {
+                "work_order_id": work_order_id,
+                "weight_type": weight_type,
+                "is_superseded": {"$exists": False}
+            },
+            {"$set": {"is_superseded": True, "superseded_at": datetime.now(timezone.utc).isoformat()}}
+        )
     
     print(f"[DEBUG] Marked old records as superseded for work_order={work_order_id}, step={step_number}")
 
