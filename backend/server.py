@@ -668,9 +668,19 @@ async def create_manual_coil(coil_data: CoilCreate, current_user: Dict = Depends
 
 @api_router.post("/coils/import-mes")
 async def import_mes_coils(current_user: Dict = Depends(require_role([UserRole.ADMIN, UserRole.PLANNER]))):
-    # Mock MES import - generate sample coils
+    # Mock MES import - generate sample coils with customer names
+    customers = ["ACME Corp", "TechSteel Ltd", "Global Industries", "MetalWorks Inc", "Steel Solutions"]
     sample_coils = [
-        CoilCreate(coil_id=f"24AC{40000 + i}", thickness=3.6, width=1250, diameter=1500, net_weight=23.6, packing_style=PackingStyle.DOM1)
+        CoilCreate(
+            coil_id=f"24AC{40000 + i}", 
+            thickness=3.6, 
+            width=1250, 
+            diameter=1500, 
+            net_weight=23.6, 
+            packing_style=PackingStyle.DOM1,
+            customer=customers[(i-1) % len(customers)],  # Rotate through customers
+            order_number=f"ORD-2024-{1000 + i}"
+        )
         for i in range(1, 11)
     ]
     
