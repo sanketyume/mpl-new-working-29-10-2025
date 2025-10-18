@@ -2992,13 +2992,13 @@ async def execute_step(step_data: StepExecution, current_user: Dict = Depends(ge
     
     # ===== STEP 27: Close Session, Unlock Station, Repeat =====
     elif step_data.step_number == 27:
-        # Final audit: check all steps 1-26 are completed
+        # Final audit: check all steps 3-26 are completed (Steps 1-2 are pre-packing setup)
         audit_results = []
         
         print(f"[DEBUG] Step 27 - Starting final audit for work_order_id: {step_data.work_order_id}")
         
-        # Check that all steps 1-26 have been executed and completed
-        for step_num in range(1, 27):
+        # Check that all steps 3-26 have been executed and completed
+        for step_num in range(3, 27):
             step_execution = await db.step_executions.find_one({
                 "work_order_id": step_data.work_order_id,
                 "step_number": step_num,
@@ -3025,7 +3025,7 @@ async def execute_step(step_data: StepExecution, current_user: Dict = Depends(ge
                 "🚨 FINAL AUDIT FAILED\n\n"
                 f"Incomplete Steps ({len(failed_steps)}):\n"
                 + "\n".join(f"• {check['check']}" for check in failed_steps) +
-                "\n\n⚠️ Please complete all steps (1-26) before closing the work order.\n"
+                "\n\n⚠️ Please complete all steps (3-26) before closing the work order.\n"
                 "Or contact supervisor for override."
             )
             raise HTTPException(status_code=400, detail=error_detail)
