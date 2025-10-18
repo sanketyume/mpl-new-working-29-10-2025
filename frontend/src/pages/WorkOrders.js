@@ -86,6 +86,24 @@ function WorkOrders() {
     try {
       const response = await axios.get(`${API}/work-orders`);
       setWorkOrders(response.data);
+      
+      // Fetch FG labels for all work orders
+      const fgLabelPromises = response.data.map(async (wo) => {
+        try {
+          const fgResponse = await axios.get(`${API}/fg-labels/work-order/${wo.id}`);
+          return { workOrderId: wo.id, label: fgResponse.data };
+        } catch (error) {
+          // No FG label for this work order (hasn't reached Step 22 yet)
+          return { workOrderId: wo.id, label: null };
+        }
+      });
+      
+      const fgLabelResults = await Promise.all(fgLabelPromises);
+      const fgLabelMap = {};
+      fgLabelResults.forEach(result => {
+        fgLabelMap[result.workOrderId] = result.label;
+      });
+      setFgLabels(fgLabelMap);
     } catch (error) {
       console.error('Failed to fetch work orders', error);
     }
