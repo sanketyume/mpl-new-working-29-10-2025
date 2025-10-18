@@ -10,6 +10,7 @@ import DirectStartPacking from './pages/DirectStartPacking';
 import StationWorkflow from './pages/StationWorkflow';
 import ManagerDashboard from './pages/ManagerDashboard';
 import Reports from './pages/Reports';
+import CoilPackingReport from './pages/CoilPackingReport';
 import PackingStyles from './pages/PackingStyles';
 import './App.css';
 
