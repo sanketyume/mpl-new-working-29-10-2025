@@ -434,6 +434,28 @@ class TokenResponse(BaseModel):
     token_type: str = "bearer"
     user: User
 
+class UserUpdate(BaseModel):
+    username: Optional[str] = None
+    full_name: Optional[str] = None
+    role: Optional[UserRole] = None
+    status: Optional[str] = None
+
+class ChangePassword(BaseModel):
+    user_id: str
+    new_password: str
+    
+class ChangeOwnPassword(BaseModel):
+    current_password: str
+    new_password: str
+
+class PasswordHistory(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    user_id: str
+    password_hash: str
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+
+
 class Coil(BaseModel):
     model_config = ConfigDict(extra="ignore")
     id: str = Field(default_factory=lambda: str(uuid.uuid4()))
