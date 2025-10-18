@@ -39,7 +39,7 @@ function Reports() {
   ];
 
   return (
-    <div className="dashboard-container">
+    <div className="page-container">
       <div className="sidebar">
         <div className="sidebar-header">
           <div className="sidebar-logo">MPL System</div>
@@ -87,12 +87,11 @@ function Reports() {
       </div>
 
       <div className="main-content">
-        <div style={{ padding: '2rem' }}>
-          <div style={{ marginBottom: '2rem' }}>
-            <h1 style={{ fontSize: '2rem', fontWeight: 700, marginBottom: '0.5rem' }}>Reports</h1>
-            <p style={{ color: '#64748B' }}>Generate and view packing reports</p>
-          </div>
-
+        <div className="content-header">
+          <h1>Reports</h1>
+          <p style={{ color: '#64748B', marginTop: '0.5rem' }}>Generate and view packing reports</p>
+        </div>
+        <div className="content-body" style={{ padding: '2rem' }}>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: '1.5rem' }}>
             {reports.map((report) => {
               const Icon = report.icon;
