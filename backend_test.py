@@ -986,7 +986,7 @@ class MPLSystemTester:
                 "work_order_id": work_order_id,
                 "step_number": 4,
                 "data": {
-                    "weight": 25.5,  # Different weight value
+                    "weight": 24.1,  # Different weight value
                     "device": "Scale-002",
                     "timestamp": datetime.now().isoformat()
                 }
