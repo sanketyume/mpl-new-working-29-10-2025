@@ -1021,9 +1021,21 @@ class MPLSystemTester:
         print(f"   ✅ First NET weight recorded: {first_weight_value}t")
 
         # Step 4: Go back to Step 3 (simulate operator going back)
-        # This is simulated by just executing Step 3 again
+        go_back_success, _ = self.run_test(
+            "Go Back to Step 3",
+            "POST",
+            f"packing/go-back/{work_order_id}/3",
+            200,
+            user_role='operator'
+        )
+
+        if not go_back_success:
+            print("❌ Failed to go back to Step 3")
+            return False
+
+        # Now execute Step 3 again
         step3_second_success, _ = self.run_test(
-            "Step 3 - Scan Coil (Second Time - Go Back)",
+            "Step 3 - Scan Coil (Second Time - After Go Back)",
             "POST",
             "packing/execute-step",
             200,
