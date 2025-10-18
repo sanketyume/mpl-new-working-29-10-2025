@@ -128,11 +128,7 @@ function StationWorkflow() {
       }
     } catch (error) {
       console.error('Failed to load FG label:', error);
-      toast({
-        title: "Error",
-        description: error.response?.data?.detail || "Failed to load FG label data",
-        variant: "destructive"
-      });
+      toast.error(error.response?.data?.detail || "Failed to load FG label data");
     }
   };
 
@@ -146,17 +142,10 @@ function StationWorkflow() {
       setGeneratedFgCode(response.data.fg_label.fg_code);
       setFgLabelExists(true);
       setShowFgPreview(false);
-      toast({
-        title: "Success",
-        description: `FG Label ${regenerate ? 'regenerated' : 'generated'} successfully: ${response.data.fg_label.fg_code}`
-      });
+      toast.success(`FG Label ${regenerate ? 'regenerated' : 'generated'} successfully: ${response.data.fg_label.fg_code}`);
     } catch (error) {
       console.error('Failed to generate FG label:', error);
-      toast({
-        title: "Error",
-        description: error.response?.data?.detail || "Failed to generate FG label",
-        variant: "destructive"
-      });
+      toast.error(error.response?.data?.detail || "Failed to generate FG label");
     } finally {
       setFgGenerating(false);
     }
@@ -166,19 +155,12 @@ function StationWorkflow() {
     setFgPrinting(true);
     try {
       const response = await axios.post(`${API}/packing/fg-label/print/${workOrderId}`);
-      toast({
-        title: "Success",
-        description: `FG Label sent to printer. Job ID: ${response.data.printer_response.job_id}`
-      });
+      toast.success(`FG Label sent to printer. Job ID: ${response.data.printer_response.job_id}`);
       // Reload to update print count
       await loadFgLabel();
     } catch (error) {
       console.error('Failed to print FG label:', error);
-      toast({
-        title: "Error",
-        description: error.response?.data?.detail || "Failed to print FG label",
-        variant: "destructive"
-      });
+      toast.error(error.response?.data?.detail || "Failed to print FG label");
     } finally {
       setFgPrinting(false);
     }
