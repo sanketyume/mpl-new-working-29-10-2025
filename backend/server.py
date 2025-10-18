@@ -707,6 +707,8 @@ class WorkOrder(BaseModel):
     started_at: Optional[datetime] = None
     completed_at: Optional[datetime] = None
     operator_id: Optional[str] = None
+    shift_name: Optional[str] = None  # Auto-detected shift name (e.g., "Shift-A")
+    shift_id: Optional[str] = None  # Shift ID for tracking
     created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
     updated_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
 
