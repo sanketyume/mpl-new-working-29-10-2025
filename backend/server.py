@@ -2969,9 +2969,26 @@ async def execute_step(step_data: StepExecution, current_user: Dict = Depends(ge
                 detail=f"🚨 STEP 24 FG VALIDATION FAILED\n\nFailed checks:\n" + "\n".join(f"• {check}" for check in failed_checks) + "\n\n⚠️ This ensures correct labels are pasted on the coil.\n\nSupervisor override required to proceed."
             )
     
-    # ===== STEP 25-26: Final manual operations =====
-    elif step_data.step_number in [25, 26]:
+    # ===== STEP 25: Final manual operations =====
+    elif step_data.step_number == 25:
         pass
+    
+    # ===== STEP 26: Take Final Photos (Evidence: Complete Package) =====
+    elif step_data.step_number == 26:
+        # Validate minimum 1 photo uploaded
+        photo_count = await db.photos.count_documents({
+            "work_order_id": step_data.work_order_id,
+            "step_number": 26
+        })
+        
+        if photo_count < 1:
+            raise HTTPException(
+                status_code=400,
+                detail=f"🚨 INSUFFICIENT PHOTOS\n\nMinimum 1 photo required for Step 26.\nCurrent: {photo_count}/1\n\nPlease upload photo of:\n• Complete packaged coil with FG label visible"
+            )
+        
+        response_data["photo_count"] = photo_count
+        response_data["message"] = f"✅ {photo_count} photo(s) uploaded"
     
     # ===== STEP 27: Close Session, Unlock Station, Repeat =====
     elif step_data.step_number == 27:
