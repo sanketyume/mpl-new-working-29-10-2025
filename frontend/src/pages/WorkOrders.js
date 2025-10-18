@@ -455,6 +455,7 @@ function WorkOrders() {
               <thead>
                 <tr>
                   <th>Coil ID</th>
+                  <th>Customer</th>
                   <th>MPL</th>
                   <th>Station</th>
                   <th>Status</th>
@@ -464,6 +465,7 @@ function WorkOrders() {
                   <th>Width</th>
                   <th>Diameter</th>
                   <th>Net Weight</th>
+                  <th>FG Barcode</th>
                   <th>Actions</th>
                 </tr>
               </thead>
