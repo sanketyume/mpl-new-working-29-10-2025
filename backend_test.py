@@ -860,20 +860,64 @@ class MPLSystemTester:
 
     def test_weight_deduplication_superseded_flag(self):
         """Test is_superseded flag implementation for weight deduplication"""
-        if 'operator' not in self.tokens:
-            print("❌ Operator token not available for weight deduplication tests")
+        if 'operator' not in self.tokens or 'planner' not in self.tokens:
+            print("❌ Required tokens not available for weight deduplication tests")
             return False
 
         print("\n🔍 Testing Weight Deduplication with is_superseded Flag...")
         print("   Testing complete step re-execution scenario with weight deduplication")
 
-        # Create a direct start work order for testing
-        direct_start_success, direct_start_response = self.run_test(
-            "Create Direct Start for Weight Deduplication Test",
+        # First, create a work order by assigning a coil
+        assign_success, assign_response = self.run_test(
+            "Assign Coil for Weight Deduplication Test",
             "POST",
-            "packing/direct-start",
+            "work-orders/assign",
             200,
             data={
+                "coil_ids": ["24AC40006"],  # Use a different coil
+                "mpl": "MPL1"
+            },
+            user_role='planner'
+        )
+
+        if not assign_success:
+            print("❌ Failed to assign coil for testing")
+            return False
+
+        # Get the created work order
+        wo_success, work_orders = self.run_test(
+            "Get Work Orders for Weight Test",
+            "GET",
+            "work-orders",
+            200,
+            user_role='operator'
+        )
+
+        if not wo_success:
+            return False
+
+        # Find our assigned work order
+        test_wo = None
+        for wo in work_orders:
+            if wo.get('coil_id') == '24AC40006' and wo.get('packing_status') == 'NOT_STARTED':
+                test_wo = wo
+                break
+
+        if not test_wo:
+            print("❌ Could not find assigned work order for testing")
+            return False
+
+        work_order_id = test_wo['id']
+        print(f"   ✅ Using work order: {work_order_id}")
+
+        # Start packing
+        start_success, start_response = self.run_test(
+            "Start Packing for Weight Test",
+            "POST",
+            "packing/start",
+            200,
+            data={
+                "work_order_id": work_order_id,
                 "mpl": "MPL1",
                 "station": "MPS4",
                 "operator_id": "test-weight-dedup"
@@ -881,11 +925,9 @@ class MPLSystemTester:
             user_role='operator'
         )
 
-        if not direct_start_success:
+        if not start_success:
+            print("❌ Failed to start packing")
             return False
-
-        work_order_id = direct_start_response.get('work_order_id')
-        print(f"   ✅ Created work order: {work_order_id}")
 
         # Step 1: Execute Step 3 (scan coil) - First time
         step3_success, _ = self.run_test(
