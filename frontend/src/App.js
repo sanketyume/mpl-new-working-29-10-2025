@@ -85,6 +85,7 @@ function App() {
             <Route path="/reports/customer-packing" element={user ? <CustomerPackingReport /> : <Navigate to="/login" />} />
             <Route path="/packing-styles" element={user ? <PackingStyles /> : <Navigate to="/login" />} />
             <Route path="/user-administration" element={user?.role === 'ADMIN' ? <UserAdministration /> : <Navigate to="/" />} />
+            <Route path="/shift-settings" element={user?.role === 'ADMIN' ? <ShiftSettings /> : <Navigate to="/" />} />
             <Route path="/profile" element={user ? <UserProfile /> : <Navigate to="/login" />} />
           </Routes>
         </BrowserRouter>
