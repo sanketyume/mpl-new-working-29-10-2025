@@ -472,6 +472,140 @@ async def mark_old_records_as_superseded(work_order_id: str, step_number: int):
     
     print(f"[DEBUG] Marked old records as superseded for work_order={work_order_id}, step={step_number}")
 
+
+# ===== SHIFT HELPER FUNCTIONS =====
+
+def time_to_minutes(time_str: str) -> int:
+    """Convert HH:MM time string to minutes since midnight"""
+    hours, minutes = map(int, time_str.split(':'))
+    return hours * 60 + minutes
+
+def get_current_shift_name(timestamp: datetime = None) -> str:
+    """
+    Determine which shift a timestamp falls into
+    Returns shift name or "Unknown" if no shift found
+    """
+    if timestamp is None:
+        timestamp = datetime.now(timezone.utc)
+    
+    # Convert to minutes since midnight
+    current_minutes = timestamp.hour * 60 + timestamp.minute
+    
+    # This is a synchronous function, so we can't use async/await
+    # We'll create an async wrapper for actual usage
+    return "Default"  # Placeholder, will be replaced by async function
+
+async def get_shift_for_timestamp(timestamp: datetime) -> Optional[Dict]:
+    """
+    Get shift information for a given timestamp
+    Returns shift dict or None if no shift found
+    """
+    # Get all active shifts
+    shifts = await db.shifts.find({"is_active": True}, {"_id": 0}).to_list(None)
+    
+    if not shifts:
+        return None
+    
+    # Convert timestamp to minutes since midnight
+    current_minutes = timestamp.hour * 60 + timestamp.minute
+    
+    # Check each shift
+    for shift in shifts:
+        start_minutes = time_to_minutes(shift["start_time"])
+        end_minutes = time_to_minutes(shift["end_time"])
+        
+        # Handle shifts that cross midnight (e.g., 22:00 to 06:00)
+        if end_minutes < start_minutes:
+            # Shift crosses midnight
+            if current_minutes >= start_minutes or current_minutes < end_minutes:
+                return shift
+        else:
+            # Normal shift (e.g., 06:00 to 14:00)
+            if start_minutes <= current_minutes < end_minutes:
+                return shift
+    
+    return None
+
+async def get_shift_boundaries(shift_name: str, reference_date: datetime) -> Tuple[datetime, datetime]:
+    """
+    Get start and end datetime for a shift on a specific date
+    Handles shifts that cross midnight
+    """
+    shift = await db.shifts.find_one({"name": shift_name, "is_active": True}, {"_id": 0})
+    
+    if not shift:
+        raise HTTPException(status_code=404, detail=f"Shift {shift_name} not found")
+    
+    # Parse shift times
+    start_time_parts = shift["start_time"].split(":")
+    end_time_parts = shift["end_time"].split(":")
+    
+    # Create start datetime
+    start_dt = reference_date.replace(
+        hour=int(start_time_parts[0]),
+        minute=int(start_time_parts[1]),
+        second=0,
+        microsecond=0
+    )
+    
+    # Create end datetime
+    end_dt = reference_date.replace(
+        hour=int(end_time_parts[0]),
+        minute=int(end_time_parts[1]),
+        second=0,
+        microsecond=0
+    )
+    
+    # If end time is before start time, shift crosses midnight
+    if time_to_minutes(shift["end_time"]) < time_to_minutes(shift["start_time"]):
+        end_dt = end_dt + timedelta(days=1)
+    
+    return start_dt, end_dt
+
+def check_shift_overlap(new_start: str, new_end: str, existing_shifts: List[Dict], exclude_shift_id: str = None) -> bool:
+    """
+    Check if new shift times overlap with existing shifts
+    Returns True if overlap detected, False otherwise
+    """
+    new_start_minutes = time_to_minutes(new_start)
+    new_end_minutes = time_to_minutes(new_end)
+    
+    # Handle midnight crossing for new shift
+    new_crosses_midnight = new_end_minutes < new_start_minutes
+    
+    for shift in existing_shifts:
+        # Skip the shift being updated
+        if exclude_shift_id and shift.get("id") == exclude_shift_id:
+            continue
+        
+        if not shift.get("is_active", True):
+            continue
+        
+        existing_start_minutes = time_to_minutes(shift["start_time"])
+        existing_end_minutes = time_to_minutes(shift["end_time"])
+        existing_crosses_midnight = existing_end_minutes < existing_start_minutes
+        
+        # Check for overlap
+        if new_crosses_midnight and existing_crosses_midnight:
+            # Both cross midnight - they will overlap
+            return True
+        elif new_crosses_midnight:
+            # New shift crosses midnight, existing doesn't
+            # Overlap if: existing starts before new ends OR existing ends after new starts
+            if existing_start_minutes < new_end_minutes or existing_end_minutes > new_start_minutes:
+                return True
+        elif existing_crosses_midnight:
+            # Existing crosses midnight, new doesn't
+            if new_start_minutes < existing_end_minutes or new_end_minutes > existing_start_minutes:
+                return True
+        else:
+            # Neither crosses midnight - standard overlap check
+            if not (new_end_minutes <= existing_start_minutes or new_start_minutes >= existing_end_minutes):
+                return True
+    
+    return False
+
+
 class StationState(str, Enum):
     IDLE = "IDLE"
     OCCUPIED = "OCCUPIED"
