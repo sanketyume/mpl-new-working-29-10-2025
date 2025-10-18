@@ -121,6 +121,16 @@ function PackingStyles() {
             <FileText size={20} />
             Reports
           </Link>
+          {user?.role === 'ADMIN' && (
+            <Link to="/user-administration" className="nav-item" data-testid="nav-user-admin">
+              <FileText size={20} />
+              User Administration
+            </Link>
+          )}
+          <Link to="/profile" className="nav-item" data-testid="nav-profile">
+            <FileText size={20} />
+            Profile
+          </Link>
         </nav>
         <div className="sidebar-footer">
           <div className="user-info">
