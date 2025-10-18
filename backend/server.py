@@ -1679,6 +1679,8 @@ async def generate_fg_label(work_order_id: str, regenerate: bool = False, curren
         "work_order_id": work_order_id,
         "fg_code": fg_code,
         "coil_id": label_data["coil_id"],
+        "customer": label_data.get("customer"),
+        "order_number": label_data.get("order_number"),
         "thickness": label_data["thickness"],
         "width": label_data["width"],
         "diameter": label_data["diameter"],
