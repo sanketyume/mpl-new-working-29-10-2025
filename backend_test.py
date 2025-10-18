@@ -900,7 +900,7 @@ class MPLSystemTester:
             200,
             data={
                 "coil_ids": [test_coil_id],
-                "mpl": "MPL1"
+                "mpl": "MPL2"
             },
             user_role='planner'
         )
