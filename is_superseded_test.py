@@ -412,9 +412,8 @@ class IsSupersededTester:
         back_success, _ = self.run_test(
             "Go Back to Step 10",
             "POST",
-            f"packing/go-back/{self.work_order_id}",
+            f"packing/go-back/{self.work_order_id}?target_step=10",
             200,
-            data={"target_step": 10},
             user_role='operator'
         )
         
