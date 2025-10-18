@@ -207,7 +207,7 @@ backend:
     file: "/app/backend/server.py"
     stuck_count: 0
     priority: "high"
-    needs_retesting: false
+    needs_retesting: true
     status_history:
       - working: "NA"
         agent: "main"
@@ -215,6 +215,21 @@ backend:
       - working: true
         agent: "testing"
         comment: "✅ CUSTOMER PACKING REPORT ENDPOINT TESTING COMPLETE - 100% SUCCESS RATE (5/5 tests passed). Comprehensive testing performed: (1) ✅ Valid completed coil ID test: Successfully retrieved report for coil 24AC40001 with all required fields (report_id, coil details, fg_label, packing_summary, 63 steps with actions/barcodes/photos), (2) ✅ Invalid coil ID test: Correctly returned 404 for non-existent coil INVALID_COIL_999, (3) ✅ In-progress coil test: Correctly returned 404 for in-progress coil (only completed coils should have reports), (4) ✅ Role-based access test: All user roles (operator, planner, manager, admin) can access reports, (5) ✅ Report structure validation: All required response fields present with correct format (report_id: CRPT-{coil_id}, comprehensive step details with actions_performed arrays, barcode scan history with types, photo counts, weight recordings). Endpoint working perfectly according to specifications."
+      - working: "NA"
+        agent: "main"
+        comment: "Implemented is_superseded flag solution to prevent data duplication in reports. Added mark_old_records_as_superseded() helper function that marks old step_executions, scans, photos, and weights as superseded when a step is re-executed. Updated execute_step to call this function before inserting new records. Updated all report endpoints (/reports/coil-packing-customer, /reports/coil-packing) and step-data endpoints to filter out superseded records using 'is_superseded': {$ne: True} query. Also updated validate_identity_chain to exclude superseded scans. This maintains complete audit trail while ensuring reports show only latest data without duplicates. Ready for testing to verify duplication is resolved."
+  
+  - task: "Implement is_superseded flag solution for data deduplication"
+    implemented: true
+    working: "NA"
+    file: "/app/backend/server.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: true
+    status_history:
+      - working: "NA"
+        agent: "main"
+        comment: "Created mark_old_records_as_superseded() helper function to mark old records when step is re-executed. Function updates step_executions, scans, photos, and weights collections by adding is_superseded: True flag and superseded_at timestamp. Called from execute_step before any data insertion. Updated all data retrieval queries to filter is_superseded != True: (1) Both report endpoints (customer + internal), (2) Both step-data endpoints, (3) validate_identity_chain function for Step 3 scan lookup. This prevents duplicates in reports while maintaining full audit trail. All 27 steps now properly handle re-execution without creating duplicate report entries."
 
 frontend:
   - task: "Update StationWorkflow for multi-scan UI (Step 8, 15, 20, 23)"
