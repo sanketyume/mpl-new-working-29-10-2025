@@ -2,7 +2,7 @@ import { useContext, useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { AuthContext, API } from '../App';
 import axios from 'axios';
-import { LayoutDashboard, Package, BarChart3, FileText } from 'lucide-react';
+import { LayoutDashboard, Package, BarChart3, FileText, Shield, User, Clock } from 'lucide-react';
 
 function Dashboard() {
   const { user, logout } = useContext(AuthContext);
