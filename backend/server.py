@@ -332,6 +332,83 @@ async def validate_identity_chain(work_order_id: str, new_scan: str, step_number
         "scanned_coil_id": scanned_coil_id
     }
 
+def validate_password_complexity(password: str) -> Dict[str, Any]:
+    """
+    Validate password against ISO 27001:2022 compliant policy:
+    - Minimum 8 characters
+    - At least one uppercase letter
+    - At least one lowercase letter
+    - At least one number
+    - At least one special character
+    
+    Returns: {"valid": bool, "errors": [list of error messages]}
+    """
+    errors = []
+    
+    if len(password) < 8:
+        errors.append("Password must be at least 8 characters long")
+    
+    if not any(c.isupper() for c in password):
+        errors.append("Password must contain at least one uppercase letter")
+    
+    if not any(c.islower() for c in password):
+        errors.append("Password must contain at least one lowercase letter")
+    
+    if not any(c.isdigit() for c in password):
+        errors.append("Password must contain at least one number")
+    
+    # Special characters
+    special_chars = "!@#$%^&*()_+-=[]{}|;:,.<>?"
+    if not any(c in special_chars for c in password):
+        errors.append("Password must contain at least one special character (!@#$%^&*()_+-=[]{}|;:,.<>?)")
+    
+    return {
+        "valid": len(errors) == 0,
+        "errors": errors
+    }
+
+async def check_password_history(user_id: str, new_password: str) -> bool:
+    """
+    Check if password was used in last 3 passwords (ISO 27001:2022 - A.5.18)
+    Returns: True if password is allowed (not in history), False if reused
+    """
+    # Get last 3 password hashes for this user
+    password_history = await db.password_history.find(
+        {"user_id": user_id},
+        {"_id": 0}
+    ).sort("created_at", -1).limit(3).to_list(None)
+    
+    # Check if new password matches any in history
+    for hist in password_history:
+        if bcrypt.checkpw(new_password.encode('utf-8'), hist["password_hash"].encode('utf-8')):
+            return False
+    
+    return True
+
+async def save_password_to_history(user_id: str, password_hash: str):
+    """
+    Save password hash to history for compliance tracking
+    ISO 27001:2022 - A.5.18 (Password management)
+    """
+    history_entry = {
+        "id": str(uuid.uuid4()),
+        "user_id": user_id,
+        "password_hash": password_hash,
+        "created_at": datetime.now(timezone.utc).isoformat()
+    }
+    await db.password_history.insert_one(history_entry)
+    
+    # Keep only last 10 entries for audit purposes (even though we check last 3)
+    all_history = await db.password_history.find(
+        {"user_id": user_id}
+    ).sort("created_at", -1).to_list(None)
+    
+    if len(all_history) > 10:
+        # Delete oldest entries beyond 10
+        for old_entry in all_history[10:]:
+            await db.password_history.delete_one({"id": old_entry["id"]})
+
+
 
 async def mark_old_records_as_superseded(work_order_id: str, step_number: int):
     """
