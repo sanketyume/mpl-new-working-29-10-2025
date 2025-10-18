@@ -1746,6 +1746,10 @@ async def direct_start_packing(start_data: DirectStartPacking, current_user: Dic
     
     # Create placeholder work order (coil will be determined at Step 8)
     work_order_id = str(uuid.uuid4())
+    
+    # Auto-detect current shift
+    current_shift = await get_shift_for_timestamp(datetime.now(timezone.utc))
+    
     work_order = {
         "id": work_order_id,
         "coil_id": "PENDING",  # Will be updated at Step 8
@@ -1761,7 +1765,9 @@ async def direct_start_packing(start_data: DirectStartPacking, current_user: Dic
         "aborted_at": None,
         "abort_reason": None,
         "updated_at": datetime.now(timezone.utc).isoformat(),
-        "is_direct_start": True  # Flag to indicate this is direct start
+        "is_direct_start": True,  # Flag to indicate this is direct start
+        "shift_name": current_shift["name"] if current_shift else None,
+        "shift_id": current_shift["id"] if current_shift else None
     }
     
     await db.work_orders.insert_one(work_order)
