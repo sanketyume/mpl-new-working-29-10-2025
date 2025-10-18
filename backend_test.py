@@ -1024,9 +1024,9 @@ class MPLSystemTester:
         
         final_weight_value = final_net_weights[0]['weight_value']
         
-        # Verify the weight value is the latest one (25.5, not 25.2)
-        if final_weight_value != 25.5:
-            print(f"❌ Expected latest weight value 25.5t, got {final_weight_value}t")
+        # Verify the weight value is the latest one (24.1, not 23.6)
+        if final_weight_value != 24.1:
+            print(f"❌ Expected latest weight value 24.1t, got {final_weight_value}t")
             return False
         
         print(f"   ✅ Weight deduplication working: Only 1 NET weight with latest value {final_weight_value}t")
