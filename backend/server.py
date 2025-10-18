@@ -4146,14 +4146,30 @@ async def get_packing_materials(code: str, current_user: Dict = Depends(get_curr
 @api_router.get("/packing/step-data/{work_order_id}")
 async def get_step_data(work_order_id: str, current_user: Dict = Depends(get_current_user)):
     """Get all captured data for a work order to enable back navigation"""
-    scans = await db.scans.find({"work_order_id": work_order_id}, {"_id": 0}).to_list(100)
-    photos = await db.photos.find({"work_order_id": work_order_id}, {"_id": 0}).to_list(100)
-    weights = await db.weights.find({"work_order_id": work_order_id}, {"_id": 0}).to_list(100)
+    # Exclude superseded records
+    scans = await db.scans.find({
+        "work_order_id": work_order_id,
+        "is_superseded": {"$ne": True}
+    }, {"_id": 0}).to_list(100)
     
-    # Get manual_data from step_executions for Step 14
+    photos = await db.photos.find({
+        "work_order_id": work_order_id,
+        "is_superseded": {"$ne": True}
+    }, {"_id": 0}).to_list(100)
+    
+    weights = await db.weights.find({
+        "work_order_id": work_order_id,
+        "is_superseded": {"$ne": True}
+    }, {"_id": 0}).to_list(100)
+    
+    # Get manual_data from step_executions for Step 14 (exclude superseded)
     manual_data = None
     step_execution = await db.step_executions.find_one(
-        {"work_order_id": work_order_id, "step_number": 14}, 
+        {
+            "work_order_id": work_order_id, 
+            "step_number": 14,
+            "is_superseded": {"$ne": True}
+        }, 
         {"_id": 0}, 
         sort=[("completed_at", -1)]
     )
