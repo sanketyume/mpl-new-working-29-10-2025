@@ -221,15 +221,18 @@ backend:
   
   - task: "Implement is_superseded flag solution for data deduplication"
     implemented: true
-    working: "NA"
+    working: false
     file: "/app/backend/server.py"
     stuck_count: 0
     priority: "high"
-    needs_retesting: true
+    needs_retesting: false
     status_history:
       - working: "NA"
         agent: "main"
         comment: "Created mark_old_records_as_superseded() helper function to mark old records when step is re-executed. Function updates step_executions, scans, photos, and weights collections by adding is_superseded: True flag and superseded_at timestamp. Called from execute_step before any data insertion. Updated all data retrieval queries to filter is_superseded != True: (1) Both report endpoints (customer + internal), (2) Both step-data endpoints, (3) validate_identity_chain function for Step 3 scan lookup. This prevents duplicates in reports while maintaining full audit trail. All 27 steps now properly handle re-execution without creating duplicate report entries."
+      - working: false
+        agent: "testing"
+        comment: "❌ PARTIAL IMPLEMENTATION: is_superseded flag working for SCANS but NOT for WEIGHTS. Comprehensive testing performed with step re-execution scenario: (1) ✅ Scan deduplication WORKING - only 1 scan returned after re-executing Step 3 twice, (2) ❌ Weight deduplication FAILED - 3 NET weight records returned instead of 1 after re-executing Step 4, (3) ✅ API endpoints correctly filter superseded scans using 'is_superseded': {$ne: True}, (4) ❌ Weight records not being marked as superseded during step re-execution. Root cause: mark_old_records_as_superseded() function may not be properly updating weights collection or execute_step not calling it for weight steps. CRITICAL: Reports will show duplicate weight entries when operators re-execute weight steps."
 
 frontend:
   - task: "Update StationWorkflow for multi-scan UI (Step 8, 15, 20, 23)"
