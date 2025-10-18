@@ -3545,22 +3545,37 @@ async def get_step_data(work_order_id: str, step_number: int, current_user: Dict
         "manual_data": None
     }
     
-    # Get scans for this step
-    scans = await db.scans.find({"work_order_id": work_order_id, "step_number": step_number}, {"_id": 0}).to_list(None)
+    # Get scans for this step (exclude superseded)
+    scans = await db.scans.find({
+        "work_order_id": work_order_id, 
+        "step_number": step_number,
+        "is_superseded": {"$ne": True}
+    }, {"_id": 0}).to_list(None)
     step_data["scans"] = scans
     
-    # Get weights for this step
-    weights = await db.weights.find({"work_order_id": work_order_id}, {"_id": 0}).to_list(None)
+    # Get weights for this step (exclude superseded)
+    weights = await db.weights.find({
+        "work_order_id": work_order_id,
+        "is_superseded": {"$ne": True}
+    }, {"_id": 0}).to_list(None)
     step_data["weights"] = weights
     
-    # Get photos for this step
-    photos = await db.photos.find({"work_order_id": work_order_id, "step_number": step_number}, {"_id": 0}).to_list(None)
+    # Get photos for this step (exclude superseded)
+    photos = await db.photos.find({
+        "work_order_id": work_order_id, 
+        "step_number": step_number,
+        "is_superseded": {"$ne": True}
+    }, {"_id": 0}).to_list(None)
     step_data["photos"] = photos
     
-    # Get manual_data from step_executions for Step 14
+    # Get manual_data from step_executions for Step 14 (exclude superseded)
     if step_number == 14:
         step_execution = await db.step_executions.find_one(
-            {"work_order_id": work_order_id, "step_number": 14}, 
+            {
+                "work_order_id": work_order_id, 
+                "step_number": 14,
+                "is_superseded": {"$ne": True}
+            }, 
             {"_id": 0}, 
             sort=[("completed_at", -1)]
         )
