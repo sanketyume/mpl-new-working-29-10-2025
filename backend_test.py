@@ -943,8 +943,8 @@ class MPLSystemTester:
             200,
             data={
                 "work_order_id": work_order_id,
-                "mpl": "MPL1",
-                "station": "MPS9",
+                "mpl": "MPL2",
+                "station": "MPS3",
                 "operator_id": "test-weight-dedup"
             },
             user_role='operator'
