@@ -83,6 +83,8 @@ function App() {
             <Route path="/reports/coil-packing" element={user ? <CoilPackingReport /> : <Navigate to="/login" />} />
             <Route path="/reports/customer-packing" element={user ? <CustomerPackingReport /> : <Navigate to="/login" />} />
             <Route path="/packing-styles" element={user ? <PackingStyles /> : <Navigate to="/login" />} />
+            <Route path="/user-administration" element={user?.role === 'ADMIN' ? <UserAdministration /> : <Navigate to="/" />} />
+            <Route path="/profile" element={user ? <UserProfile /> : <Navigate to="/login" />} />
           </Routes>
         </BrowserRouter>
       </div>
