@@ -873,6 +873,7 @@ def main():
         ("Stations", tester.test_stations),
         ("Dashboard Stats", tester.test_dashboard_stats),
         ("Reports", tester.test_reports),
+        ("Customer Packing Report", tester.test_customer_packing_report),
         ("Packing Workflow", tester.test_packing_workflow),
         ("Direct Start Packing", tester.test_direct_start_packing),
         ("Regular Packing Step 8 Validation", tester.test_regular_packing_step8_validation),
