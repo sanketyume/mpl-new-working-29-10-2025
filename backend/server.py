@@ -2596,7 +2596,10 @@ async def print_fg_label(work_order_id: str, current_user: Dict = Depends(get_cu
             "message": "FG Label printed successfully",
             "printer_response": printer_response,
             "fg_code": fg_label["fg_code"],
-
+            "print_count": fg_label["print_count"] + 1
+        }
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to print label: {str(e)}")
 
 @api_router.get("/fg-labels/work-order/{work_order_id}")
 async def get_fg_label_by_work_order(work_order_id: str, current_user: Dict = Depends(get_current_user)):
