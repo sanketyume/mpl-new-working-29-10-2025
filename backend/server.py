@@ -599,6 +599,37 @@ class StepExecution(BaseModel):
     # Example: data["scans"] = [{"type": "OD", "barcode": "..."}, {"type": "ID", "barcode": "..."}]
     supervisor_override: Optional[Dict[str, Any]] = None  # {"pin": str, "reason": str, "photo_id": str}
 
+
+# ===== SHIFT MANAGEMENT MODELS =====
+
+class Shift(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    name: str  # e.g., "Shift-A", "Morning Shift", etc.
+    start_time: str  # Format: "HH:MM" (24-hour format)
+    end_time: str  # Format: "HH:MM" (24-hour format)
+    is_active: bool = True
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    updated_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+
+class ShiftCreate(BaseModel):
+    name: str
+    start_time: str  # Format: "HH:MM"
+    end_time: str  # Format: "HH:MM"
+
+class ShiftUpdate(BaseModel):
+    name: Optional[str] = None
+    start_time: Optional[str] = None
+    end_time: Optional[str] = None
+    is_active: Optional[bool] = None
+
+class ShiftSettings(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+    id: str = "shift_settings"  # Singleton document
+    allow_overlap: bool = False  # Admin toggle for overlapping shifts
+    updated_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+
+
 class SupervisorOverride(BaseModel):
     pin: str
     reason: str
