@@ -593,6 +593,29 @@ function WorkOrders() {
 
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem', marginBottom: '1rem' }}>
               <div>
+                <Label htmlFor="customer">Customer Name</Label>
+                <Input
+                  id="customer"
+                  placeholder="e.g., ACME Corp"
+                  value={newCoil.customer}
+                  onChange={(e) => setNewCoil({...newCoil, customer: e.target.value})}
+                  data-testid="new-coil-customer"
+                />
+              </div>
+              <div>
+                <Label htmlFor="order-number">Order Number</Label>
+                <Input
+                  id="order-number"
+                  placeholder="e.g., ORD-2024-1001"
+                  value={newCoil.order_number}
+                  onChange={(e) => setNewCoil({...newCoil, order_number: e.target.value})}
+                  data-testid="new-coil-order-number"
+                />
+              </div>
+            </div>
+
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem', marginBottom: '1rem' }}>
+              <div>
                 <Label htmlFor="thickness">Thickness (mm) *</Label>
                 <Input
                   id="thickness"
