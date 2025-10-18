@@ -1623,6 +1623,8 @@ async def get_fg_label(work_order_id: str, current_user: Dict = Depends(get_curr
     # Prepare FG label data
     label_data = {
         "coil_id": wo["coil_id"],
+        "customer": coil.get("customer"),
+        "order_number": coil.get("order_number"),
         "thickness": coil.get("thickness"),
         "width": coil.get("width"),
         "diameter": coil.get("diameter"),
