@@ -1192,7 +1192,7 @@ class MPLSystemTester:
         customer_report_success, customer_report_response = self.run_test(
             "Customer Report - Weight Deduplication Check",
             "GET",
-            f"reports/coil-packing-customer/24AC40006",
+            f"reports/coil-packing-customer/{test_coil_id}",
             200,  # Might be 404 if coil not completed, that's OK
             user_role='operator'
         )
