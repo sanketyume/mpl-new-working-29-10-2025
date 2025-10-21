@@ -16,6 +16,7 @@ import PackingStyles from './pages/PackingStyles';
 import UserAdministration from './pages/UserAdministration';
 import UserProfile from './pages/UserProfile';
 import ShiftSettings from './pages/ShiftSettings';
+import PWAInstallPrompt from './components/PWAInstallPrompt';
 import './App.css';
 
 const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
