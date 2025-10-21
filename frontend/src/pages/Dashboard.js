@@ -13,39 +13,56 @@ function Dashboard() {
   useEffect(() => {
     fetchStats();
     
-    // WebSocket connection for real-time updates
+    // WebSocket connection for real-time updates (optional)
+    // Only attempt if backend supports WebSocket
     const backendUrl = API.replace('/api', '').replace('http', 'ws');
     const wsUrl = `${backendUrl}/ws`;
     
-    try {
-      const websocket = new WebSocket(wsUrl);
-      
-      websocket.onopen = () => {
-        console.log('Dashboard WebSocket connected');
-      };
-      
-      websocket.onmessage = (event) => {
-        const data = JSON.parse(event.data);
-        console.log('Dashboard WebSocket message:', data);
+    let websocket = null;
+    let reconnectTimeout = null;
+    
+    const connectWebSocket = () => {
+      try {
+        websocket = new WebSocket(wsUrl);
         
-        // Refresh stats on any update
-        if (data.type === 'packing_started' || data.type === 'packing_completed' || data.type === 'station_update') {
-          fetchStats();
-        }
-      };
-      
-      websocket.onerror = (error) => {
-        console.error('Dashboard WebSocket error:', error);
-      };
-      
-      setWs(websocket);
-      
-      return () => {
-        if (websocket) websocket.close();
-      };
-    } catch (error) {
-      console.error('Failed to establish Dashboard WebSocket connection:', error);
-    }
+        websocket.onopen = () => {
+          console.log('Dashboard WebSocket connected');
+        };
+        
+        websocket.onmessage = (event) => {
+          const data = JSON.parse(event.data);
+          // Refresh stats on any update
+          if (data.type === 'packing_started' || data.type === 'packing_completed' || data.type === 'station_update') {
+            fetchStats();
+          }
+        };
+        
+        websocket.onerror = () => {
+          // Silently fail - WebSocket is optional enhancement
+          // Don't spam console with errors
+        };
+        
+        websocket.onclose = () => {
+          // Don't attempt reconnect - WebSocket is optional
+          websocket = null;
+        };
+        
+        setWs(websocket);
+      } catch (error) {
+        // WebSocket not supported or backend doesn't have WS endpoint
+        // This is fine - dashboard will work with polling
+      }
+    };
+    
+    // Only try to connect once - don't retry on failure
+    connectWebSocket();
+    
+    return () => {
+      if (reconnectTimeout) clearTimeout(reconnectTimeout);
+      if (websocket && websocket.readyState === WebSocket.OPEN) {
+        websocket.close();
+      }
+    };
   }, []);
 
   const fetchStats = async () => {
