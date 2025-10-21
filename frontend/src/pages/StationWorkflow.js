@@ -71,6 +71,10 @@ function StationWorkflow() {
   const [showFgPreview, setShowFgPreview] = useState(false);
   const [fgGenerating, setFgGenerating] = useState(false);
   const [fgPrinting, setFgPrinting] = useState(false);
+  const [showBarcodeScanner, setShowBarcodeScanner] = useState(false);
+  const [showCameraCapture, setShowCameraCapture] = useState(false);
+  const [isMobile, setIsMobile] = useState(false);
+
 
   useEffect(() => {
     fetchWorkOrder();
