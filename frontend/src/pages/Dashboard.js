@@ -204,7 +204,7 @@ function Dashboard() {
           </div>
         </div>
       </div>
-      <style jsx>{`
+      <style>{`
         .mpl-card {
           background: white;
           border-radius: 12px;
