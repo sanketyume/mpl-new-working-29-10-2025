@@ -73,6 +73,9 @@ function App() {
     <AuthContext.Provider value={{ user, login, logout }}>
       <div className="App">
         <BrowserRouter>
+          {/* Mobile Navigation - only show when user is logged in */}
+          {user && <MobileNav user={user} logout={logout} />}
+          
           <Routes>
             <Route path="/login" element={user ? <Navigate to="/" /> : <Login />} />
             <Route path="/" element={user ? <Dashboard /> : <Navigate to="/login" />} />
