@@ -90,6 +90,9 @@ function App() {
             <Route path="/profile" element={user ? <UserProfile /> : <Navigate to="/login" />} />
           </Routes>
         </BrowserRouter>
+        
+        {/* PWA Install Prompt */}
+        <PWAInstallPrompt />
       </div>
     </AuthContext.Provider>
   );
