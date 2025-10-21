@@ -2108,6 +2108,24 @@ function StationWorkflow() {
           to { transform: rotate(360deg); }
         }
       `}</style>
+
+      {/* Barcode Scanner Modal */}
+      {showBarcodeScanner && (
+        <BarcodeScannerCamera
+          onScanSuccess={handleBarcodeScanSuccess}
+          onClose={handleCloseBarcodeScanner}
+          scanType={step?.scanType || 'barcode'}
+        />
+      )}
+
+      {/* Camera Capture Modal */}
+      {showCameraCapture && (
+        <MobileCameraCapture
+          onCapture={handlePhotoCapture}
+          onClose={handleCloseCamera}
+          stepNumber={currentStep}
+        />
+      )}
     </div>
   );
 }
