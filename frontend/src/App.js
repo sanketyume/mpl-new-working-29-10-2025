@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import axios from 'axios';
 import Login from './pages/Login';
 import Dashboard from './pages/Dashboard';
@@ -17,6 +17,7 @@ import UserAdministration from './pages/UserAdministration';
 import UserProfile from './pages/UserProfile';
 import ShiftSettings from './pages/ShiftSettings';
 import PWAInstallPrompt from './components/PWAInstallPrompt';
+import MobileNav from './components/MobileNav';
 import './App.css';
 
 const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
