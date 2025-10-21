@@ -79,6 +79,18 @@ function StationWorkflow() {
   useEffect(() => {
     fetchWorkOrder();
     fetchStepData();
+    
+    // Detect mobile device
+    const checkMobile = () => {
+      const mobile = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent) ||
+                     window.innerWidth <= 768;
+      setIsMobile(mobile);
+    };
+    
+    checkMobile();
+    window.addEventListener('resize', checkMobile);
+    
+    return () => window.removeEventListener('resize', checkMobile);
   }, [workOrderId]);
 
   useEffect(() => {
