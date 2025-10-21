@@ -12,39 +12,11 @@ function ManagerDashboard() {
   useEffect(() => {
     fetchStats();
     
-    // WebSocket connection for real-time updates
-    const backendUrl = API.replace('/api', '').replace('http', 'ws');
-    const wsUrl = `${backendUrl}/ws`;
+    // WebSocket disabled - backend doesn't support real-time updates yet
     
-    try {
-      const websocket = new WebSocket(wsUrl);
-      
-      websocket.onopen = () => {
-        console.log('Manager Dashboard WebSocket connected');
-      };
-      
-      websocket.onmessage = (event) => {
-        const data = JSON.parse(event.data);
-        console.log('Manager Dashboard WebSocket message:', data);
-        
-        // Refresh stats on any update
-        if (data.type === 'packing_started' || data.type === 'packing_completed' || data.type === 'station_update') {
-          fetchStats();
-        }
-      };
-      
-      websocket.onerror = (error) => {
-        console.error('Manager Dashboard WebSocket error:', error);
-      };
-      
-      setWs(websocket);
-      
-      return () => {
-        if (websocket) websocket.close();
-      };
-    } catch (error) {
-      console.error('Failed to establish Manager Dashboard WebSocket connection:', error);
-    }
+    return () => {
+      // Cleanup
+    };
   }, []);
 
   const fetchStats = async () => {
