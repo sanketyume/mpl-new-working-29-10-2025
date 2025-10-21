@@ -68,7 +68,12 @@ const PWAInstallPrompt = () => {
   return (
     <div className="pwa-install-banner">
       <div className="pwa-install-banner-content">
-        <div className="pwa-install-banner-icon">CP</div>
+        <div className="pwa-install-banner-icon">
+          <svg width="48" height="48" viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg">
+            <rect width="48" height="48" fill="white" rx="8"/>
+            <text x="24" y="30" fontSize="20" fontWeight="bold" fill="#1e293b" textAnchor="middle" fontFamily="Arial, sans-serif">CP</text>
+          </svg>
+        </div>
         <div className="pwa-install-banner-text">
           <h4>Install Coil Packing App</h4>
           <p>Add to home screen for quick access</p>
