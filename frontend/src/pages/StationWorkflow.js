@@ -1112,21 +1112,34 @@ function StationWorkflow() {
                         <Label htmlFor="multi-scan-input">
                           Scan #{currentScanIndex + 1}/{step.scanCount} - {step.scanTypes[currentScanIndex] || 'Next Scan'}
                         </Label>
-                        <Input
-                          id="multi-scan-input"
-                          placeholder={`Scan ${step.scanTypes[currentScanIndex] || 'barcode'}`}
-                          value={scanValue}
-                          onChange={(e) => setScanValue(e.target.value)}
-                          onKeyPress={(e) => e.key === 'Enter' && addMultiScan()}
-                          disabled={multiScans.length >= step.scanCount}
-                          autoFocus
-                          data-testid="multi-scan-input"
-                        />
+                        <div style={{ display: 'flex', gap: '0.5rem' }}>
+                          <Input
+                            id="multi-scan-input"
+                            placeholder={`Scan ${step.scanTypes[currentScanIndex] || 'barcode'}`}
+                            value={scanValue}
+                            onChange={(e) => setScanValue(e.target.value)}
+                            onKeyPress={(e) => e.key === 'Enter' && addMultiScan()}
+                            disabled={multiScans.length >= step.scanCount}
+                            autoFocus={!isMobile}
+                            data-testid="multi-scan-input"
+                            className="flex-1"
+                          />
+                          {isMobile && (
+                            <Button
+                              onClick={handleOpenBarcodeScanner}
+                              className="bg-blue-600 hover:bg-blue-700 shrink-0"
+                              type="button"
+                            >
+                              <Scan className="w-5 h-5" />
+                            </Button>
+                          )}
+                        </div>
                       </div>
                       <Button 
                         onClick={addMultiScan} 
                         disabled={multiScans.length >= step.scanCount || !scanValue}
                         data-testid="add-scan-btn"
+                        className="shrink-0"
                       >
                         Add Scan
                       </Button>
