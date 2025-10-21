@@ -3,6 +3,7 @@ import ReactDOM from "react-dom/client";
 import "@/index.css";
 import App from "@/App";
 import { Toaster } from 'sonner';
+import * as serviceWorkerRegistration from './serviceWorkerRegistration';
 
 const root = ReactDOM.createRoot(document.getElementById("root"));
 root.render(
@@ -11,3 +12,9 @@ root.render(
     <Toaster position="top-right" richColors />
   </React.StrictMode>,
 );
+
+// Register service worker for PWA functionality
+serviceWorkerRegistration.register();
+
+// Initialize install prompt
+serviceWorkerRegistration.initializeInstallPrompt();
