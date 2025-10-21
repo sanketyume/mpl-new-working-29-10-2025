@@ -2,6 +2,9 @@
 @tailwind components;
 @tailwind utilities;
 
+/* Import mobile and PWA specific styles */
+@import './mobile.css';
+
 body {
     margin: 0;
     font-family:
