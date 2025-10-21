@@ -647,6 +647,59 @@ function StationWorkflow() {
     executeStep(true);
   };
 
+  // Barcode scanner handlers
+  const handleOpenBarcodeScanner = () => {
+    setShowBarcodeScanner(true);
+  };
+
+  const handleBarcodeScanSuccess = (barcode) => {
+    const step = PACKING_STEPS.find(s => s.num === currentStep);
+    
+    if (step && (step.type === 'multi_scan' || step.type === 'multi_scan_weight')) {
+      // For multi-scan steps, add to array
+      if (multiScans.length < step.scanCount) {
+        setMultiScans([...multiScans, barcode]);
+        setCurrentScanIndex(multiScans.length + 1);
+        toast.success(`Scan ${multiScans.length + 1}/${step.scanCount} added`);
+      }
+    } else {
+      // For single scan steps
+      setScanValue(barcode);
+      toast.success('Barcode scanned successfully');
+    }
+    
+    setShowBarcodeScanner(false);
+  };
+
+  const handleCloseBarcodeScanner = () => {
+    setShowBarcodeScanner(false);
+  };
+
+  // Camera capture handlers
+  const handleOpenCamera = () => {
+    setShowCameraCapture(true);
+  };
+
+  const handlePhotoCapture = async (file) => {
+    setShowCameraCapture(false);
+    
+    // Upload photo immediately
+    try {
+      const formData = new FormData();
+      formData.append('file', file);
+      await axios.post(`${API}/packing/upload-photo/${workOrderId}?step_number=${currentStep}`, formData);
+      toast.success('Photo uploaded successfully');
+      await fetchPhotosForStep(currentStep);
+    } catch (error) {
+      toast.error('Failed to upload photo');
+      console.error('Photo upload error:', error);
+    }
+  };
+
+  const handleCloseCamera = () => {
+    setShowCameraCapture(false);
+  };
+
   const runValidation = async () => {
     // For validation steps, call validation-only endpoint (doesn't progress)
     setValidationRunning(true);
