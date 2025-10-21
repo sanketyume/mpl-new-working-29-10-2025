@@ -968,22 +968,36 @@ function StationWorkflow() {
                       </span>
                     )}
                   </div>
-                  <Input
-                    id="scan-input"
-                    placeholder="Scan or enter barcode"
-                    value={scanValue}
-                    onChange={(e) => {
-                      setScanValue(e.target.value);
-                      // Auto-parse barcode for Step 3 and Step 8 (Coil barcode)
-                      if ((step.num === 3 || step.num === 8) && e.target.value) {
-                        parseCoilBarcode(e.target.value);
-                      }
-                    }}
-                    onKeyPress={(e) => e.key === 'Enter' && executeStep()}
-                    autoFocus
-                    data-testid="scan-input"
-                    style={scanValue && stepData.scans.find(s => s.step_number === step.num) ? { borderColor: '#10B981', borderWidth: '2px' } : {}}
-                  />
+                  
+                  {/* Mobile: Camera Scanner Button + Input */}
+                  <div style={{ display: 'flex', gap: '0.5rem', marginBottom: '0.5rem' }}>
+                    <Input
+                      id="scan-input"
+                      placeholder="Scan or enter barcode"
+                      value={scanValue}
+                      onChange={(e) => {
+                        setScanValue(e.target.value);
+                        // Auto-parse barcode for Step 3 and Step 8 (Coil barcode)
+                        if ((step.num === 3 || step.num === 8) && e.target.value) {
+                          parseCoilBarcode(e.target.value);
+                        }
+                      }}
+                      onKeyPress={(e) => e.key === 'Enter' && executeStep()}
+                      autoFocus={!isMobile}
+                      data-testid="scan-input"
+                      style={scanValue && stepData.scans.find(s => s.step_number === step.num) ? { borderColor: '#10B981', borderWidth: '2px' } : {}}
+                      className="flex-1"
+                    />
+                    {isMobile && (
+                      <Button
+                        onClick={handleOpenBarcodeScanner}
+                        className="bg-blue-600 hover:bg-blue-700 shrink-0"
+                        type="button"
+                      >
+                        <Scan className="w-5 h-5" />
+                      </Button>
+                    )}
+                  </div>
                   <div style={{ marginTop: '0.5rem', fontSize: '0.75rem', color: '#64748B' }}>
                     Expected format: {step.scanType === 'STATION' ? 'MPL1 MPS20' : (step.num === 3 || step.num === 8) ? '24AC40002 3.6X1250X1500 23.6' : 'Barcode string'}
                   </div>
