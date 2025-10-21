@@ -1988,7 +1988,7 @@ function StationWorkflow() {
         </div>
       )}
 
-      <style jsx>{`
+      <style>{`
         .step-card {
           background: white;
           border-radius: 16px;

@@ -193,7 +193,7 @@ function ManagerDashboard() {
         </div>
       </div>
 
-      <style jsx>{`
+      <style>{`
         .line-performance-card {
           background: white;
           border: 1px solid #E2E8F0;
