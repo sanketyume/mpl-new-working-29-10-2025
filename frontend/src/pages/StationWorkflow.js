@@ -1527,22 +1527,62 @@ function StationWorkflow() {
                   
                   {/* Upload Area */}
                   <div className="photo-upload-area" style={{ marginBottom: '1.5rem' }}>
-                    <input
-                      id="photo-input"
-                      type="file"
-                      accept="image/*"
-                      capture="environment"
-                      multiple
-                      onChange={handlePhotoFilesChange}
-                      style={{ display: 'none' }}
-                      data-testid="photo-input"
-                    />
-                    <label htmlFor="photo-input" className="photo-upload-label">
-                      <Camera size={32} color="#4A90E2" />
-                      <span style={{ marginTop: '0.75rem', fontSize: '0.875rem', color: '#64748B' }}>
-                        Click to capture or select multiple photos
-                      </span>
-                    </label>
+                    {isMobile ? (
+                      <div style={{ display: 'flex', gap: '0.75rem', flexDirection: 'column' }}>
+                        <Button
+                          onClick={handleOpenCamera}
+                          className="w-full bg-blue-600 hover:bg-blue-700 py-6"
+                          type="button"
+                        >
+                          <Camera className="w-6 h-6 mr-2" />
+                          <span>Capture Photo with Camera</span>
+                        </Button>
+                        <div style={{ position: 'relative' }}>
+                          <input
+                            id="photo-input"
+                            type="file"
+                            accept="image/*"
+                            multiple
+                            onChange={handlePhotoFilesChange}
+                            style={{ display: 'none' }}
+                            data-testid="photo-input"
+                          />
+                          <label htmlFor="photo-input" style={{ 
+                            display: 'block',
+                            width: '100%',
+                            padding: '1.5rem',
+                            border: '2px dashed #CBD5E1',
+                            borderRadius: '0.5rem',
+                            textAlign: 'center',
+                            cursor: 'pointer',
+                            background: '#F8FAFC'
+                          }}>
+                            <span style={{ fontSize: '0.875rem', color: '#64748B' }}>
+                              or select from gallery
+                            </span>
+                          </label>
+                        </div>
+                      </div>
+                    ) : (
+                      <>
+                        <input
+                          id="photo-input"
+                          type="file"
+                          accept="image/*"
+                          capture="environment"
+                          multiple
+                          onChange={handlePhotoFilesChange}
+                          style={{ display: 'none' }}
+                          data-testid="photo-input"
+                        />
+                        <label htmlFor="photo-input" className="photo-upload-label">
+                          <Camera size={32} color="#4A90E2" />
+                          <span style={{ marginTop: '0.75rem', fontSize: '0.875rem', color: '#64748B' }}>
+                            Click to capture or select multiple photos
+                          </span>
+                        </label>
+                      </>
+                    )}
                   </div>
 
                   {/* Selected Photos (Not Uploaded Yet) */}
