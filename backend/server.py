@@ -51,10 +51,8 @@ PACKING_STEPS = {
 ROOT_DIR = Path(__file__).parent
 load_dotenv(ROOT_DIR / '.env')
 
-# MongoDB connection
-mongo_url = os.environ['MONGO_URL']
-client = AsyncIOMotorClient(mongo_url)
-db = client[os.environ['DB_NAME']]
+# Database connection (will be initialized on startup)
+db = None
 
 # JWT Configuration
 JWT_SECRET = os.environ.get('JWT_SECRET', 'mpl-secret-key-change-in-production')
