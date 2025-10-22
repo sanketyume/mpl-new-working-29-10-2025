@@ -358,13 +358,15 @@ class MSSQLCollectionRepository(CollectionRepository):
         sql = f"UPDATE {self.table_name} SET {set_sql} WHERE {where_sql}"
         
         def _execute():
-            conn = self.conn_factory()
-            cursor = conn.cursor()
-            cursor.execute(sql, all_params)
-            row_count = cursor.rowcount
-            conn.commit()
-            conn.close()
-            return row_count
+            conn = self.get_connection()
+            try:
+                cursor = conn.cursor()
+                cursor.execute(sql, all_params)
+                row_count = cursor.rowcount
+                conn.commit()
+                return row_count
+            finally:
+                self.return_connection(conn)
         
         loop = asyncio.get_event_loop()
         return await loop.run_in_executor(None, _execute)
