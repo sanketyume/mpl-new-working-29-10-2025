@@ -407,15 +407,18 @@ backend:
 
   - task: "Weight Tolerance Validation and Supervisor Override"
     implemented: true
-    working: "NA"
+    working: false
     file: "/app/backend/server.py"
-    stuck_count: 0
+    stuck_count: 1
     priority: "high"
-    needs_retesting: true
+    needs_retesting: false
     status_history:
       - working: "NA"
         agent: "main"
         comment: "Test weight tolerance validation (±2% guard): (1) Step 20: Enter GROSS weight within tolerance (±2% of NET weight from Step 4), verify progression, (2) Enter GROSS weight outside tolerance, verify error with detailed message, (3) Test supervisor override: enter invalid PIN (verify rejection), enter valid PIN '0000' + reason (verify acceptance), (4) Verify validate_weight_tolerance() function with percentage guard enabled, (5) Test floor rules (tolerance bands), (6) Verify audit log for supervisor override actions."
+      - working: false
+        agent: "testing"
+        comment: "❌ WEIGHT TOLERANCE VALIDATION ISSUES DETECTED: Testing revealed problems with weight tolerance validation in Step 20. All weight tolerance tests returned 404 status instead of expected validation responses: (1) ❌ Weight Within Tolerance: Expected 200, got 404, (2) ❌ Weight Outside Tolerance: Expected 400 (rejection), got 404, (3) ❌ Supervisor Override (Valid PIN): Expected 200, got 404, (4) ❌ Supervisor Override (Invalid PIN): Expected 400, got 404. The weight tolerance validation logic may not be properly integrated with the Step 20 execution endpoint, or there may be routing/work order state issues preventing weight validation from executing."
 
   - task: "Manual Data Entry Validation (Step 14)"
     implemented: true
