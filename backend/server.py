@@ -2962,9 +2962,15 @@ async def execute_step(step_data: StepExecution, current_user: Dict = Depends(ge
         diameter_tolerance = 15.0  # ±15mm
         weight_tolerance = 0.5     # ±0.5t (warning only)
         
-        thickness_diff = abs(scanned_thickness - existing_coil["thickness"])
-        width_diff = abs(scanned_width - existing_coil["width"])
-        diameter_diff = abs(scanned_diameter - existing_coil["diameter"])
+        # Convert Decimal to float for comparison (MS SQL returns Decimal types)
+        db_thickness = float(existing_coil["thickness"])
+        db_width = float(existing_coil["width"])
+        db_diameter = float(existing_coil["diameter"])
+        db_net_weight = float(existing_coil["net_weight"])
+        
+        thickness_diff = abs(scanned_thickness - db_thickness)
+        width_diff = abs(scanned_width - db_width)
+        diameter_diff = abs(scanned_diameter - db_diameter)
         
         if thickness_diff > thickness_tolerance:
             validation_errors.append(f"❌ THICKNESS: Barcode={scanned_thickness}mm vs DB={existing_coil['thickness']}mm")
