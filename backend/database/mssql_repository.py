@@ -1,13 +1,12 @@
 """
 MS SQL Server Repository Implementation.
-Uses SQLAlchemy async with pyodbc to provide database abstraction layer.
+Uses pymssql to provide database abstraction layer.
 Translates MongoDB-style queries to SQL.
 """
 import json
+import pymssql
+import asyncio
 from typing import List, Dict, Any, Optional
-from sqlalchemy.ext.asyncio import create_async_engine, AsyncSession, async_sessionmaker
-from sqlalchemy import text, Table, MetaData, select, insert, update, delete, func, and_, or_
-from sqlalchemy.sql import Select
 from .base_repository import CollectionRepository, BaseDatabase
 import re
 
