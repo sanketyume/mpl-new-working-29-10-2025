@@ -243,12 +243,14 @@ class MSSQLCollectionRepository(CollectionRepository):
         sql = f"SELECT {column_str} FROM {self.table_name} WHERE {where_sql}"
         
         def _execute():
-            conn = self.conn_factory()
-            cursor = conn.cursor(as_dict=True)
-            cursor.execute(sql, tuple(param_values))
-            row = cursor.fetchone()
-            conn.close()
-            return row
+            conn = self.get_connection()
+            try:
+                cursor = conn.cursor(as_dict=True)
+                cursor.execute(sql, tuple(param_values))
+                row = cursor.fetchone()
+                return row
+            finally:
+                self.return_connection(conn)
         
         # Run in thread pool
         loop = asyncio.get_event_loop()
