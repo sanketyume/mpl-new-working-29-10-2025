@@ -181,17 +181,24 @@ class QueryTranslator:
 class SQLCursorWrapper:
     """Wrapper to provide Motor-compatible cursor interface for SQL results."""
     
-    def __init__(self, session_maker, sql: str, parameters: dict):
-        self.session_maker = session_maker
+    def __init__(self, conn_factory, sql: str, parameters: dict):
+        self.conn_factory = conn_factory
         self.sql = sql
         self.parameters = parameters
     
     async def to_list(self, length: Optional[int] = None) -> List[Dict[str, Any]]:
         """Execute query and return results as list (Motor compatibility)."""
-        async with self.session_maker() as session:
-            result = await session.execute(text(self.sql), self.parameters)
-            rows = result.fetchall()
-            return [dict(row._mapping) for row in rows]
+        def _execute():
+            conn = self.conn_factory()
+            cursor = conn.cursor(as_dict=True)
+            cursor.execute(self.sql, self.parameters)
+            rows = cursor.fetchall()
+            conn.close()
+            return rows
+        
+        # Run in thread pool to avoid blocking
+        loop = asyncio.get_event_loop()
+        return await loop.run_in_executor(None, _execute)
 
 
 class MSSQLCollectionRepository(CollectionRepository):
