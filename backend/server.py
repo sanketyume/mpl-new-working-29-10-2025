@@ -3029,7 +3029,16 @@ async def execute_step(step_data: StepExecution, current_user: Dict = Depends(ge
             )
             wo = await db.work_orders.find_one({"id": step_data.work_order_id})
         else:
-            # Regular mode: validate scanned matches assigned
+            # Regular mode: Check coil status (must be in work order list)
+            coil_work_order = await db.work_orders.find_one({
+                "coil_id": scanned_coil_id,
+                "packing_status": {"$in": ["NOT_STARTED", "PAUSED", "IN_PROGRESS"]}
+            })
+            
+            if not coil_work_order:
+                raise HTTPException(status_code=403, detail=f"Coil {scanned_coil_id} not in work order list")
+            
+            # Validate scanned matches assigned
             if scanned_coil_id != wo["coil_id"]:
                 raise HTTPException(status_code=400, detail=f"Scanned coil {scanned_coil_id} ≠ assigned {wo['coil_id']}")
         
