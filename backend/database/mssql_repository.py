@@ -191,6 +191,19 @@ class SQLCursorWrapper:
             self.sql_final = self.sql_final.replace(f':{key}', '%s')
             self.param_values.append(value)
     
+    def sort(self, *args, **kwargs):
+        """Sort method for Motor compatibility (SQL already has ORDER BY in query)."""
+        # SQL query already includes ORDER BY, so just return self
+        return self
+    
+    def skip(self, *args, **kwargs):
+        """Skip method for Motor compatibility (SQL already has OFFSET in query)."""
+        return self
+    
+    def limit(self, *args, **kwargs):
+        """Limit method for Motor compatibility (SQL already has FETCH in query)."""
+        return self
+    
     async def to_list(self, length: Optional[int] = None) -> List[Dict[str, Any]]:
         """Execute query and return results as list (Motor compatibility)."""
         def _execute():
