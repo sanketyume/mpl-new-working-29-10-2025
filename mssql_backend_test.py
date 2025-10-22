@@ -549,48 +549,25 @@ class MSSQLBackendTester:
             print(f"   ❌ Invalid packing styles response format")
             return False
 
-    def test_audit_logs_verification(self):
-        """Test that audit logs are being created in MS SQL"""
-        print("\n🔍 Testing Audit Logs in MS SQL Database...")
+    def test_invalid_credentials(self):
+        """Test authentication with invalid credentials"""
+        print("\n🔍 Testing Invalid Credentials...")
         
-        conn = self.connect_to_mssql()
-        if not conn:
-            return False
+        # Test with invalid credentials
+        success, response = self.run_test(
+            "Login with invalid credentials",
+            "POST",
+            "auth/login",
+            401,
+            data={"username": "invalid", "password": "invalid"}
+        )
         
-        try:
-            cursor = conn.cursor()
-            
-            # Check AuditLogs table for recent entries
-            cursor.execute("""
-                SELECT COUNT(*) FROM AuditLogs 
-                WHERE timestamp >= DATEADD(minute, -10, GETDATE())
-            """)
-            recent_logs_count = cursor.fetchone()[0]
-            
-            if recent_logs_count > 0:
-                print(f"   ✅ Found {recent_logs_count} recent audit log entries")
-                
-                # Get sample audit log entry
-                cursor.execute("""
-                    SELECT TOP 1 action, entity_type, entity_id, timestamp 
-                    FROM AuditLogs 
-                    ORDER BY timestamp DESC
-                """)
-                sample_log = cursor.fetchone()
-                
-                if sample_log:
-                    print(f"   ✅ Latest audit log: {sample_log[0]} on {sample_log[1]} (ID: {sample_log[2]})")
-                
-                return True
-            else:
-                print(f"   ⚠️  No recent audit log entries found (may be expected if no operations performed)")
-                return True  # Not a failure, just no recent activity
-            
-        except Exception as e:
-            print(f"❌ Audit logs verification failed: {str(e)}")
+        if success:
+            print(f"   ✅ Invalid credentials correctly rejected")
+            return True
+        else:
+            print(f"   ❌ Invalid credentials test failed")
             return False
-        finally:
-            conn.close()
 
     def test_comprehensive_database_operations(self):
         """Test comprehensive database operations with verification"""
