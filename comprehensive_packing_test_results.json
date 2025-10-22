@@ -1,0 +1,590 @@
+{
+  "timestamp": "2025-10-22T14:03:07.377630",
+  "summary": {
+    "tests_run": 26,
+    "tests_passed": 13,
+    "success_rate": 50.0,
+    "critical_issues_count": 24,
+    "critical_failures_count": 12,
+    "warnings_count": 1
+  },
+  "critical_issues": [
+    {
+      "issue": "START PACKING FAILED - This is the reported user issue!",
+      "details": {
+        "scenario": {
+          "mpl": "MPL1",
+          "station": "MPS01",
+          "description": "Standard MPL1 Station"
+        },
+        "user_role": "operator",
+        "error": "Station MPS01 not found in MPL1",
+        "status_code": 404
+      },
+      "timestamp": "2025-10-22T14:02:40.369580"
+    },
+    {
+      "issue": "START PACKING FAILED - This is the reported user issue!",
+      "details": {
+        "scenario": {
+          "mpl": "MPL1",
+          "station": "MPS01",
+          "description": "Standard MPL1 Station"
+        },
+        "user_role": "supervisor",
+        "error": "Station MPS01 not found in MPL1",
+        "status_code": 404
+      },
+      "timestamp": "2025-10-22T14:02:43.079551"
+    },
+    {
+      "issue": "START PACKING FAILED - This is the reported user issue!",
+      "details": {
+        "scenario": {
+          "mpl": "MPL2",
+          "station": "MPS05",
+          "description": "Different MPL"
+        },
+        "user_role": "operator",
+        "error": "Station MPS05 not found in MPL2",
+        "status_code": 404
+      },
+      "timestamp": "2025-10-22T14:02:45.808896"
+    },
+    {
+      "issue": "START PACKING FAILED - This is the reported user issue!",
+      "details": {
+        "scenario": {
+          "mpl": "MPL2",
+          "station": "MPS05",
+          "description": "Different MPL"
+        },
+        "user_role": "supervisor",
+        "error": "Station MPS05 not found in MPL2",
+        "status_code": 404
+      },
+      "timestamp": "2025-10-22T14:02:48.519851"
+    },
+    {
+      "issue": "START PACKING FAILED - This is the reported user issue!",
+      "details": {
+        "scenario": {
+          "mpl": "MPL3",
+          "station": "MPS10",
+          "description": "Third MPL"
+        },
+        "user_role": "operator",
+        "error": "Internal Server Error",
+        "status_code": 500
+      },
+      "timestamp": "2025-10-22T14:02:52.314057"
+    },
+    {
+      "issue": "START PACKING FAILED - This is the reported user issue!",
+      "details": {
+        "scenario": {
+          "mpl": "MPL3",
+          "station": "MPS10",
+          "description": "Third MPL"
+        },
+        "user_role": "supervisor",
+        "error": "Internal Server Error",
+        "status_code": 500
+      },
+      "timestamp": "2025-10-22T14:02:56.096342"
+    },
+    {
+      "issue": "Failed to start direct packing for 27-step test",
+      "details": {
+        "error": "Station MPS05 not found in MPL1",
+        "status_code": 404
+      },
+      "timestamp": "2025-10-22T14:02:56.956471"
+    },
+    {
+      "issue": "Role OPERATOR missing expected capability: direct_start",
+      "details": {},
+      "timestamp": "2025-10-22T14:03:07.377544"
+    },
+    {
+      "issue": "Role OPERATOR missing expected capability: execute_step",
+      "details": {},
+      "timestamp": "2025-10-22T14:03:07.377554"
+    },
+    {
+      "issue": "Role OPERATOR missing expected capability: pause_resume",
+      "details": {},
+      "timestamp": "2025-10-22T14:03:07.377561"
+    },
+    {
+      "issue": "Role SUPERVISOR missing expected capability: direct_start",
+      "details": {},
+      "timestamp": "2025-10-22T14:03:07.377566"
+    },
+    {
+      "issue": "Role SUPERVISOR missing expected capability: execute_step",
+      "details": {},
+      "timestamp": "2025-10-22T14:03:07.377570"
+    },
+    {
+      "issue": "Role SUPERVISOR missing expected capability: pause_resume",
+      "details": {},
+      "timestamp": "2025-10-22T14:03:07.377573"
+    },
+    {
+      "issue": "Role SUPERVISOR missing expected capability: supervisor_override",
+      "details": {},
+      "timestamp": "2025-10-22T14:03:07.377576"
+    },
+    {
+      "issue": "Role PLANNER missing expected capability: direct_start",
+      "details": {},
+      "timestamp": "2025-10-22T14:03:07.377579"
+    },
+    {
+      "issue": "Role PLANNER missing expected capability: execute_step",
+      "details": {},
+      "timestamp": "2025-10-22T14:03:07.377582"
+    },
+    {
+      "issue": "Role PLANNER missing expected capability: pause_resume",
+      "details": {},
+      "timestamp": "2025-10-22T14:03:07.377585"
+    },
+    {
+      "issue": "Role MANAGER missing expected capability: direct_start",
+      "details": {},
+      "timestamp": "2025-10-22T14:03:07.377588"
+    },
+    {
+      "issue": "Role MANAGER missing expected capability: execute_step",
+      "details": {},
+      "timestamp": "2025-10-22T14:03:07.377593"
+    },
+    {
+      "issue": "Role MANAGER missing expected capability: pause_resume",
+      "details": {},
+      "timestamp": "2025-10-22T14:03:07.377595"
+    },
+    {
+      "issue": "Role ADMIN missing expected capability: direct_start",
+      "details": {},
+      "timestamp": "2025-10-22T14:03:07.377598"
+    },
+    {
+      "issue": "Role ADMIN missing expected capability: execute_step",
+      "details": {},
+      "timestamp": "2025-10-22T14:03:07.377601"
+    },
+    {
+      "issue": "Role ADMIN missing expected capability: pause_resume",
+      "details": {},
+      "timestamp": "2025-10-22T14:03:07.377604"
+    },
+    {
+      "issue": "Role ADMIN missing expected capability: supervisor_override",
+      "details": {},
+      "timestamp": "2025-10-22T14:03:07.377607"
+    }
+  ],
+  "critical_failures": [
+    {
+      "name": "Start Packing - Standard MPL1 Station (operator)",
+      "method": "POST",
+      "endpoint": "packing/start",
+      "expected_status": 200,
+      "actual_status": 404,
+      "success": false,
+      "user_role": "operator",
+      "timestamp": "2025-10-22T14:02:40.368921"
+    },
+    {
+      "name": "Start Packing - Standard MPL1 Station (supervisor)",
+      "method": "POST",
+      "endpoint": "packing/start",
+      "expected_status": 200,
+      "actual_status": 404,
+      "success": false,
+      "user_role": "supervisor",
+      "timestamp": "2025-10-22T14:02:43.078865"
+    },
+    {
+      "name": "Start Packing - Different MPL (operator)",
+      "method": "POST",
+      "endpoint": "packing/start",
+      "expected_status": 200,
+      "actual_status": 404,
+      "success": false,
+      "user_role": "operator",
+      "timestamp": "2025-10-22T14:02:45.808181"
+    },
+    {
+      "name": "Start Packing - Different MPL (supervisor)",
+      "method": "POST",
+      "endpoint": "packing/start",
+      "expected_status": 200,
+      "actual_status": 404,
+      "success": false,
+      "user_role": "supervisor",
+      "timestamp": "2025-10-22T14:02:48.519212"
+    },
+    {
+      "name": "Start Packing - Third MPL (operator)",
+      "method": "POST",
+      "endpoint": "packing/start",
+      "expected_status": 200,
+      "actual_status": 500,
+      "success": false,
+      "user_role": "operator",
+      "timestamp": "2025-10-22T14:02:52.313394"
+    },
+    {
+      "name": "Start Packing - Third MPL (supervisor)",
+      "method": "POST",
+      "endpoint": "packing/start",
+      "expected_status": 200,
+      "actual_status": 500,
+      "success": false,
+      "user_role": "supervisor",
+      "timestamp": "2025-10-22T14:02:56.095572"
+    },
+    {
+      "name": "Direct Start Packing for 27-Step Test",
+      "method": "POST",
+      "endpoint": "packing/direct-start",
+      "expected_status": 200,
+      "actual_status": 404,
+      "success": false,
+      "user_role": "operator",
+      "timestamp": "2025-10-22T14:02:56.955825"
+    },
+    {
+      "name": "Direct Start Packing - ADMIN",
+      "method": "POST",
+      "endpoint": "packing/direct-start",
+      "expected_status": 200,
+      "actual_status": 500,
+      "success": false,
+      "user_role": "admin",
+      "timestamp": "2025-10-22T14:02:59.706249"
+    },
+    {
+      "name": "Direct Start Packing - MANAGER",
+      "method": "POST",
+      "endpoint": "packing/direct-start",
+      "expected_status": 200,
+      "actual_status": 500,
+      "success": false,
+      "user_role": "manager",
+      "timestamp": "2025-10-22T14:03:01.612476"
+    },
+    {
+      "name": "Direct Start Packing - PLANNER",
+      "method": "POST",
+      "endpoint": "packing/direct-start",
+      "expected_status": 200,
+      "actual_status": 500,
+      "success": false,
+      "user_role": "planner",
+      "timestamp": "2025-10-22T14:03:03.543963"
+    },
+    {
+      "name": "Direct Start Packing - SUPERVISOR",
+      "method": "POST",
+      "endpoint": "packing/direct-start",
+      "expected_status": 200,
+      "actual_status": 500,
+      "success": false,
+      "user_role": "supervisor",
+      "timestamp": "2025-10-22T14:03:05.457493"
+    },
+    {
+      "name": "Direct Start Packing - OPERATOR",
+      "method": "POST",
+      "endpoint": "packing/direct-start",
+      "expected_status": 200,
+      "actual_status": 500,
+      "success": false,
+      "user_role": "operator",
+      "timestamp": "2025-10-22T14:03:07.376865"
+    }
+  ],
+  "warnings": [
+    {
+      "name": "Direct Start for Pause/Resume Test",
+      "method": "POST",
+      "endpoint": "packing/direct-start",
+      "expected_status": 200,
+      "actual_status": 404,
+      "success": false,
+      "user_role": "operator",
+      "timestamp": "2025-10-22T14:02:57.797412"
+    }
+  ],
+  "test_data_created": {
+    "critical_test_coil_id": "24AC41743",
+    "critical_test_work_order_id": "385e6ea9-c07f-4df1-9b5a-9de065d1545e"
+  },
+  "detailed_results": [
+    {
+      "name": "Login ADMIN",
+      "method": "POST",
+      "endpoint": "auth/login",
+      "expected_status": 200,
+      "actual_status": 200,
+      "success": true,
+      "user_role": null,
+      "timestamp": "2025-10-22T14:02:07.076861"
+    },
+    {
+      "name": "Verify token ADMIN",
+      "method": "GET",
+      "endpoint": "auth/me",
+      "expected_status": 200,
+      "actual_status": 200,
+      "success": true,
+      "user_role": "ADMIN",
+      "timestamp": "2025-10-22T14:02:07.917271"
+    },
+    {
+      "name": "Login MANAGER",
+      "method": "POST",
+      "endpoint": "auth/login",
+      "expected_status": 200,
+      "actual_status": 200,
+      "success": true,
+      "user_role": null,
+      "timestamp": "2025-10-22T14:02:10.869678"
+    },
+    {
+      "name": "Verify token MANAGER",
+      "method": "GET",
+      "endpoint": "auth/me",
+      "expected_status": 200,
+      "actual_status": 200,
+      "success": true,
+      "user_role": "MANAGER",
+      "timestamp": "2025-10-22T14:02:11.729565"
+    },
+    {
+      "name": "Login PLANNER",
+      "method": "POST",
+      "endpoint": "auth/login",
+      "expected_status": 200,
+      "actual_status": 200,
+      "success": true,
+      "user_role": null,
+      "timestamp": "2025-10-22T14:02:14.681654"
+    },
+    {
+      "name": "Verify token PLANNER",
+      "method": "GET",
+      "endpoint": "auth/me",
+      "expected_status": 200,
+      "actual_status": 200,
+      "success": true,
+      "user_role": "PLANNER",
+      "timestamp": "2025-10-22T14:02:15.528845"
+    },
+    {
+      "name": "Login SUPERVISOR",
+      "method": "POST",
+      "endpoint": "auth/login",
+      "expected_status": 200,
+      "actual_status": 200,
+      "success": true,
+      "user_role": null,
+      "timestamp": "2025-10-22T14:02:18.484148"
+    },
+    {
+      "name": "Verify token SUPERVISOR",
+      "method": "GET",
+      "endpoint": "auth/me",
+      "expected_status": 200,
+      "actual_status": 200,
+      "success": true,
+      "user_role": "SUPERVISOR",
+      "timestamp": "2025-10-22T14:02:19.344142"
+    },
+    {
+      "name": "Login OPERATOR",
+      "method": "POST",
+      "endpoint": "auth/login",
+      "expected_status": 200,
+      "actual_status": 200,
+      "success": true,
+      "user_role": null,
+      "timestamp": "2025-10-22T14:02:22.300161"
+    },
+    {
+      "name": "Verify token OPERATOR",
+      "method": "GET",
+      "endpoint": "auth/me",
+      "expected_status": 200,
+      "actual_status": 200,
+      "success": true,
+      "user_role": "OPERATOR",
+      "timestamp": "2025-10-22T14:02:23.141797"
+    },
+    {
+      "name": "Create Test Coil",
+      "method": "POST",
+      "endpoint": "coils/create-manual",
+      "expected_status": 200,
+      "actual_status": 200,
+      "success": true,
+      "user_role": "planner",
+      "timestamp": "2025-10-22T14:02:27.014652"
+    },
+    {
+      "name": "Assign Test Coil to MPL1",
+      "method": "POST",
+      "endpoint": "work-orders/assign",
+      "expected_status": 200,
+      "actual_status": 200,
+      "success": true,
+      "user_role": "planner",
+      "timestamp": "2025-10-22T14:02:31.665776"
+    },
+    {
+      "name": "Get Work Orders",
+      "method": "GET",
+      "endpoint": "work-orders",
+      "expected_status": 200,
+      "actual_status": 200,
+      "success": true,
+      "user_role": "operator",
+      "timestamp": "2025-10-22T14:02:37.594068"
+    },
+    {
+      "name": "Start Packing - Standard MPL1 Station (operator)",
+      "method": "POST",
+      "endpoint": "packing/start",
+      "expected_status": 200,
+      "actual_status": 404,
+      "success": false,
+      "user_role": "operator",
+      "timestamp": "2025-10-22T14:02:40.368921"
+    },
+    {
+      "name": "Start Packing - Standard MPL1 Station (supervisor)",
+      "method": "POST",
+      "endpoint": "packing/start",
+      "expected_status": 200,
+      "actual_status": 404,
+      "success": false,
+      "user_role": "supervisor",
+      "timestamp": "2025-10-22T14:02:43.078865"
+    },
+    {
+      "name": "Start Packing - Different MPL (operator)",
+      "method": "POST",
+      "endpoint": "packing/start",
+      "expected_status": 200,
+      "actual_status": 404,
+      "success": false,
+      "user_role": "operator",
+      "timestamp": "2025-10-22T14:02:45.808181"
+    },
+    {
+      "name": "Start Packing - Different MPL (supervisor)",
+      "method": "POST",
+      "endpoint": "packing/start",
+      "expected_status": 200,
+      "actual_status": 404,
+      "success": false,
+      "user_role": "supervisor",
+      "timestamp": "2025-10-22T14:02:48.519212"
+    },
+    {
+      "name": "Start Packing - Third MPL (operator)",
+      "method": "POST",
+      "endpoint": "packing/start",
+      "expected_status": 200,
+      "actual_status": 500,
+      "success": false,
+      "user_role": "operator",
+      "timestamp": "2025-10-22T14:02:52.313394"
+    },
+    {
+      "name": "Start Packing - Third MPL (supervisor)",
+      "method": "POST",
+      "endpoint": "packing/start",
+      "expected_status": 200,
+      "actual_status": 500,
+      "success": false,
+      "user_role": "supervisor",
+      "timestamp": "2025-10-22T14:02:56.095572"
+    },
+    {
+      "name": "Direct Start Packing for 27-Step Test",
+      "method": "POST",
+      "endpoint": "packing/direct-start",
+      "expected_status": 200,
+      "actual_status": 404,
+      "success": false,
+      "user_role": "operator",
+      "timestamp": "2025-10-22T14:02:56.955825"
+    },
+    {
+      "name": "Direct Start for Pause/Resume Test",
+      "method": "POST",
+      "endpoint": "packing/direct-start",
+      "expected_status": 200,
+      "actual_status": 404,
+      "success": false,
+      "user_role": "operator",
+      "timestamp": "2025-10-22T14:02:57.797412"
+    },
+    {
+      "name": "Direct Start Packing - ADMIN",
+      "method": "POST",
+      "endpoint": "packing/direct-start",
+      "expected_status": 200,
+      "actual_status": 500,
+      "success": false,
+      "user_role": "admin",
+      "timestamp": "2025-10-22T14:02:59.706249"
+    },
+    {
+      "name": "Direct Start Packing - MANAGER",
+      "method": "POST",
+      "endpoint": "packing/direct-start",
+      "expected_status": 200,
+      "actual_status": 500,
+      "success": false,
+      "user_role": "manager",
+      "timestamp": "2025-10-22T14:03:01.612476"
+    },
+    {
+      "name": "Direct Start Packing - PLANNER",
+      "method": "POST",
+      "endpoint": "packing/direct-start",
+      "expected_status": 200,
+      "actual_status": 500,
+      "success": false,
+      "user_role": "planner",
+      "timestamp": "2025-10-22T14:03:03.543963"
+    },
+    {
+      "name": "Direct Start Packing - SUPERVISOR",
+      "method": "POST",
+      "endpoint": "packing/direct-start",
+      "expected_status": 200,
+      "actual_status": 500,
+      "success": false,
+      "user_role": "supervisor",
+      "timestamp": "2025-10-22T14:03:05.457493"
+    },
+    {
+      "name": "Direct Start Packing - OPERATOR",
+      "method": "POST",
+      "endpoint": "packing/direct-start",
+      "expected_status": 200,
+      "actual_status": 500,
+      "success": false,
+      "user_role": "operator",
+      "timestamp": "2025-10-22T14:03:07.376865"
+    }
+  ]
+}
