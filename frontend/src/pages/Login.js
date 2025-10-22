@@ -2,6 +2,8 @@ import { useState, useContext } from 'react';
 import axios from 'axios';
 import { API, AuthContext } from '../App';
 import { toast } from 'sonner';
+import CustomerLogo from '../components/CustomerLogo';
+import BrandingFooter from '../components/BrandingFooter';
 
 function Login() {
   const [username, setUsername] = useState('');
