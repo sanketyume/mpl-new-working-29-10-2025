@@ -631,8 +631,7 @@ test_plan:
     - "Database Integrity - No NULL Values Verification"
     - "Audit Trail Completeness Verification"
     - "Role-Based Access Control for Packing Operations"
-  stuck_tasks:
-    - "Start Packing Flow (POST /api/packing/start) - Failed to start packing in step 2"
+  stuck_tasks: []
   test_all: true
   test_priority: "stuck_first"
 
