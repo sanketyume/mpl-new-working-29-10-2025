@@ -294,12 +294,14 @@ class MSSQLCollectionRepository(CollectionRepository):
         sql = f"INSERT INTO {self.table_name} ({', '.join(columns)}) VALUES ({placeholders})"
         
         def _execute():
-            conn = self.conn_factory()
-            cursor = conn.cursor()
-            cursor.execute(sql, values)
-            conn.commit()
-            conn.close()
-            return document.get('id', '')
+            conn = self.get_connection()
+            try:
+                cursor = conn.cursor()
+                cursor.execute(sql, values)
+                conn.commit()
+                return document.get('id', '')
+            finally:
+                self.return_connection(conn)
         
         loop = asyncio.get_event_loop()
         return await loop.run_in_executor(None, _execute)
