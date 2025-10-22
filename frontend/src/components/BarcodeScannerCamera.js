@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Html5QrcodeScanner, Html5Qrcode } from 'html5-qrcode';
-import { Camera, X, Smartphone } from 'lucide-react';
+import { Camera, X, Smartphone, AlertCircle } from 'lucide-react';
 import { Button } from './ui/button';
 
 const BarcodeScannerCamera = ({ onScanSuccess, onClose, scanType = 'barcode' }) => {
@@ -9,14 +9,55 @@ const BarcodeScannerCamera = ({ onScanSuccess, onClose, scanType = 'barcode' }) 
   const [error, setError] = useState(null);
   const [manualInput, setManualInput] = useState('');
   const [showManualInput, setShowManualInput] = useState(false);
+  const [permissionDenied, setPermissionDenied] = useState(false);
 
   useEffect(() => {
-    startScanner();
+    // Request camera permission first
+    requestCameraPermission();
 
     return () => {
       stopScanner();
     };
   }, []);
+
+  const requestCameraPermission = async () => {
+    try {
+      // Check if we're in a secure context (HTTPS)
+      if (!window.isSecureContext && window.location.hostname !== 'localhost') {
+        setError('Camera requires HTTPS. Please use a secure connection.');
+        setPermissionDenied(true);
+        return;
+      }
+
+      // Request camera permission
+      const stream = await navigator.mediaDevices.getUserMedia({ 
+        video: { facingMode: 'environment' } 
+      });
+      
+      // Permission granted, stop the stream and start scanner
+      stream.getTracks().forEach(track => track.stop());
+      startScanner();
+      
+    } catch (err) {
+      console.error('Camera permission error:', err);
+      
+      if (err.name === 'NotAllowedError' || err.name === 'PermissionDeniedError') {
+        setError('Camera permission denied. Please allow camera access in your browser settings.');
+        setPermissionDenied(true);
+      } else if (err.name === 'NotFoundError' || err.name === 'DevicesNotFoundError') {
+        setError('No camera found. Please connect a camera or use manual entry.');
+        setPermissionDenied(true);
+      } else if (err.name === 'NotReadableError' || err.name === 'TrackStartError') {
+        setError('Camera is in use by another application. Please close other apps and try again.');
+        setPermissionDenied(true);
+      } else {
+        setError(`Camera error: ${err.message}. Please use manual entry.`);
+        setPermissionDenied(true);
+      }
+      setIsScanning(false);
+      setShowManualInput(true); // Auto-show manual input on error
+    }
+  };
 
   const startScanner = async () => {
     try {
