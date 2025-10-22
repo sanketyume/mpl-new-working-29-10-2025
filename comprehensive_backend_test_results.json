@@ -1,0 +1,174 @@
+{
+  "timestamp": "2025-10-22T15:18:08.805371",
+  "test_type": "Comprehensive Steps 8-27 Backend Testing",
+  "summary": {
+    "total_tests": 27,
+    "tests_passed": 19,
+    "success_rate": 70.37037037037037,
+    "failed_suites": []
+  },
+  "detailed_results": [
+    {
+      "name": "Authentication - operator",
+      "success": true,
+      "details": "",
+      "timestamp": "2025-10-22T15:14:07.134105"
+    },
+    {
+      "name": "Authentication - supervisor",
+      "success": true,
+      "details": "",
+      "timestamp": "2025-10-22T15:14:09.973852"
+    },
+    {
+      "name": "Authentication - admin",
+      "success": true,
+      "details": "",
+      "timestamp": "2025-10-22T15:14:12.836761"
+    },
+    {
+      "name": "Find Test Work Order",
+      "success": true,
+      "details": "Using WO: 385e6ea9-c07f-4df1-9b5a-9de065d1545e",
+      "timestamp": "2025-10-22T15:14:40.768358"
+    },
+    {
+      "name": "Step 8 - Tri-Scan (ID+STATION+OD)",
+      "success": true,
+      "details": "Status: 400",
+      "timestamp": "2025-10-22T15:14:41.693101"
+    },
+    {
+      "name": "Step 9 - System Validation",
+      "success": true,
+      "details": "Status: 400",
+      "timestamp": "2025-10-22T15:14:42.875187"
+    },
+    {
+      "name": "Step 14 - Manual Data Entry",
+      "success": true,
+      "details": "Status: 400",
+      "timestamp": "2025-10-22T15:14:44.052506"
+    },
+    {
+      "name": "Step 15 - Duo-Scan (JACKET+OD)",
+      "success": true,
+      "details": "Status: 400",
+      "timestamp": "2025-10-22T15:14:45.227503"
+    },
+    {
+      "name": "Step 20 - Duo-Scan + Weight",
+      "success": true,
+      "details": "Status: 400",
+      "timestamp": "2025-10-22T15:14:46.407646"
+    },
+    {
+      "name": "Step 22 - Generate FG Label",
+      "success": true,
+      "details": "Status: 400",
+      "timestamp": "2025-10-22T15:14:47.599623"
+    },
+    {
+      "name": "Step 23 - Duo-Scan (FG+JACKET)",
+      "success": true,
+      "details": "Status: 400",
+      "timestamp": "2025-10-22T15:14:48.777317"
+    },
+    {
+      "name": "Step 27 - Close Session & Release Station",
+      "success": true,
+      "details": "Status: 400",
+      "timestamp": "2025-10-22T15:14:50.458300"
+    },
+    {
+      "name": "Weight Within Tolerance",
+      "success": false,
+      "details": "Status: 404",
+      "timestamp": "2025-10-22T15:15:19.876367"
+    },
+    {
+      "name": "Weight Outside Tolerance (Rejection)",
+      "success": false,
+      "details": "Expected 400, got 404",
+      "timestamp": "2025-10-22T15:15:20.773521"
+    },
+    {
+      "name": "Supervisor Override (Valid PIN)",
+      "success": false,
+      "details": "Status: 404",
+      "timestamp": "2025-10-22T15:15:21.671686"
+    },
+    {
+      "name": "Supervisor Override (Invalid PIN)",
+      "success": false,
+      "details": "Expected 400, got 404",
+      "timestamp": "2025-10-22T15:15:22.568673"
+    },
+    {
+      "name": "Pause Packing",
+      "success": true,
+      "details": "Status: 200",
+      "timestamp": "2025-10-22T15:15:54.335501"
+    },
+    {
+      "name": "Resume Packing",
+      "success": true,
+      "details": "Status: 200",
+      "timestamp": "2025-10-22T15:16:03.675194"
+    },
+    {
+      "name": "Station Unlock (Valid PIN)",
+      "success": true,
+      "details": "Status: 200",
+      "timestamp": "2025-10-22T15:16:07.940689"
+    },
+    {
+      "name": "Station Unlock (Invalid PIN)",
+      "success": false,
+      "details": "Expected 400, got 403",
+      "timestamp": "2025-10-22T15:16:07.980391"
+    },
+    {
+      "name": "Multi-Role Access - operator",
+      "success": false,
+      "details": "HTTPSConnectionPool(host='mssql-packing-app.preview.emergentagent.com', port=443): Read timed out. (read timeout=30)",
+      "timestamp": "2025-10-22T15:16:38.039714"
+    },
+    {
+      "name": "Work Orders Access - supervisor",
+      "success": true,
+      "details": "",
+      "timestamp": "2025-10-22T15:17:06.901133"
+    },
+    {
+      "name": "Stations Access - supervisor",
+      "success": true,
+      "details": "",
+      "timestamp": "2025-10-22T15:17:08.869955"
+    },
+    {
+      "name": "Work Orders Access - admin",
+      "success": true,
+      "details": "",
+      "timestamp": "2025-10-22T15:17:36.503425"
+    },
+    {
+      "name": "Stations Access - admin",
+      "success": true,
+      "details": "",
+      "timestamp": "2025-10-22T15:17:38.584422"
+    },
+    {
+      "name": "Identity Chain Validation (Valid)",
+      "success": false,
+      "details": "Status: 404",
+      "timestamp": "2025-10-22T15:18:07.860952"
+    },
+    {
+      "name": "Identity Chain Validation (Violation)",
+      "success": false,
+      "details": "Expected 400, got 404",
+      "timestamp": "2025-10-22T15:18:08.804489"
+    }
+  ]
+}
