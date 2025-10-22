@@ -1850,7 +1850,11 @@ async def start_packing(start_data: StartPacking, current_user: Dict = Depends(g
     if not station:
         raise HTTPException(status_code=404, detail=f"Station {start_data.station} not found in {start_data.mpl}")
     
-    if station["state"] not in ["IDLE", "COMPLETED"]:
+    # Allow OCCUPIED station if it's occupied by the SAME work order (resume case)
+    if station["state"] == "OCCUPIED" and station.get("current_work_order_id") == start_data.work_order_id:
+        # This is a resume case - station is occupied by the same work order
+        pass  # Allow to continue
+    elif station["state"] not in ["IDLE", "COMPLETED"]:
         raise HTTPException(status_code=400, detail=f"Station {start_data.station} is {station['state'].lower()}, not available")
     
     # Check if any other coil is on this station
