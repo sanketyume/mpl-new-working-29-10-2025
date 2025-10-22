@@ -1762,7 +1762,7 @@ async def direct_start_packing(start_data: DirectStartPacking, current_user: Dic
         "packing_status": "IN_PROGRESS",
         "started_at": datetime.now(timezone.utc).isoformat(),
         "current_step": 3,  # Start from Step 3 (Steps 1 & 2 already done)
-        "operator_id": start_data.operator_id,
+        "operator_id": current_user["sub"],
         "created_at": datetime.now(timezone.utc).isoformat(),
         "updated_at": datetime.now(timezone.utc).isoformat()
     }
