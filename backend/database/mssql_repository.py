@@ -181,8 +181,9 @@ class QueryTranslator:
 class SQLCursorWrapper:
     """Wrapper to provide Motor-compatible cursor interface for SQL results."""
     
-    def __init__(self, conn_factory, sql: str, parameters: dict):
-        self.conn_factory = conn_factory
+    def __init__(self, get_connection, return_connection, sql: str, parameters: dict):
+        self.get_connection = get_connection
+        self.return_connection = return_connection
         self.sql = sql
         # Convert named parameters to positional
         self.sql_final = sql
@@ -207,12 +208,14 @@ class SQLCursorWrapper:
     async def to_list(self, length: Optional[int] = None) -> List[Dict[str, Any]]:
         """Execute query and return results as list (Motor compatibility)."""
         def _execute():
-            conn = self.conn_factory()
-            cursor = conn.cursor(as_dict=True)
-            cursor.execute(self.sql_final, tuple(self.param_values))
-            rows = cursor.fetchall()
-            conn.close()
-            return rows
+            conn = self.get_connection()
+            try:
+                cursor = conn.cursor(as_dict=True)
+                cursor.execute(self.sql_final, tuple(self.param_values))
+                rows = cursor.fetchall()
+                return rows
+            finally:
+                self.return_connection(conn)
         
         # Run in thread pool to avoid blocking
         loop = asyncio.get_event_loop()
