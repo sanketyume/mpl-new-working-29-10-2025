@@ -118,7 +118,9 @@ function WorkOrders() {
         width: parseFloat(newCoil.width),
         diameter: parseFloat(newCoil.diameter),
         net_weight: parseFloat(newCoil.net_weight),
-        packing_style: newCoil.packing_style
+        packing_style: newCoil.packing_style,
+        customer: newCoil.customer || null,
+        order_number: newCoil.order_number || null
       });
       toast.success(response.data.message);
       setShowCreateCoilModal(false);
