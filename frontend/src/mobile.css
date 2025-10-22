@@ -3,7 +3,7 @@
 /* Mobile Navigation */
 .mobile-nav-header {
   display: none;
-  position: sticky;
+  position: fixed;
   top: 0;
   left: 0;
   right: 0;
@@ -14,6 +14,19 @@
   align-items: center;
   justify-content: space-between;
   z-index: 100;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+}
+
+@media (max-width: 768px) {
+  .mobile-nav-header {
+    display: flex;
+  }
+}
+
+@media (min-width: 769px) {
+  .mobile-nav-header {
+    display: none !important;
+  }
 }
 
 .mobile-nav-brand {
