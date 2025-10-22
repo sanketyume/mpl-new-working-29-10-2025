@@ -25,7 +25,7 @@ export const navigationConfig = [
       {
         id: 'start-packing',
         label: 'Start Packing',
-        path: '/start-packing',
+        path: '/direct-start-packing',
         icon: ClipboardList,
         roles: ['OPERATOR', 'PLANNER', 'ADMIN', 'SUPERVISOR']
       },
