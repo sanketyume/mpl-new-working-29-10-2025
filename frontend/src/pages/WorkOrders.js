@@ -126,6 +126,8 @@ function WorkOrders() {
       setShowCreateCoilModal(false);
       setNewCoil({
         coil_id: '',
+        customer: '',
+        order_number: '',
         thickness: '',
         width: '',
         diameter: '',
