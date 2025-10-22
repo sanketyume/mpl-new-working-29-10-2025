@@ -208,12 +208,32 @@ class SQLCursorWrapper:
     async def to_list(self, length: Optional[int] = None) -> List[Dict[str, Any]]:
         """Execute query and return results as list (Motor compatibility)."""
         def _execute():
+            import datetime as dt
             conn = self.get_connection()
             try:
                 cursor = conn.cursor(as_dict=True)
                 cursor.execute(self.sql_final, tuple(self.param_values))
                 rows = cursor.fetchall()
-                return rows
+                
+                # Convert SQL data types to JSON-compatible types
+                converted_rows = []
+                for row in rows:
+                    converted_row = {}
+                    for key, value in row.items():
+                        if isinstance(value, dt.time):
+                            # Convert time to HH:MM:SS string
+                            converted_row[key] = value.strftime('%H:%M:%S')
+                        elif isinstance(value, dt.datetime):
+                            # Convert datetime to ISO format
+                            converted_row[key] = value.isoformat()
+                        elif isinstance(value, dt.date):
+                            # Convert date to ISO format
+                            converted_row[key] = value.isoformat()
+                        else:
+                            converted_row[key] = value
+                    converted_rows.append(converted_row)
+                
+                return converted_rows
             finally:
                 self.return_connection(conn)
         
