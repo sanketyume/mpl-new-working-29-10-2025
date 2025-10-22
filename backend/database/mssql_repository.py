@@ -278,17 +278,25 @@ class MSSQLCollectionRepository(CollectionRepository):
         if not documents:
             return []
         
-        ids = []
-        async with self.session_maker() as session:
+        def _execute():
+            conn = self.conn_factory()
+            cursor = conn.cursor()
+            ids = []
+            
             for document in documents:
                 columns = list(document.keys())
-                placeholders = [f":{col}" for col in columns]
-                sql = f"INSERT INTO {self.table_name} ({', '.join(columns)}) VALUES ({', '.join(placeholders)})"
-                await session.execute(text(sql), document)
+                placeholders = ', '.join(['%s' for _ in columns])
+                values = [document[col] for col in columns]
+                sql = f"INSERT INTO {self.table_name} ({', '.join(columns)}) VALUES ({placeholders})"
+                cursor.execute(sql, values)
                 ids.append(document.get('id', ''))
-            await session.commit()
+            
+            conn.commit()
+            conn.close()
+            return ids
         
-        return ids
+        loop = asyncio.get_event_loop()
+        return await loop.run_in_executor(None, _execute)
     
     async def update_one(self, query: Dict[str, Any], update: Dict[str, Any]) -> int:
         """Update a single document matching the query. Returns count of modified documents."""
