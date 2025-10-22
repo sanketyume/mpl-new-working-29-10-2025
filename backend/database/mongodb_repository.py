@@ -2,9 +2,35 @@
 MongoDB Repository Implementation.
 Wraps Motor AsyncIOMotorClient to provide database abstraction layer.
 """
-from motor.motor_asyncio import AsyncIOMotorClient, AsyncIOMotorDatabase, AsyncIOMotorCollection
+from motor.motor_asyncio import AsyncIOMotorClient, AsyncIOMotorDatabase, AsyncIOMotorCollection, AsyncIOMotorCursor
 from typing import List, Dict, Any, Optional
 from .base_repository import CollectionRepository, BaseDatabase
+
+
+class MongoCursorWrapper:
+    """Wrapper for MongoDB cursor to provide compatibility layer."""
+    
+    def __init__(self, cursor: AsyncIOMotorCursor):
+        self._cursor = cursor
+    
+    async def to_list(self, length: Optional[int] = None) -> List[Dict[str, Any]]:
+        """Convert cursor to list (Motor compatibility)."""
+        return await self._cursor.to_list(length=length)
+    
+    def sort(self, *args, **kwargs):
+        """Sort results."""
+        self._cursor = self._cursor.sort(*args, **kwargs)
+        return self
+    
+    def skip(self, *args, **kwargs):
+        """Skip results."""
+        self._cursor = self._cursor.skip(*args, **kwargs)
+        return self
+    
+    def limit(self, *args, **kwargs):
+        """Limit results."""
+        self._cursor = self._cursor.limit(*args, **kwargs)
+        return self
 
 
 class MongoCollectionRepository(CollectionRepository):
@@ -17,10 +43,13 @@ class MongoCollectionRepository(CollectionRepository):
         """Find a single document matching the query."""
         return await self._collection.find_one(query, projection)
     
-    async def find(self, query: Dict[str, Any], projection: Optional[Dict[str, Any]] = None, 
-                   sort: Optional[List[tuple]] = None, limit: Optional[int] = None, 
-                   skip: Optional[int] = None) -> List[Dict[str, Any]]:
-        """Find multiple documents matching the query."""
+    def find(self, query: Dict[str, Any], projection: Optional[Dict[str, Any]] = None, 
+             sort: Optional[List[tuple]] = None, limit: Optional[int] = None, 
+             skip: Optional[int] = None):
+        """
+        Find multiple documents matching the query.
+        Returns a cursor wrapper for Motor compatibility (supports .to_list()).
+        """
         cursor = self._collection.find(query, projection)
         
         if sort:
@@ -30,7 +59,7 @@ class MongoCollectionRepository(CollectionRepository):
         if limit:
             cursor = cursor.limit(limit)
         
-        return await cursor.to_list(length=limit)
+        return MongoCursorWrapper(cursor)
     
     async def insert_one(self, document: Dict[str, Any]) -> str:
         """Insert a single document and return its ID."""
