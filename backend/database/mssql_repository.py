@@ -179,6 +179,22 @@ class QueryTranslator:
         return (set_clause, parameters)
 
 
+class SQLCursorWrapper:
+    """Wrapper to provide Motor-compatible cursor interface for SQL results."""
+    
+    def __init__(self, session_maker, sql: str, parameters: dict):
+        self.session_maker = session_maker
+        self.sql = sql
+        self.parameters = parameters
+    
+    async def to_list(self, length: Optional[int] = None) -> List[Dict[str, Any]]:
+        """Execute query and return results as list (Motor compatibility)."""
+        async with self.session_maker() as session:
+            result = await session.execute(text(self.sql), self.parameters)
+            rows = result.fetchall()
+            return [dict(row._mapping) for row in rows]
+
+
 class MSSQLCollectionRepository(CollectionRepository):
     """MS SQL implementation of CollectionRepository."""
     
@@ -201,10 +217,13 @@ class MSSQLCollectionRepository(CollectionRepository):
                 return dict(row._mapping)
             return None
     
-    async def find(self, query: Dict[str, Any], projection: Optional[Dict[str, Any]] = None, 
-                   sort: Optional[List[tuple]] = None, limit: Optional[int] = None, 
-                   skip: Optional[int] = None) -> List[Dict[str, Any]]:
-        """Find multiple documents matching the query."""
+    def find(self, query: Dict[str, Any], projection: Optional[Dict[str, Any]] = None, 
+             sort: Optional[List[tuple]] = None, limit: Optional[int] = None, 
+             skip: Optional[int] = None):
+        """
+        Find multiple documents matching the query.
+        Returns a cursor wrapper for Motor compatibility (supports .to_list()).
+        """
         where_clause, parameters = QueryTranslator.translate_query(query, self.table_name)
         columns = QueryTranslator.translate_projection(projection, self.table_name)
         order_by = QueryTranslator.translate_sort(sort)
@@ -222,10 +241,7 @@ class MSSQLCollectionRepository(CollectionRepository):
         elif limit:
             sql += f" OFFSET 0 ROWS FETCH NEXT {limit} ROWS ONLY"
         
-        async with self.session_maker() as session:
-            result = await session.execute(text(sql), parameters)
-            rows = result.fetchall()
-            return [dict(row._mapping) for row in rows]
+        return SQLCursorWrapper(self.session_maker, sql, parameters)
     
     async def insert_one(self, document: Dict[str, Any]) -> str:
         """Insert a single document and return its ID."""
