@@ -424,8 +424,8 @@ metadata:
 
 test_plan:
   current_focus:
-    - "Customer Packing Report Implementation"
-    - "Implement is_superseded flag solution for data deduplication"
+    - "Database abstraction layer implementation"
+    - "Dual database support (MongoDB and MS SQL)"
   stuck_tasks: []
   test_all: false
   test_priority: "high_first"
