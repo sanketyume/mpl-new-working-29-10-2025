@@ -112,8 +112,26 @@ class ComprehensivePackingTester:
         return auth_success
 
     def setup_test_coil(self):
-        """Create and assign test coil 24AC40005"""
-        print("🏗️ Setting up test coil 24AC40005...")
+        """Verify test coil 24AC40005 exists and is ready"""
+        print("🏗️ Verifying test coil 24AC40005...")
+        
+        # Check if coil exists and is assigned
+        success, work_orders = self.run_test(
+            "Check Existing Work Orders",
+            "GET",
+            "work-orders",
+            200,
+            user_role='admin'
+        )
+        
+        if success:
+            for wo in work_orders:
+                if wo.get('coil_id') == '24AC40005' and wo.get('packing_status') == 'NOT_STARTED':
+                    print(f"   ✅ Found existing work order: {wo.get('id')}")
+                    return True
+        
+        # If not found, try to create and assign
+        print("   ⚠️ Work order not found, attempting to create...")
         
         # Create coil
         success, response = self.run_test(
@@ -135,7 +153,7 @@ class ComprehensivePackingTester:
         )
         
         if not success:
-            print("   ⚠️ Coil might already exist, continuing...")
+            print("   ⚠️ Coil creation failed, might already exist")
         
         # Assign to MPL2
         success, response = self.run_test(
@@ -149,6 +167,23 @@ class ComprehensivePackingTester:
             },
             user_role='admin'
         )
+        
+        if not success:
+            print("   ⚠️ Assignment failed, might already be assigned")
+            # Check again if work order exists now
+            success, work_orders = self.run_test(
+                "Recheck Work Orders",
+                "GET",
+                "work-orders",
+                200,
+                user_role='admin'
+            )
+            
+            if success:
+                for wo in work_orders:
+                    if wo.get('coil_id') == '24AC40005':
+                        print(f"   ✅ Found work order after assignment check")
+                        return True
         
         return success
 
