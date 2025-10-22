@@ -373,12 +373,24 @@ class MSSQLCollectionRepository(CollectionRepository):
         """Count documents matching the query."""
         where_clause, parameters = QueryTranslator.translate_query(query, self.table_name)
         
-        sql = f"SELECT COUNT(*) as count FROM {self.table_name} WHERE {where_clause}"
+        where_sql = where_clause
+        param_values = []
+        for key, value in parameters.items():
+            where_sql = where_sql.replace(f':{key}', '%s')
+            param_values.append(value)
         
-        async with self.session_maker() as session:
-            result = await session.execute(text(sql), parameters)
-            row = result.fetchone()
+        sql = f"SELECT COUNT(*) as count FROM {self.table_name} WHERE {where_sql}"
+        
+        def _execute():
+            conn = self.conn_factory()
+            cursor = conn.cursor()
+            cursor.execute(sql, param_values)
+            row = cursor.fetchone()
+            conn.close()
             return row[0] if row else 0
+        
+        loop = asyncio.get_event_loop()
+        return await loop.run_in_executor(None, _execute)
     
     async def aggregate(self, pipeline: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
         """
