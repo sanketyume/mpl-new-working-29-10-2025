@@ -58,6 +58,10 @@ const UnifiedNav = ({ user, logout }) => {
           </div>
           <span className="unified-nav-brand-text">Coil Packing System</span>
         </div>
+        {/* Customer Logo on the right */}
+        <div className="unified-nav-customer-logo">
+          <CustomerLogo size="small" />
+        </div>
       </div>
 
       {/* Unified Menu Drawer - Works for both Mobile and Desktop */}
