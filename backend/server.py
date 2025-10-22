@@ -1858,12 +1858,8 @@ async def start_packing(start_data: StartPacking, current_user: Dict = Depends(g
     if station.get("current_work_order_id") and station["current_work_order_id"] != start_data.work_order_id:
         raise HTTPException(status_code=400, detail=f"Station {start_data.station} is occupied by another coil")
     
-    # Auto-detect current shift
+    # Auto-detect current shift (for logging purposes)
     current_shift = await get_shift_for_timestamp(datetime.now(timezone.utc))
-    shift_update = {}
-    if current_shift:
-        shift_update["shift_name"] = current_shift["name"]
-        shift_update["shift_id"] = current_shift["id"]
     
     # Update work order with MPL, station, and shift
     update_data = {
