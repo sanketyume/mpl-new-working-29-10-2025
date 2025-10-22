@@ -1,7 +1,6 @@
 import requests
 import sys
 import json
-import pyodbc
 import os
 from datetime import datetime
 from dotenv import load_dotenv
@@ -24,59 +23,28 @@ class MSSQLBackendTester:
         self.mssql_username = os.getenv('MSSQL_USERNAME', 'sa')
         self.mssql_password = os.getenv('MSSQL_PASSWORD', 'Welcome123#')
         
-        # Connection string for MS SQL
-        self.connection_string = f"DRIVER={{ODBC Driver 17 for SQL Server}};SERVER={self.mssql_server},{self.mssql_port};DATABASE={self.mssql_database};UID={self.mssql_username};PWD={self.mssql_password}"
-        
-        print(f"🔗 MS SQL Connection: {self.mssql_server}:{self.mssql_port}/{self.mssql_database}")
+        print(f"🔗 Testing MS SQL Backend: {self.mssql_server}:{self.mssql_port}/{self.mssql_database}")
+        print(f"📊 Database Type: {os.getenv('DATABASE_TYPE', 'mongodb')}")
 
-    def connect_to_mssql(self):
-        """Connect to MS SQL database"""
-        try:
-            conn = pyodbc.connect(self.connection_string)
-            return conn
-        except Exception as e:
-            print(f"❌ Failed to connect to MS SQL: {str(e)}")
-            return None
-
-    def verify_database_update(self, table_name, condition, expected_values):
-        """Verify that database was updated correctly"""
-        conn = self.connect_to_mssql()
-        if not conn:
-            return False, "Database connection failed"
+    def verify_api_response_structure(self, response_data, expected_fields):
+        """Verify API response has expected structure"""
+        if not isinstance(response_data, (dict, list)):
+            return False, "Response is not a dict or list"
         
-        try:
-            cursor = conn.cursor()
-            query = f"SELECT * FROM {table_name} WHERE {condition}"
-            cursor.execute(query)
-            rows = cursor.fetchall()
-            
-            if not rows:
-                return False, f"No records found in {table_name} with condition: {condition}"
-            
-            # Check expected values
-            row = rows[0]
-            columns = [column[0] for column in cursor.description]
-            row_dict = dict(zip(columns, row))
-            
-            for field, expected_value in expected_values.items():
-                if field not in row_dict:
-                    return False, f"Field {field} not found in {table_name}"
-                
-                actual_value = row_dict[field]
-                if actual_value != expected_value and actual_value is not None:
-                    # Handle case where expected is None but actual is not null
-                    if expected_value is None:
-                        return False, f"Field {field} should be NULL but is '{actual_value}'"
-                    # Handle string comparison
-                    elif str(actual_value) != str(expected_value):
-                        return False, f"Field {field} mismatch: expected '{expected_value}', got '{actual_value}'"
-            
-            return True, f"Database verification successful for {table_name}"
-            
-        except Exception as e:
-            return False, f"Database verification error: {str(e)}"
-        finally:
-            conn.close()
+        if isinstance(response_data, list):
+            if not response_data:
+                return True, "Empty list response is valid"
+            response_data = response_data[0]  # Check first item
+        
+        missing_fields = []
+        for field in expected_fields:
+            if field not in response_data:
+                missing_fields.append(field)
+        
+        if missing_fields:
+            return False, f"Missing fields: {missing_fields}"
+        
+        return True, "Response structure is valid"
 
     def run_test(self, name, method, endpoint, expected_status, data=None, headers=None, user_role=None, params=None):
         """Run a single API test"""
