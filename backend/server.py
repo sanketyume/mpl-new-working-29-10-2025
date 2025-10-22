@@ -1565,7 +1565,7 @@ async def assign_work_orders(assignment: AssignWorkOrder, current_user: Dict = D
             assigned_by=current_user["sub"],
             assigned_at=datetime.now(timezone.utc)
         )
-        doc = wo.model_dump()
+        doc = wo.model_dump(exclude={'coil'})  # Exclude embedded coil data for SQL
         doc['assigned_at'] = doc['assigned_at'].isoformat()
         doc['created_at'] = doc['created_at'].isoformat()
         doc['updated_at'] = doc['updated_at'].isoformat()
