@@ -8,7 +8,7 @@ import json
 def get_auth_token():
     """Get authentication token"""
     response = requests.post(
-        "https://mobile-pack.preview.emergentagent.com/api/auth/login",
+        "https://mssql-packing-app.preview.emergentagent.com/api/auth/login",
         json={"username": "operator", "password": "operator123"}
     )
     if response.status_code == 200:
@@ -21,7 +21,7 @@ def get_available_station():
     headers = {'Authorization': f'Bearer {token}'}
     
     response = requests.get(
-        "https://mobile-pack.preview.emergentagent.com/api/stations/MPL1",
+        "https://mssql-packing-app.preview.emergentagent.com/api/stations/MPL1",
         headers=headers
     )
     
@@ -57,7 +57,7 @@ def test_direct_start_packing():
     # Test 1: Create direct start work order
     print("\n🔍 Test 1: Create Direct Start Work Order")
     response = requests.post(
-        "https://mobile-pack.preview.emergentagent.com/api/packing/direct-start",
+        "https://mssql-packing-app.preview.emergentagent.com/api/packing/direct-start",
         json={
             "mpl": "MPL1",
             "station": station,
@@ -80,7 +80,7 @@ def test_direct_start_packing():
     print("\n🔍 Test 2: Progress Through Steps 3-7")
     for step in range(3, 8):
         response = requests.post(
-            "https://mobile-pack.preview.emergentagent.com/api/packing/execute-step",
+            "https://mssql-packing-app.preview.emergentagent.com/api/packing/execute-step",
             json={
                 "work_order_id": work_order_id,
                 "step_number": step,
@@ -99,7 +99,7 @@ def test_direct_start_packing():
     # Test 3: Step 8 - Valid barcode parsing (Direct Start)
     print("\n🔍 Test 3: Step 8 - Valid Barcode Parsing")
     response = requests.post(
-        "https://mobile-pack.preview.emergentagent.com/api/packing/execute-step",
+        "https://mssql-packing-app.preview.emergentagent.com/api/packing/execute-step",
         json={
             "work_order_id": work_order_id,
             "step_number": 8,
@@ -129,7 +129,7 @@ def test_direct_start_packing():
         return True
     
     response = requests.post(
-        "https://mobile-pack.preview.emergentagent.com/api/packing/direct-start",
+        "https://mssql-packing-app.preview.emergentagent.com/api/packing/direct-start",
         json={
             "mpl": "MPL1",
             "station": station2,
@@ -144,7 +144,7 @@ def test_direct_start_packing():
         # Progress to step 8
         for step in range(3, 8):
             requests.post(
-                "https://mobile-pack.preview.emergentagent.com/api/packing/execute-step",
+                "https://mssql-packing-app.preview.emergentagent.com/api/packing/execute-step",
                 json={
                     "work_order_id": work_order_id2,
                     "step_number": step,
@@ -155,7 +155,7 @@ def test_direct_start_packing():
         
         # Test invalid barcode
         response = requests.post(
-            "https://mobile-pack.preview.emergentagent.com/api/packing/execute-step",
+            "https://mssql-packing-app.preview.emergentagent.com/api/packing/execute-step",
             json={
                 "work_order_id": work_order_id2,
                 "step_number": 8,
@@ -176,7 +176,7 @@ def test_direct_start_packing():
     # Test 5: Invalid MPL
     print("\n🔍 Test 5: Invalid MPL")
     response = requests.post(
-        "https://mobile-pack.preview.emergentagent.com/api/packing/direct-start",
+        "https://mssql-packing-app.preview.emergentagent.com/api/packing/direct-start",
         json={
             "mpl": "INVALID_MPL",
             "station": "MPS1",
