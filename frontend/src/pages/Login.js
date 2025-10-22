@@ -29,6 +29,11 @@ function Login() {
   return (
     <div className="login-container" data-testid="login-page">
       <div className="login-box">
+        {/* Customer Logo at top */}
+        <div style={{ display: 'flex', justifyContent: 'center', marginBottom: '1.5rem' }}>
+          <CustomerLogo size="large" />
+        </div>
+        
         <div className="login-header">
           <h1>MPL System</h1>
           <p>Manual Packing Line Management</p>
