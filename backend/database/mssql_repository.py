@@ -455,17 +455,47 @@ class MSSQLDatabase(BaseDatabase):
         self.username = username
         self.password = password
         self._collections: Dict[str, MSSQLCollectionRepository] = {}
+        # Connection pool for reuse (simple implementation)
+        self._connection_pool = []
+        self._max_pool_size = 5
     
-    def _create_connection(self):
-        """Create a new pymssql connection."""
+    def _get_connection(self):
+        """Get a connection from pool or create new one."""
+        # Try to reuse an existing connection
+        while self._connection_pool:
+            conn = self._connection_pool.pop()
+            try:
+                # Test if connection is still alive
+                cursor = conn.cursor()
+                cursor.execute("SELECT 1")
+                cursor.fetchone()
+                return conn
+            except:
+                # Connection is dead, discard it
+                try:
+                    conn.close()
+                except:
+                    pass
+        
+        # Create new connection
         return pymssql.connect(
             server=self.server,
             port=self.port,
             database=self.database,
             user=self.username,
             password=self.password,
-            timeout=30
+            timeout=10  # Reduced from 30 to 10 for faster failures
         )
+    
+    def _return_connection(self, conn):
+        """Return connection to pool for reuse."""
+        if len(self._connection_pool) < self._max_pool_size:
+            self._connection_pool.append(conn)
+        else:
+            try:
+                conn.close()
+            except:
+                pass
     
     async def connect(self):
         """Establish MS SQL connection (test connectivity)."""
