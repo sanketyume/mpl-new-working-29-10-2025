@@ -842,10 +842,29 @@ function StationWorkflow() {
             <h1>Station Workflow</h1>
             <p style={{ fontSize: '0.875rem', color: '#64748B', marginTop: '0.25rem' }}>
               {workOrder.assigned_mpl} - {workOrder.assigned_station} | Coil: {workOrder.coil_id}
+              {workOrder.packing_status === 'PAUSED' && (
+                <span style={{ 
+                  marginLeft: '1rem', 
+                  padding: '0.25rem 0.75rem', 
+                  background: '#fef3c7', 
+                  color: '#92400e', 
+                  borderRadius: '9999px', 
+                  fontSize: '0.75rem', 
+                  fontWeight: 600 
+                }}>
+                  ⏸ PAUSED
+                </span>
+              )}
             </p>
           </div>
           <div style={{ display: 'flex', gap: '0.75rem' }}>
-            <Button variant="outline" onClick={pausePacking} data-testid="pause-btn">Pause</Button>
+            {workOrder.packing_status === 'PAUSED' ? (
+              <Button onClick={resumePacking} data-testid="resume-btn" className="bg-green-600 hover:bg-green-700">
+                Resume Packing
+              </Button>
+            ) : (
+              <Button variant="outline" onClick={pausePacking} data-testid="pause-btn">Pause</Button>
+            )}
             <Button variant="destructive" onClick={abortPacking} data-testid="abort-btn">Abort</Button>
           </div>
         </div>
