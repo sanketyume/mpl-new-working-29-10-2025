@@ -204,8 +204,8 @@ class SQLCursorWrapper:
 class MSSQLCollectionRepository(CollectionRepository):
     """MS SQL implementation of CollectionRepository."""
     
-    def __init__(self, session_maker: async_sessionmaker, table_name: str):
-        self.session_maker = session_maker
+    def __init__(self, conn_factory, table_name: str):
+        self.conn_factory = conn_factory
         self.table_name = table_name
     
     async def find_one(self, query: Dict[str, Any], projection: Optional[Dict[str, Any]] = None) -> Optional[Dict[str, Any]]:
@@ -216,12 +216,17 @@ class MSSQLCollectionRepository(CollectionRepository):
         column_str = ', '.join(columns)
         sql = f"SELECT {column_str} FROM {self.table_name} WHERE {where_clause}"
         
-        async with self.session_maker() as session:
-            result = await session.execute(text(sql), parameters)
-            row = result.fetchone()
-            if row:
-                return dict(row._mapping)
-            return None
+        def _execute():
+            conn = self.conn_factory()
+            cursor = conn.cursor(as_dict=True)
+            cursor.execute(sql, parameters)
+            row = cursor.fetchone()
+            conn.close()
+            return row
+        
+        # Run in thread pool
+        loop = asyncio.get_event_loop()
+        return await loop.run_in_executor(None, _execute)
     
     def find(self, query: Dict[str, Any], projection: Optional[Dict[str, Any]] = None, 
              sort: Optional[List[tuple]] = None, limit: Optional[int] = None, 
