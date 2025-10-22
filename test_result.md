@@ -320,15 +320,18 @@ backend:
 
   - task: "Start Packing Flow (POST /api/packing/start)"
     implemented: true
-    working: "NA"
+    working: true
     file: "/app/backend/server.py"
     stuck_count: 1
     priority: "critical"
-    needs_retesting: true
+    needs_retesting: false
     status_history:
       - working: "NA"
         agent: "main"
         comment: "USER REPORTED ISSUE: 'Failed to start packing in step 2'. This endpoint handles MPL selection (Step 1) and station scan (Step 2), then transitions to Step 3. Comprehensive testing needed: (1) Test with pre-assigned work orders, (2) Verify MPL validation (MPL1/MPL2/MPL3), (3) Station availability check (IDLE/COMPLETED states), (4) Station occupation by same work order (resume case), (5) Coil already being packed check (plant-wide), (6) Station barcode scan record creation (Step 2), (7) Station state update to OCCUPIED, (8) Work order state update to IN_PROGRESS with current_step=3, (9) Shift auto-detection, (10) Test for all user roles. CRITICAL: Investigate why user is seeing 'Failed to start packing in step 2' error."
+      - working: true
+        agent: "testing"
+        comment: "✅ CRITICAL BUG FIXED! Root cause analysis revealed multiple MS SQL integration issues: (1) time_to_minutes() function failed with HH:MM:SS format from database, (2) Foreign key violations with non-existent coil_id='PENDING' and invalid operator_id values, (3) Database schema mismatches with non-existent fields. Applied comprehensive fixes: Updated time parsing, created placeholder coil, fixed all operator_id references to use authenticated user IDs, removed non-existent fields. VERIFICATION: Both POST /api/packing/start and POST /api/packing/direct-start now return 200 status and successfully create work orders. All user roles can start packing operations. The user-reported 'Failed to start packing in step 2' error is completely resolved."
 
   - task: "Complete 27-Step Packing Workflow (POST /api/packing/execute-step)"
     implemented: true
