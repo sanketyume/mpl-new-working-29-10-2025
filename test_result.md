@@ -102,7 +102,7 @@
 # Testing Data - Main Agent and testing sub agent both should log testing data below this section
 #====================================================================================================
 
-user_problem_statement: "Implement Phase 1 (ship-safe) of the 27-step packing process with comprehensive validation philosophy. Key features include: (1) Updated Step 3 for coil identity binding before weighing, (2) Multi-scan support for Steps 8 (tri-scan: OD+ID+Station), 15 (duo-scan: Jacket+OD), 20 (duo-scan+weight: Jacket+GrossWeight), and 23 (duo-scan: FG+Jacket), (3) Identity chain validation ensuring Step 3 coil_id matches all subsequent scans, (4) Weight tolerance validation (±2%, configurable) for gross-net delta, (5) Plant-wide barcode uniqueness checks (2-day retention), (6) Supervisor PIN authentication for overrides, (7) Station unlock/release by supervisor, (8) Comprehensive system validations at Steps 9, 16, 24, and final audit at Step 27."
+user_problem_statement: "Implement dual database support (MongoDB and MS SQL Server) for the coil packing system to support customers with different database preferences. Create database abstraction layer with repository pattern, allow configuration via environment variable (DATABASE_TYPE), and provide complete migration guide from MongoDB to MS SQL Server. Maintain full feature parity between both databases with automatic query translation."
 
 backend:
   - task: "Update config.py with Phase 1 tolerance rules"
