@@ -619,11 +619,16 @@ metadata:
 
 test_plan:
   current_focus:
-    - "Database abstraction layer implementation"
-    - "Dual database support (MongoDB and MS SQL)"
-  stuck_tasks: []
-  test_all: false
-  test_priority: "high_first"
+    - "Start Packing Flow (POST /api/packing/start) - USER REPORTED FAILURE"
+    - "Complete 27-Step Packing Workflow (POST /api/packing/execute-step)"
+    - "Pause/Resume Packing Operations"
+    - "Database Integrity - No NULL Values Verification"
+    - "Audit Trail Completeness Verification"
+    - "Role-Based Access Control for Packing Operations"
+  stuck_tasks:
+    - "Start Packing Flow (POST /api/packing/start) - Failed to start packing in step 2"
+  test_all: true
+  test_priority: "stuck_first"
 
 agent_communication:
   - agent: "main"
