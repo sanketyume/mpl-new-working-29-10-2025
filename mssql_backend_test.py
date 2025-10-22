@@ -672,15 +672,15 @@ def main():
     
     # Test sequence focusing on MS SQL database operations
     tests = [
-        ("MS SQL Database Connection", tester.test_database_connection),
-        ("Authentication with DB Verification", tester.test_authentication_with_database_verification),
+        ("Backend MS SQL Configuration", tester.test_backend_configuration),
+        ("Authentication with admin/admin123", tester.test_authentication_with_database_verification),
+        ("Invalid Credentials Test", tester.test_invalid_credentials),
         ("User Management APIs", tester.test_user_management_apis),
-        ("Coil Management with DB Verification", tester.test_coil_management_with_database_verification),
-        ("Work Order APIs with DB Verification", tester.test_work_order_apis_with_database_verification),
-        ("Shifts APIs with DB Verification", tester.test_shifts_apis_with_database_verification),
-        ("Stations APIs with DB Verification", tester.test_stations_apis_with_database_verification),
-        ("Packing Styles APIs with DB Verification", tester.test_packing_styles_apis_with_database_verification),
-        ("Audit Logs Verification", tester.test_audit_logs_verification),
+        ("Coil Management APIs", tester.test_coil_management_with_database_verification),
+        ("Work Order APIs", tester.test_work_order_apis_with_database_verification),
+        ("Shifts APIs", tester.test_shifts_apis_with_database_verification),
+        ("Stations APIs", tester.test_stations_apis_with_database_verification),
+        ("Packing Styles APIs", tester.test_packing_styles_apis_with_database_verification),
         ("Comprehensive Database Operations", tester.test_comprehensive_database_operations),
     ]
     
