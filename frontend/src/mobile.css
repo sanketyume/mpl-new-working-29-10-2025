@@ -59,10 +59,27 @@
   white-space: nowrap;
 }
 
+.unified-nav-customer-logo {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  padding-right: 0.5rem;
+}
+
 /* Hide text on small mobile */
 @media (max-width: 480px) {
   .unified-nav-brand-text {
     font-size: 1rem;
+  }
+  
+  .unified-nav-customer-logo {
+    display: none;
+  }
+}
+
+@media (max-width: 640px) {
+  .unified-nav-customer-logo {
+    max-width: 100px;
   }
 }
 
