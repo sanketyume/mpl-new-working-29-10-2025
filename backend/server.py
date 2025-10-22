@@ -2987,9 +2987,9 @@ async def execute_step(step_data: StepExecution, current_user: Dict = Depends(ge
             )
         
         # Weight warning (non-blocking)
-        net_weight_diff = abs(scanned_weight - existing_coil["net_weight"])
+        net_weight_diff = abs(scanned_weight - db_net_weight)
         if net_weight_diff > weight_tolerance:
-            warnings.append(f"⚠️ Weight difference: Barcode={scanned_weight}t vs DB={existing_coil['net_weight']}t (Δ{net_weight_diff:.2f}t)")
+            warnings.append(f"⚠️ Weight difference: Barcode={scanned_weight}t vs DB={db_net_weight}t (Δ{net_weight_diff:.2f}t)")
         
         # CRITICAL CHECK: Ensure coil is not already being packed at another station (plant-wide)
         active_packing = await db.work_orders.find_one({
