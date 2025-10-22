@@ -306,13 +306,33 @@ class MSSQLCollectionRepository(CollectionRepository):
         if not set_clause:
             return 0
         
-        parameters = {**where_params, **set_params}
-        sql = f"UPDATE {self.table_name} SET {set_clause} WHERE {where_clause}"
+        # Build final SQL with parameters
+        all_params = []
+        # First add SET parameters
+        set_sql = set_clause
+        for key, value in set_params.items():
+            set_sql = set_sql.replace(f':{key}', '%s')
+            all_params.append(value)
         
-        async with self.session_maker() as session:
-            result = await session.execute(text(sql), parameters)
-            await session.commit()
-            return result.rowcount
+        # Then add WHERE parameters
+        where_sql = where_clause
+        for key, value in where_params.items():
+            where_sql = where_sql.replace(f':{key}', '%s')
+            all_params.append(value)
+        
+        sql = f"UPDATE {self.table_name} SET {set_sql} WHERE {where_sql}"
+        
+        def _execute():
+            conn = self.conn_factory()
+            cursor = conn.cursor()
+            cursor.execute(sql, all_params)
+            row_count = cursor.rowcount
+            conn.commit()
+            conn.close()
+            return row_count
+        
+        loop = asyncio.get_event_loop()
+        return await loop.run_in_executor(None, _execute)
     
     async def update_many(self, query: Dict[str, Any], update: Dict[str, Any]) -> int:
         """Update multiple documents matching the query. Returns count of modified documents."""
