@@ -608,7 +608,7 @@ class ComprehensivePackingTester:
                 step_data = {
                     "scans": [
                         {"type": "ID", "barcode": "24AC40002"},
-                        {"type": "STATION", "barcode": "MPL2 MPS03"},
+                        {"type": "STATION", "barcode": "MPL2 MPS3"},
                         {"type": "OD", "barcode": "24AC40002"}
                     ]
                 }
