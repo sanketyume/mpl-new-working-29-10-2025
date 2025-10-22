@@ -266,12 +266,29 @@ class MSSQLCollectionRepository(CollectionRepository):
         sql = f"SELECT {column_str} FROM {self.table_name} WHERE {where_sql}"
         
         def _execute():
+            import datetime as dt
             conn = self.get_connection()
             try:
                 cursor = conn.cursor(as_dict=True)
                 cursor.execute(sql, tuple(param_values))
                 row = cursor.fetchone()
-                return row
+                
+                if not row:
+                    return None
+                
+                # Convert SQL data types to JSON-compatible types
+                converted_row = {}
+                for key, value in row.items():
+                    if isinstance(value, dt.time):
+                        converted_row[key] = value.strftime('%H:%M:%S')
+                    elif isinstance(value, dt.datetime):
+                        converted_row[key] = value.isoformat()
+                    elif isinstance(value, dt.date):
+                        converted_row[key] = value.isoformat()
+                    else:
+                        converted_row[key] = value
+                
+                return converted_row
             finally:
                 self.return_connection(conn)
         
