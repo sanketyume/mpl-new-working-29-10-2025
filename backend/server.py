@@ -1757,7 +1757,6 @@ async def direct_start_packing(start_data: DirectStartPacking, current_user: Dic
     work_order = {
         "id": work_order_id,
         "coil_id": "PENDING",  # Will be updated at Step 8
-        "coil": None,  # Will be populated at Step 8
         "assigned_mpl": start_data.mpl,
         "assigned_station": start_data.station,
         "packing_status": "IN_PROGRESS",
@@ -1769,6 +1768,7 @@ async def direct_start_packing(start_data: DirectStartPacking, current_user: Dic
         "aborted_at": None,
         "abort_reason": None,
         "updated_at": datetime.now(timezone.utc).isoformat(),
+        "created_at": datetime.now(timezone.utc).isoformat(),
         "is_direct_start": True,  # Flag to indicate this is direct start
         "shift_name": current_shift["name"] if current_shift else None,
         "shift_id": current_shift["id"] if current_shift else None
