@@ -283,7 +283,7 @@ class MSSQLCollectionRepository(CollectionRepository):
         elif limit:
             sql += f" OFFSET 0 ROWS FETCH NEXT {limit} ROWS ONLY"
         
-        return SQLCursorWrapper(self.conn_factory, sql, parameters)
+        return SQLCursorWrapper(self.get_connection, self.return_connection, sql, parameters)
     
     async def insert_one(self, document: Dict[str, Any]) -> str:
         """Insert a single document and return its ID."""
