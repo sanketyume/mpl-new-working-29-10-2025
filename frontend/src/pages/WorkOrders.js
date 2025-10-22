@@ -158,11 +158,8 @@ function WorkOrders() {
       toast.success(response.data.message);
       setSelectedCoils([]);
       setShowAssignModal(false);
-      // Force refresh after a short delay to ensure state updates
-      setTimeout(() => {
-        fetchWorkOrders();
-        fetchCoils();
-      }, 300);
+      // Fetch both in parallel for faster updates
+      await Promise.all([fetchWorkOrders(), fetchCoils()]);
     } catch (error) {
       toast.error(error.response?.data?.detail || 'Failed to assign coils');
     } finally {
