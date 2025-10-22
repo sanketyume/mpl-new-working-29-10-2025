@@ -45,6 +45,9 @@ const UnifiedNav = ({ user, logout }) => {
     <>
       {/* Unified Header - Works for both Mobile and Desktop */}
       <div className="unified-nav-header">
+        <button onClick={toggleMenu} className="unified-menu-toggle" aria-label="Toggle menu">
+          {isOpen ? <X size={24} /> : <Menu size={24} />}
+        </button>
         <div className="unified-nav-brand">
           <div className="unified-nav-brand-icon">
             <svg width="32" height="32" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -54,9 +57,6 @@ const UnifiedNav = ({ user, logout }) => {
           </div>
           <span className="unified-nav-brand-text">Coil Packing System</span>
         </div>
-        <button onClick={toggleMenu} className="unified-menu-toggle" aria-label="Toggle menu">
-          {isOpen ? <X size={24} /> : <Menu size={24} />}
-        </button>
       </div>
 
       {/* Unified Menu Drawer - Works for both Mobile and Desktop */}
