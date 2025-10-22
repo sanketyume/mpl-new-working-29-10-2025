@@ -195,6 +195,18 @@ backend:
         agent: "main"
         comment: "✅ MS SQL schema file exists and is complete."
 
+  - task: "Fix MS SQL data type conversion for time fields"
+    implemented: false
+    working: false
+    file: "/app/backend/database/mssql_repository.py"
+    stuck_count: 1
+    priority: "high"
+    needs_retesting: true
+    status_history:
+      - working: false
+        agent: "testing"
+        comment: "❌ CRITICAL ISSUE: Shifts API returns 500 Internal Server Error due to data type conversion issue. MS SQL database returns datetime.time objects for start_time/end_time fields, but Pydantic model expects strings. Root cause: SQLCursorWrapper.to_list() method in mssql_repository.py needs data type conversion logic to convert datetime.time objects to string format (HH:MM). Error: 'Input should be a valid string' for start_time and end_time fields. All other APIs working correctly with MS SQL database."
+
   - task: "Update config.py with Phase 1 tolerance rules"
     implemented: true
     working: true
