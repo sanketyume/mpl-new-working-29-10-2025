@@ -134,8 +134,11 @@ function WorkOrders() {
         net_weight: '',
         packing_style: 'DOM1'
       });
-      fetchCoils();
-      fetchWorkOrders();
+      // Force refresh after a short delay to ensure state updates
+      setTimeout(() => {
+        fetchCoils();
+        fetchWorkOrders();
+      }, 300);
     } catch (error) {
       toast.error(error.response?.data?.detail || 'Failed to create coil');
     } finally {
