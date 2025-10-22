@@ -1868,13 +1868,13 @@ function StationWorkflow() {
                 )}
                 <Button 
                   onClick={executeStep} 
-                  disabled={loading || (step?.type === 'auto' && (!validationStatus || !validationStatus.passed))} 
+                  disabled={loading || (step?.type === 'auto' && (!validationStatus || !validationStatus.passed)) || workOrder.packing_status === 'PAUSED'} 
                   size="lg" 
                   style={{ flex: 1 }}
                   data-testid="next-step-btn"
                 >
-                  {loading ? 'Processing...' : currentStep === 27 ? 'Complete Packing' : 'Next Step'}
-                  {!loading && <ArrowRight size={20} style={{ marginLeft: '0.5rem' }} />}
+                  {loading ? 'Processing...' : workOrder.packing_status === 'PAUSED' ? 'Resume to Continue' : currentStep === 27 ? 'Complete Packing' : 'Next Step'}
+                  {!loading && workOrder.packing_status !== 'PAUSED' && <ArrowRight size={20} style={{ marginLeft: '0.5rem' }} />}
                 </Button>
               </div>
             </div>
