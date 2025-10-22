@@ -395,15 +395,18 @@ backend:
 
   - task: "Barcode Uniqueness and Identity Chain Validation"
     implemented: true
-    working: "NA"
+    working: false
     file: "/app/backend/server.py"
-    stuck_count: 0
+    stuck_count: 1
     priority: "high"
-    needs_retesting: true
+    needs_retesting: false
     status_history:
       - working: "NA"
         agent: "main"
         comment: "Test barcode uniqueness and identity chain enforcement: (1) Step 3: Test barcode uniqueness (2-day retention, plant-wide), verify duplicate barcode detection, test supervisor override for duplicates, (2) Identity Chain: Step 3 establishes coil_id, all subsequent scans (Steps 8, 15, 20, 23) must reference same coil_id, (3) Test identity chain violation detection, (4) Verify validate_identity_chain() function excludes superseded scans, (5) Test with multiple work orders to verify plant-wide enforcement."
+      - working: false
+        agent: "testing"
+        comment: "❌ IDENTITY CHAIN VALIDATION ISSUES: Testing revealed problems with identity chain validation in Step 8. Both valid and invalid identity chain tests returned 404 status: (1) ❌ Identity Chain Validation (Valid): Expected 200, got 404, (2) ❌ Identity Chain Validation (Violation): Expected 400 (rejection), got 404. This suggests the identity chain validation logic may not be properly integrated with the step execution endpoint, or there are work order state/routing issues preventing the validation from executing. The validate_identity_chain() function may need debugging."
 
   - task: "Weight Tolerance Validation and Supervisor Override"
     implemented: true
