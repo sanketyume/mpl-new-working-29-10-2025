@@ -132,24 +132,48 @@ const MobileCameraCapture = ({ onCapture, onClose, stepNumber }) => {
 
       {/* Camera/Preview Area */}
       <div className="flex-1 relative overflow-hidden bg-black">
-        {error && (
+        {error && permissionDenied ? (
           <div className="absolute inset-0 flex items-center justify-center bg-black z-10">
-            <div className="text-center space-y-4 p-6">
-              <p className="text-red-500">{error}</p>
-              <Button
-                onClick={() => {
-                  setError(null);
-                  retake();
-                }}
-                className="bg-blue-600 hover:bg-blue-700"
-              >
-                Try Again
-              </Button>
+            <div className="text-center space-y-4 p-6 max-w-md">
+              <AlertCircle className="w-16 h-16 text-red-500 mx-auto" />
+              <p className="text-red-500 font-medium">{error}</p>
+              
+              <div className="bg-blue-900 bg-opacity-50 border border-blue-500 rounded-lg p-4 text-left">
+                <div className="font-semibold text-blue-200 mb-2">How to enable camera:</div>
+                <ol className="text-sm text-blue-300 space-y-1 list-decimal list-inside">
+                  <li>Click the camera icon in your browser's address bar</li>
+                  <li>Select "Allow" for camera access</li>
+                  <li>Click "Try Again" below</li>
+                </ol>
+              </div>
+              
+              <div className="space-y-2">
+                <Button
+                  onClick={() => {
+                    setError(null);
+                    setPermissionDenied(false);
+                    requestCameraPermission();
+                  }}
+                  className="bg-blue-600 hover:bg-blue-700 w-full"
+                >
+                  Try Again
+                </Button>
+                <label className="block">
+                  <input
+                    type="file"
+                    accept="image/*"
+                    onChange={handleFileUpload}
+                    className="hidden"
+                  />
+                  <div className="inline-flex items-center justify-center gap-2 px-4 py-2 bg-slate-700 hover:bg-slate-600 text-white rounded-lg cursor-pointer w-full transition-colors">
+                    <Upload className="w-4 h-4" />
+                    <span className="text-sm">Upload from Files Instead</span>
+                  </div>
+                </label>
+              </div>
             </div>
           </div>
-        )}
-
-        {!capturedImage && !error ? (
+        ) : !capturedImage && cameraReady ? (
           <Webcam
             audio={false}
             ref={webcamRef}
