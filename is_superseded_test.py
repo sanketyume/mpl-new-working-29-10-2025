@@ -5,7 +5,7 @@ from datetime import datetime
 import time
 
 class IsSupersededTester:
-    def __init__(self, base_url="https://mobile-packing.preview.emergentagent.com/api"):
+    def __init__(self, base_url="https://mobile-pack.preview.emergentagent.com/api"):
         self.base_url = base_url
         self.tokens = {}
         self.tests_run = 0
