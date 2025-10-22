@@ -191,7 +191,7 @@ class ComprehensivePackingTester:
             data={
                 "work_order_id": self.work_order_id,
                 "mpl": "MPL2",
-                "station": "MPS1"
+                "station": "MPS10"
             },
             user_role='operator'
         )
