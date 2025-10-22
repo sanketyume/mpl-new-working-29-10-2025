@@ -18,10 +18,14 @@ class CollectionRepository(ABC):
         pass
     
     @abstractmethod
-    async def find(self, query: Dict[str, Any], projection: Optional[Dict[str, Any]] = None, 
-                   sort: Optional[List[tuple]] = None, limit: Optional[int] = None, 
-                   skip: Optional[int] = None) -> List[Dict[str, Any]]:
-        """Find multiple documents matching the query."""
+    def find(self, query: Dict[str, Any], projection: Optional[Dict[str, Any]] = None, 
+             sort: Optional[List[tuple]] = None, limit: Optional[int] = None, 
+             skip: Optional[int] = None):
+        """
+        Find multiple documents matching the query.
+        Returns a cursor-like object (for MongoDB compatibility with .to_list())
+        or can be awaited directly for list results.
+        """
         pass
     
     @abstractmethod
