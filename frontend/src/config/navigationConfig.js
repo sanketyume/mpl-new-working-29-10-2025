@@ -1,11 +1,12 @@
-import { LayoutDashboard, Package, BarChart3, FileText, Shield, User, Clock, Layers } from 'lucide-react';
+import { LayoutDashboard, Package, BarChart3, FileText, Shield, User, Clock, Layers, ClipboardList, Gauge } from 'lucide-react';
 
 export const navigationConfig = [
   {
     id: 'main',
     title: 'Main Menu',
     icon: LayoutDashboard,
-    collapsible: false,
+    collapsible: true,
+    defaultExpanded: true,
     items: [
       {
         id: 'dashboard',
@@ -22,11 +23,18 @@ export const navigationConfig = [
         roles: ['PLANNER', 'ADMIN', 'SUPERVISOR']
       },
       {
-        id: 'profile',
-        label: 'Profile',
-        path: '/profile',
-        icon: User,
-        roles: null
+        id: 'start-packing',
+        label: 'Start Packing',
+        path: '/start-packing',
+        icon: ClipboardList,
+        roles: ['OPERATOR', 'PLANNER', 'ADMIN', 'SUPERVISOR']
+      },
+      {
+        id: 'manager-dashboard',
+        label: 'Manager Dashboard',
+        path: '/manager-dashboard',
+        icon: Gauge,
+        roles: ['ADMIN', 'SUPERVISOR']
       }
     ]
   },
@@ -88,6 +96,22 @@ export const navigationConfig = [
         path: '/packing-styles',
         icon: Layers,
         roles: ['ADMIN']
+      }
+    ]
+  },
+  {
+    id: 'user',
+    title: 'User',
+    icon: User,
+    collapsible: true,
+    defaultExpanded: false,
+    items: [
+      {
+        id: 'profile',
+        label: 'Profile',
+        path: '/profile',
+        icon: User,
+        roles: null
       }
     ]
   }
