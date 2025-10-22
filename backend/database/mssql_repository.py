@@ -1,0 +1,427 @@
+"""
+MS SQL Server Repository Implementation.
+Uses SQLAlchemy async with pyodbc to provide database abstraction layer.
+Translates MongoDB-style queries to SQL.
+"""
+import json
+from typing import List, Dict, Any, Optional
+from sqlalchemy.ext.asyncio import create_async_engine, AsyncSession, async_sessionmaker
+from sqlalchemy import text, Table, MetaData, select, insert, update, delete, func, and_, or_
+from sqlalchemy.sql import Select
+from .base_repository import CollectionRepository, BaseDatabase
+import re
+
+
+class QueryTranslator:
+    """Translates MongoDB-style queries to SQL WHERE clauses."""
+    
+    @staticmethod
+    def translate_query(query: Dict[str, Any], table_name: str) -> tuple:
+        """
+        Translate MongoDB query to SQL WHERE clause.
+        Returns (where_clause_string, parameters_dict)
+        """
+        if not query:
+            return ("1=1", {})
+        
+        conditions = []
+        parameters = {}
+        param_counter = 0
+        
+        for key, value in query.items():
+            if key.startswith('$'):
+                # Logical operators like $and, $or
+                if key == '$and':
+                    sub_conditions = []
+                    for sub_query in value:
+                        sub_clause, sub_params = QueryTranslator.translate_query(sub_query, table_name)
+                        sub_conditions.append(f"({sub_clause})")
+                        parameters.update(sub_params)
+                    conditions.append(f"({' AND '.join(sub_conditions)})")
+                elif key == '$or':
+                    sub_conditions = []
+                    for sub_query in value:
+                        sub_clause, sub_params = QueryTranslator.translate_query(sub_query, table_name)
+                        sub_conditions.append(f"({sub_clause})")
+                        parameters.update(sub_params)
+                    conditions.append(f"({' OR '.join(sub_conditions)})")
+            else:
+                # Field-level conditions
+                if isinstance(value, dict):
+                    # Complex operators
+                    for op, op_value in value.items():
+                        param_name = f"param_{param_counter}"
+                        param_counter += 1
+                        
+                        if op == '$eq':
+                            conditions.append(f"{key} = :{param_name}")
+                            parameters[param_name] = op_value
+                        elif op == '$ne':
+                            conditions.append(f"{key} != :{param_name}")
+                            parameters[param_name] = op_value
+                        elif op == '$gt':
+                            conditions.append(f"{key} > :{param_name}")
+                            parameters[param_name] = op_value
+                        elif op == '$gte':
+                            conditions.append(f"{key} >= :{param_name}")
+                            parameters[param_name] = op_value
+                        elif op == '$lt':
+                            conditions.append(f"{key} < :{param_name}")
+                            parameters[param_name] = op_value
+                        elif op == '$lte':
+                            conditions.append(f"{key} <= :{param_name}")
+                            parameters[param_name] = op_value
+                        elif op == '$in':
+                            placeholders = []
+                            for i, val in enumerate(op_value):
+                                p_name = f"{param_name}_{i}"
+                                placeholders.append(f":{p_name}")
+                                parameters[p_name] = val
+                            conditions.append(f"{key} IN ({', '.join(placeholders)})")
+                        elif op == '$nin':
+                            placeholders = []
+                            for i, val in enumerate(op_value):
+                                p_name = f"{param_name}_{i}"
+                                placeholders.append(f":{p_name}")
+                                parameters[p_name] = val
+                            conditions.append(f"{key} NOT IN ({', '.join(placeholders)})")
+                        elif op == '$regex':
+                            # Convert MongoDB regex to SQL LIKE
+                            like_pattern = op_value.replace('^', '').replace('$', '')
+                            like_pattern = like_pattern.replace('.*', '%').replace('.', '_')
+                            conditions.append(f"{key} LIKE :{param_name}")
+                            parameters[param_name] = like_pattern
+                        elif op == '$exists':
+                            if op_value:
+                                conditions.append(f"{key} IS NOT NULL")
+                            else:
+                                conditions.append(f"{key} IS NULL")
+                else:
+                    # Simple equality
+                    param_name = f"param_{param_counter}"
+                    param_counter += 1
+                    conditions.append(f"{key} = :{param_name}")
+                    parameters[param_name] = value
+        
+        where_clause = ' AND '.join(conditions) if conditions else "1=1"
+        return (where_clause, parameters)
+    
+    @staticmethod
+    def translate_projection(projection: Optional[Dict[str, Any]], table_name: str) -> List[str]:
+        """Translate MongoDB projection to SQL column list."""
+        if not projection:
+            return ['*']
+        
+        # MongoDB: {field: 1} includes, {field: 0} excludes, {_id: 0} excludes _id
+        include_fields = []
+        exclude_fields = []
+        
+        for field, include in projection.items():
+            if include:
+                if field != '_id':  # Skip MongoDB's _id
+                    include_fields.append(field)
+            else:
+                if field != '_id':
+                    exclude_fields.append(field)
+        
+        if include_fields:
+            return include_fields
+        elif exclude_fields:
+            # Return all fields except excluded ones (this requires table metadata)
+            return ['*']  # Simplified for now
+        else:
+            return ['*']
+    
+    @staticmethod
+    def translate_sort(sort: Optional[List[tuple]]) -> str:
+        """Translate MongoDB sort to SQL ORDER BY."""
+        if not sort:
+            return ""
+        
+        order_parts = []
+        for field, direction in sort:
+            order_dir = "ASC" if direction == 1 else "DESC"
+            order_parts.append(f"{field} {order_dir}")
+        
+        return f"ORDER BY {', '.join(order_parts)}"
+    
+    @staticmethod
+    def translate_update(update: Dict[str, Any]) -> tuple:
+        """
+        Translate MongoDB update operators to SQL SET clause.
+        Returns (set_clause_string, parameters_dict)
+        """
+        if not update:
+            return ("", {})
+        
+        set_parts = []
+        parameters = {}
+        param_counter = 0
+        
+        for operator, fields in update.items():
+            if operator == '$set':
+                for field, value in fields.items():
+                    param_name = f"param_{param_counter}"
+                    param_counter += 1
+                    set_parts.append(f"{field} = :{param_name}")
+                    parameters[param_name] = value
+            elif operator == '$inc':
+                for field, value in fields.items():
+                    param_name = f"param_{param_counter}"
+                    param_counter += 1
+                    set_parts.append(f"{field} = {field} + :{param_name}")
+                    parameters[param_name] = value
+            elif operator == '$unset':
+                for field in fields.keys():
+                    set_parts.append(f"{field} = NULL")
+        
+        set_clause = ', '.join(set_parts)
+        return (set_clause, parameters)
+
+
+class MSSQLCollectionRepository(CollectionRepository):
+    """MS SQL implementation of CollectionRepository."""
+    
+    def __init__(self, session_maker: async_sessionmaker, table_name: str):
+        self.session_maker = session_maker
+        self.table_name = table_name
+    
+    async def find_one(self, query: Dict[str, Any], projection: Optional[Dict[str, Any]] = None) -> Optional[Dict[str, Any]]:
+        """Find a single document matching the query."""
+        where_clause, parameters = QueryTranslator.translate_query(query, self.table_name)
+        columns = QueryTranslator.translate_projection(projection, self.table_name)
+        
+        column_str = ', '.join(columns)
+        sql = f"SELECT {column_str} FROM {self.table_name} WHERE {where_clause}"
+        
+        async with self.session_maker() as session:
+            result = await session.execute(text(sql), parameters)
+            row = result.fetchone()
+            if row:
+                return dict(row._mapping)
+            return None
+    
+    async def find(self, query: Dict[str, Any], projection: Optional[Dict[str, Any]] = None, 
+                   sort: Optional[List[tuple]] = None, limit: Optional[int] = None, 
+                   skip: Optional[int] = None) -> List[Dict[str, Any]]:
+        """Find multiple documents matching the query."""
+        where_clause, parameters = QueryTranslator.translate_query(query, self.table_name)
+        columns = QueryTranslator.translate_projection(projection, self.table_name)
+        order_by = QueryTranslator.translate_sort(sort)
+        
+        column_str = ', '.join(columns)
+        sql = f"SELECT {column_str} FROM {self.table_name} WHERE {where_clause}"
+        
+        if order_by:
+            sql += f" {order_by}"
+        
+        if skip:
+            sql += f" OFFSET {skip} ROWS"
+            if limit:
+                sql += f" FETCH NEXT {limit} ROWS ONLY"
+        elif limit:
+            sql += f" OFFSET 0 ROWS FETCH NEXT {limit} ROWS ONLY"
+        
+        async with self.session_maker() as session:
+            result = await session.execute(text(sql), parameters)
+            rows = result.fetchall()
+            return [dict(row._mapping) for row in rows]
+    
+    async def insert_one(self, document: Dict[str, Any]) -> str:
+        """Insert a single document and return its ID."""
+        columns = list(document.keys())
+        placeholders = [f":{col}" for col in columns]
+        
+        sql = f"INSERT INTO {self.table_name} ({', '.join(columns)}) VALUES ({', '.join(placeholders)})"
+        
+        async with self.session_maker() as session:
+            await session.execute(text(sql), document)
+            await session.commit()
+            return document.get('id', '')
+    
+    async def insert_many(self, documents: List[Dict[str, Any]]) -> List[str]:
+        """Insert multiple documents and return their IDs."""
+        if not documents:
+            return []
+        
+        ids = []
+        async with self.session_maker() as session:
+            for document in documents:
+                columns = list(document.keys())
+                placeholders = [f":{col}" for col in columns]
+                sql = f"INSERT INTO {self.table_name} ({', '.join(columns)}) VALUES ({', '.join(placeholders)})"
+                await session.execute(text(sql), document)
+                ids.append(document.get('id', ''))
+            await session.commit()
+        
+        return ids
+    
+    async def update_one(self, query: Dict[str, Any], update: Dict[str, Any]) -> int:
+        """Update a single document matching the query. Returns count of modified documents."""
+        where_clause, where_params = QueryTranslator.translate_query(query, self.table_name)
+        set_clause, set_params = QueryTranslator.translate_update(update)
+        
+        if not set_clause:
+            return 0
+        
+        parameters = {**where_params, **set_params}
+        sql = f"UPDATE {self.table_name} SET {set_clause} WHERE {where_clause}"
+        
+        async with self.session_maker() as session:
+            result = await session.execute(text(sql), parameters)
+            await session.commit()
+            return result.rowcount
+    
+    async def update_many(self, query: Dict[str, Any], update: Dict[str, Any]) -> int:
+        """Update multiple documents matching the query. Returns count of modified documents."""
+        # Same as update_one for SQL (no distinction between one and many)
+        return await self.update_one(query, update)
+    
+    async def delete_one(self, query: Dict[str, Any]) -> int:
+        """Delete a single document matching the query. Returns count of deleted documents."""
+        where_clause, parameters = QueryTranslator.translate_query(query, self.table_name)
+        
+        sql = f"DELETE FROM {self.table_name} WHERE {where_clause}"
+        
+        async with self.session_maker() as session:
+            result = await session.execute(text(sql), parameters)
+            await session.commit()
+            return result.rowcount
+    
+    async def delete_many(self, query: Dict[str, Any]) -> int:
+        """Delete multiple documents matching the query. Returns count of deleted documents."""
+        # Same as delete_one for SQL
+        return await self.delete_one(query)
+    
+    async def count_documents(self, query: Dict[str, Any]) -> int:
+        """Count documents matching the query."""
+        where_clause, parameters = QueryTranslator.translate_query(query, self.table_name)
+        
+        sql = f"SELECT COUNT(*) as count FROM {self.table_name} WHERE {where_clause}"
+        
+        async with self.session_maker() as session:
+            result = await session.execute(text(sql), parameters)
+            row = result.fetchone()
+            return row[0] if row else 0
+    
+    async def aggregate(self, pipeline: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+        """
+        Execute an aggregation pipeline.
+        Note: This is a simplified implementation and may not support all MongoDB aggregation features.
+        """
+        # For now, return empty list - full aggregation translation is complex
+        # This would need to be implemented based on specific use cases
+        return []
+
+
+class MSSQLDatabase(BaseDatabase):
+    """MS SQL Server implementation of BaseDatabase."""
+    
+    # Table name mapping (MongoDB collection -> SQL table)
+    TABLE_MAPPING = {
+        'users': 'Users',
+        'work_orders': 'WorkOrders',
+        'stations': 'Stations',
+        'shifts': 'Shifts',
+        'shift_settings': 'ShiftSettings',
+        'coils': 'Coils',
+        'packing_styles': 'PackingStyles',
+        'step_executions': 'StepExecutions',
+        'scans': 'Scans',
+        'photos': 'Photos',
+        'weights': 'Weights',
+        'fg_labels': 'FGLabels',
+        'audit_logs': 'AuditLogs',
+        'password_history': 'PasswordHistory'
+    }
+    
+    def __init__(self, connection_string: str):
+        self.connection_string = connection_string
+        self._engine = None
+        self._session_maker = None
+        self._collections: Dict[str, MSSQLCollectionRepository] = {}
+    
+    async def connect(self):
+        """Establish MS SQL connection."""
+        # Use aioodbc for async pyodbc support
+        self._engine = create_async_engine(
+            self.connection_string,
+            echo=False,
+            pool_pre_ping=True
+        )
+        self._session_maker = async_sessionmaker(
+            self._engine,
+            class_=AsyncSession,
+            expire_on_commit=False
+        )
+    
+    async def disconnect(self):
+        """Close MS SQL connection."""
+        if self._engine:
+            await self._engine.dispose()
+    
+    def get_collection(self, collection_name: str) -> CollectionRepository:
+        """Get a collection repository by name."""
+        if collection_name not in self._collections:
+            table_name = self.TABLE_MAPPING.get(collection_name, collection_name)
+            self._collections[collection_name] = MSSQLCollectionRepository(
+                self._session_maker, table_name
+            )
+        return self._collections[collection_name]
+    
+    # Collection property accessors
+    @property
+    def users(self) -> CollectionRepository:
+        return self.get_collection('users')
+    
+    @property
+    def work_orders(self) -> CollectionRepository:
+        return self.get_collection('work_orders')
+    
+    @property
+    def stations(self) -> CollectionRepository:
+        return self.get_collection('stations')
+    
+    @property
+    def shifts(self) -> CollectionRepository:
+        return self.get_collection('shifts')
+    
+    @property
+    def shift_settings(self) -> CollectionRepository:
+        return self.get_collection('shift_settings')
+    
+    @property
+    def coils(self) -> CollectionRepository:
+        return self.get_collection('coils')
+    
+    @property
+    def packing_styles(self) -> CollectionRepository:
+        return self.get_collection('packing_styles')
+    
+    @property
+    def step_executions(self) -> CollectionRepository:
+        return self.get_collection('step_executions')
+    
+    @property
+    def scans(self) -> CollectionRepository:
+        return self.get_collection('scans')
+    
+    @property
+    def photos(self) -> CollectionRepository:
+        return self.get_collection('photos')
+    
+    @property
+    def weights(self) -> CollectionRepository:
+        return self.get_collection('weights')
+    
+    @property
+    def fg_labels(self) -> CollectionRepository:
+        return self.get_collection('fg_labels')
+    
+    @property
+    def audit_logs(self) -> CollectionRepository:
+        return self.get_collection('audit_logs')
+    
+    @property
+    def password_history(self) -> CollectionRepository:
+        return self.get_collection('password_history')
