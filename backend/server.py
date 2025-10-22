@@ -4159,6 +4159,7 @@ async def execute_step(step_data: StepExecution, current_user: Dict = Depends(ge
     }
     
     # ===== SAVE STEP EXECUTION RECORD (AUDIT TRAIL) =====
+    import json
     step_execution_record = {
         "id": str(uuid.uuid4()),
         "work_order_id": step_data.work_order_id,
@@ -4169,10 +4170,11 @@ async def execute_step(step_data: StepExecution, current_user: Dict = Depends(ge
         "coil_id": wo.get("coil_id"),
         "mpl": wo.get("assigned_mpl"),
         "station": wo.get("assigned_station"),
-        "step_data": step_data.data,
-        "supervisor_override": step_data.supervisor_override if has_override else None,
-        "warnings": warnings if warnings else None,
-        "validation_results": response_data.get("validation_results"),
+        # Convert dict/list fields to JSON strings for MS SQL compatibility
+        "step_data": json.dumps(step_data.data) if step_data.data else None,
+        "supervisor_override": json.dumps(step_data.supervisor_override) if has_override and step_data.supervisor_override else None,
+        "warnings": json.dumps(warnings) if warnings else None,
+        "validation_results": json.dumps(response_data.get("validation_results")) if response_data.get("validation_results") else None,
         "validation_passed": response_data.get("validation_passed"),
         "started_at": datetime.now(timezone.utc).isoformat(),
         "completed_at": datetime.now(timezone.utc).isoformat(),
