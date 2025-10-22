@@ -1870,12 +1870,11 @@ async def start_packing(start_data: StartPacking, current_user: Dict = Depends(g
         "assigned_mpl": start_data.mpl,  # Set from Step 1
         "assigned_station": start_data.station,  # Set from Step 2 scan
         "packing_status": "IN_PROGRESS",
-        "operator_id": start_data.operator_id,
+        "started_by": current_user["sub"],  # Use started_by instead of operator_id
         "started_at": datetime.now(timezone.utc).isoformat(),
         "current_step": 3,  # Start from Step 3 (Steps 1 & 2 already done)
         "updated_at": datetime.now(timezone.utc).isoformat()
     }
-    update_data.update(shift_update)
     
     await db.work_orders.update_one(
         {"id": start_data.work_order_id},
