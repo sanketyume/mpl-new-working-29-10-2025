@@ -3869,15 +3869,14 @@ async def execute_step(step_data: StepExecution, current_user: Dict = Depends(ge
             "weight_type": "GROSS"
         })
         
-        # Store gross weight
+        # Store gross weight (MS SQL schema: id, work_order_id, weight_type, weight_value, captured_at, operator_id)
         weight_doc = {
             "id": str(uuid.uuid4()),
             "work_order_id": step_data.work_order_id,
             "weight_type": "GROSS",
             "weight_value": gross_weight,
-            "scale_device": step_data.data.get("scale_device", "SCALE_GROSS_01"),
-            "operator_id": wo["operator_id"],
-            "timestamp": datetime.now(timezone.utc).isoformat()
+            "captured_at": datetime.now(timezone.utc).isoformat(),
+            "operator_id": current_user["sub"]  # Use authenticated user
         }
         await db.weights.insert_one(weight_doc)
         
