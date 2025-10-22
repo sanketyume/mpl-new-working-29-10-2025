@@ -306,6 +306,186 @@ backend:
         agent: "main"
         comment: "User reported that when navigating from Step 15 back to Step 14 (or any step), previously entered values are empty. Fixed for Step 14 by: (1) Adding manual_data to /packing/step-data/{work_order_id} endpoint, (2) Adding manual_data retrieval from step_executions in /packing/step-data/{work_order_id}/{step_number} endpoint, (3) Updated loadPreviousStepData function to handle manual_entry type and populate manualData state. Need to verify this works for all step types (scans, weights, photos, manual_entry)."
 
+  - task: "Direct Start Packing Flow (POST /api/packing/direct-start)"
+    implemented: true
+    working: "NA"
+    file: "/app/backend/server.py"
+    stuck_count: 0
+    priority: "critical"
+    needs_retesting: true
+    status_history:
+      - working: "NA"
+        agent: "main"
+        comment: "Comprehensive testing needed for direct packing flow. Endpoint creates work order with is_direct_start=true and coil_id=PENDING, occupies station, starts at Step 1. Test scenarios: (1) Create direct start work order for each role (Admin, Manager, Planner, Supervisor, Operator), (2) Verify station occupation, (3) Verify work order creation with correct initial state, (4) Check if Step 1-2 transition works, (5) Verify coil assignment at Step 3, (6) Database integrity check after creation."
+
+  - task: "Start Packing Flow (POST /api/packing/start)"
+    implemented: true
+    working: "NA"
+    file: "/app/backend/server.py"
+    stuck_count: 1
+    priority: "critical"
+    needs_retesting: true
+    status_history:
+      - working: "NA"
+        agent: "main"
+        comment: "USER REPORTED ISSUE: 'Failed to start packing in step 2'. This endpoint handles MPL selection (Step 1) and station scan (Step 2), then transitions to Step 3. Comprehensive testing needed: (1) Test with pre-assigned work orders, (2) Verify MPL validation (MPL1/MPL2/MPL3), (3) Station availability check (IDLE/COMPLETED states), (4) Station occupation by same work order (resume case), (5) Coil already being packed check (plant-wide), (6) Station barcode scan record creation (Step 2), (7) Station state update to OCCUPIED, (8) Work order state update to IN_PROGRESS with current_step=3, (9) Shift auto-detection, (10) Test for all user roles. CRITICAL: Investigate why user is seeing 'Failed to start packing in step 2' error."
+
+  - task: "Complete 27-Step Packing Workflow (POST /api/packing/execute-step)"
+    implemented: true
+    working: "NA"
+    file: "/app/backend/server.py"
+    stuck_count: 0
+    priority: "critical"
+    needs_retesting: true
+    status_history:
+      - working: "NA"
+        agent: "main"
+        comment: "Execute all 27 steps sequentially for a complete coil packing cycle. Test each step type: Step 3 (COIL scan with barcode parsing, uniqueness check, parameter validation), Step 4 (NET weight), Steps 5-7 (confirm steps), Step 8 (tri-scan: ID+STATION+OD with OD==ID validation), Step 9 (validation), Step 10 (photo evidence), Steps 11-13 (confirm), Step 14 (manual entry: coilNo, thickness, width), Step 15 (duo-scan: JACKET+OD), Step 16 (validation), Step 17 (photo), Steps 18-19 (confirm), Step 20 (duo-scan+weight: JACKET+GROSS with ±2% tolerance), Step 21 (confirm), Step 22 (FG label generation), Step 23 (duo-scan: FG+JACKET), Step 24 (validation), Steps 25-26 (confirm + photo), Step 27 (final audit + station release). Verify: (1) All scans recorded, (2) All weights recorded, (3) All photos recorded, (4) Identity chain validation, (5) Step progression, (6) Database records created, (7) NO NULL values in any table."
+
+  - task: "Pause/Resume Packing Operations"
+    implemented: true
+    working: "NA"
+    file: "/app/backend/server.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: true
+    status_history:
+      - working: "NA"
+        agent: "main"
+        comment: "Test pause and resume functionality: (1) Start packing, execute steps 3-10, (2) Pause at Step 10 (POST /api/packing/pause), verify work_order.packing_status = PAUSED, verify station.state = IDLE, (3) Resume packing (POST /api/packing/restart or /api/packing/start), verify work_order.packing_status = IN_PROGRESS, verify station.state = OCCUPIED, verify current_step maintained, (4) Continue from where left off, (5) Verify audit trail for pause/resume actions. USER PREVIOUSLY REPORTED: 'Packing not in progress' and 'Station occupied' errors during resume."
+
+  - task: "Terminate Packing Operations"
+    implemented: true
+    working: "NA"
+    file: "/app/backend/server.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: true
+    status_history:
+      - working: "NA"
+        agent: "main"
+        comment: "Test terminate/abort functionality: (1) Start packing, execute steps 3-15, (2) Terminate packing (POST /api/packing/abort or similar endpoint), (3) Verify work_order.packing_status = ABORTED, (4) Verify station.state = IDLE, (5) Verify station released (current_work_order_id = null), (6) Verify audit trail for abort action, (7) Test supervisor unlock endpoint (POST /api/stations/unlock) with valid PIN to force-release occupied station."
+
+  - task: "Multi-Scan Steps Validation"
+    implemented: true
+    working: "NA"
+    file: "/app/backend/server.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: true
+    status_history:
+      - working: "NA"
+        agent: "main"
+        comment: "Test all multi-scan steps with identity chain validation: (1) Step 8 (tri-scan): Verify 3 scans required (ID, STATION, OD), verify OD==ID validation, verify identity chain (all scans must match Step 3 coil_id), (2) Step 15 (duo-scan): Verify 2 scans required (JACKET, OD), verify identity chain, (3) Step 20 (duo-scan+weight): Verify 1 scan (JACKET) + GROSS weight, verify ±2% weight tolerance validation, test supervisor override for weight tolerance violations, (4) Step 23 (duo-scan): Verify 2 scans required (FG, JACKET), verify identity chain. Verify error messages for: scan count mismatch, identity chain violations, weight tolerance violations."
+
+  - task: "Barcode Uniqueness and Identity Chain Validation"
+    implemented: true
+    working: "NA"
+    file: "/app/backend/server.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: true
+    status_history:
+      - working: "NA"
+        agent: "main"
+        comment: "Test barcode uniqueness and identity chain enforcement: (1) Step 3: Test barcode uniqueness (2-day retention, plant-wide), verify duplicate barcode detection, test supervisor override for duplicates, (2) Identity Chain: Step 3 establishes coil_id, all subsequent scans (Steps 8, 15, 20, 23) must reference same coil_id, (3) Test identity chain violation detection, (4) Verify validate_identity_chain() function excludes superseded scans, (5) Test with multiple work orders to verify plant-wide enforcement."
+
+  - task: "Weight Tolerance Validation and Supervisor Override"
+    implemented: true
+    working: "NA"
+    file: "/app/backend/server.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: true
+    status_history:
+      - working: "NA"
+        agent: "main"
+        comment: "Test weight tolerance validation (±2% guard): (1) Step 20: Enter GROSS weight within tolerance (±2% of NET weight from Step 4), verify progression, (2) Enter GROSS weight outside tolerance, verify error with detailed message, (3) Test supervisor override: enter invalid PIN (verify rejection), enter valid PIN '0000' + reason (verify acceptance), (4) Verify validate_weight_tolerance() function with percentage guard enabled, (5) Test floor rules (tolerance bands), (6) Verify audit log for supervisor override actions."
+
+  - task: "Manual Data Entry Validation (Step 14)"
+    implemented: true
+    working: true
+    file: "/app/backend/server.py"
+    stuck_count: 1
+    priority: "high"
+    needs_retesting: false
+    status_history:
+      - working: true
+        agent: "testing"
+        comment: "Step 14 validation already tested and verified working perfectly (100% success rate). Testing confirmed: (1) Case-insensitive coil number comparison working, (2) Exact match for thickness and width (no tolerance), (3) Numeric equivalence (3.60 == 3.6), (4) Proper error messages for mismatches. User's previous bug report was investigated and found to be incorrect - validation is working as designed."
+
+  - task: "FG Label Generation (Step 22)"
+    implemented: true
+    working: "NA"
+    file: "/app/backend/server.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: true
+    status_history:
+      - working: "NA"
+        agent: "main"
+        comment: "Test FG (Finished Goods) label generation at Step 22: (1) Verify unique FG code generation format, (2) Verify FG label includes: coil_id, customer, order_number, net_weight, gross_weight, thickness, width, diameter, packing_date, shift, operator, (3) Verify FG label stored in fg_labels table OR FGLabels table, (4) Verify FG code returned to frontend for display/printing, (5) Test label regeneration if step is re-executed (superseded logic)."
+
+  - task: "Photo Evidence Capture and Storage"
+    implemented: true
+    working: "NA"
+    file: "/app/backend/server.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: true
+    status_history:
+      - working: "NA"
+        agent: "main"
+        comment: "Test photo capture at Steps 10, 17, 26: (1) Verify photo upload endpoint (POST /api/packing/upload-photo), (2) Test multiple photo uploads per step, (3) Verify photo metadata stored: work_order_id, step_number, file_path, operator_id, timestamp, (4) Verify photos excluded from reports when step is re-executed (is_superseded flag), (5) Test photo retrieval in step-data endpoints, (6) Verify photos included in final packing reports."
+
+  - task: "Validation Steps (Steps 9, 16, 24, 27)"
+    implemented: true
+    working: "NA"
+    file: "/app/backend/server.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: true
+    status_history:
+      - working: "NA"
+        agent: "main"
+        comment: "Test system validation steps: (1) Step 9: Validate labels, link, identity chain after tri-scan, verify validation_results returned, (2) Step 16: Sequence & consistency validation after jacket stage, (3) Step 24: Final FG & Jacket validation, (4) Step 27: Final audit + auto-unlock station, verify station.state = IDLE, verify work_order.packing_status = COMPLETED, verify all data complete. Test validation error detection and proper error messages."
+
+  - task: "Database Integrity - No NULL Values Verification"
+    implemented: true
+    working: "NA"
+    file: "/app/backend/server.py"
+    stuck_count: 0
+    priority: "critical"
+    needs_retesting: true
+    status_history:
+      - working: "NA"
+        agent: "main"
+        comment: "After completing a full 27-step packing cycle, verify database integrity: (1) Coils table: coil_id, customer, order_number, thickness, width, diameter, net_weight, gross_weight - NO NULL values, (2) WorkOrders table: id, coil_id, assigned_mpl, assigned_station, operator_id, shift_name, shift_id, packing_status=COMPLETED, current_step=27, started_at, completed_at - NO NULL values, (3) Scans table: All scan records have barcode, scan_type, operator_id, timestamp - NO NULL values, (4) Weights table: All weight records have weight_value, weight_type, operator_id, timestamp - NO NULL values, (5) Photos table: All photo records have file_path, operator_id, timestamp - NO NULL values, (6) StepExecutions table: All steps 1-27 recorded with step_number, status, operator_id, timestamp - NO NULL values, (7) AuditLogs table: All actions logged with action, entity_type, entity_id, user_id, timestamp, old_value, new_value - NO NULL values."
+
+  - task: "Audit Trail Completeness Verification"
+    implemented: true
+    working: "NA"
+    file: "/app/backend/server.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: true
+    status_history:
+      - working: "NA"
+        agent: "main"
+        comment: "Verify complete audit trail for entire packing cycle: (1) Check log_audit() function called for all critical actions, (2) Verify audit logs include: START_PACKING, EXECUTE_STEP (for each step), PAUSE_PACKING, RESUME_PACKING, ABORT_PACKING, COMPLETE_PACKING, SUPERVISOR_OVERRIDE, (3) Verify audit log fields: user_id, action, entity_type, entity_id, timestamp, old_value, new_value, ip_address, user_agent, (4) Query AuditLogs table and verify chronological sequence of events, (5) Verify audit trail can reconstruct complete packing history."
+
+  - task: "Role-Based Access Control for Packing Operations"
+    implemented: true
+    working: "NA"
+    file: "/app/backend/server.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: true
+    status_history:
+      - working: "NA"
+        agent: "main"
+        comment: "Test packing workflow for all user roles: (1) OPERATOR: Can start packing, execute all 27 steps, pause/resume, verify no admin-only actions allowed, (2) SUPERVISOR: Same as operator + can use supervisor override with PIN, can unlock stations, (3) PLANNER: Can view work orders, assign coils to MPL, may have restricted packing permissions, (4) MANAGER: Can view reports, analytics, may have full packing permissions, (5) ADMIN: Full access to all operations. Test role restrictions and verify proper HTTP 403 errors for unauthorized actions."
+
   - task: "Customer Packing Report Backend Endpoint"
     implemented: true
     working: true
