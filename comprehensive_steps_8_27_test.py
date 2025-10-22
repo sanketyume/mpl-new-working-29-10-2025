@@ -275,7 +275,7 @@ class ComprehensivePackingTester:
                 "data": {
                     "scans": [
                         {"type": "ID", "barcode": "24AC40005"},
-                        {"type": "STATION", "barcode": "MPL2 MPS1"},
+                        {"type": "STATION", "barcode": "MPL2 MPS10"},
                         {"type": "OD", "barcode": "24AC40006"}  # Different coil
                     ]
                 }
