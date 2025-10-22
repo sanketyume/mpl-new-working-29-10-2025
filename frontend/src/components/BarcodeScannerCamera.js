@@ -160,14 +160,40 @@ const BarcodeScannerCamera = ({ onScanSuccess, onClose, scanType = 'barcode' }) 
       {/* Scanner Area */}
       <div className="flex-1 flex flex-col items-center justify-center p-4 overflow-auto">
         {error ? (
-          <div className="text-center space-y-4">
-            <div className="text-red-500 text-sm">{error}</div>
+          <div className="text-center space-y-4 max-w-md">
+            <div className="flex justify-center">
+              <AlertCircle className="w-16 h-16 text-red-500" />
+            </div>
+            <div className="text-red-500 text-sm font-medium">{error}</div>
+            
+            {permissionDenied && (
+              <div className="bg-blue-50 border border-blue-200 rounded-lg p-4 text-left">
+                <div className="font-semibold text-blue-900 mb-2">How to enable camera:</div>
+                <ol className="text-sm text-blue-800 space-y-1 list-decimal list-inside">
+                  <li>Click the camera icon in your browser's address bar</li>
+                  <li>Select "Allow" for camera access</li>
+                  <li>Reload this page</li>
+                </ol>
+                <div className="mt-3 text-xs text-blue-700">
+                  Or use the manual entry option below
+                </div>
+              </div>
+            )}
+            
             <Button
-              onClick={startScanner}
+              onClick={requestCameraPermission}
               className="bg-blue-600 hover:bg-blue-700"
             >
               <Camera className="w-4 h-4 mr-2" />
               Try Again
+            </Button>
+            
+            <Button
+              onClick={() => setShowManualInput(true)}
+              variant="outline"
+              className="w-full"
+            >
+              Use Manual Entry Instead
             </Button>
           </div>
         ) : (
