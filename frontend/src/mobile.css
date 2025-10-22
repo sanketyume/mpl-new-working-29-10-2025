@@ -48,6 +48,7 @@
   color: #2563eb;
   display: flex;
   align-items: center;
+  flex-shrink: 0;
 }
 
 .unified-nav-brand-text {
@@ -55,31 +56,14 @@
   font-weight: 700;
   color: #1e293b;
   letter-spacing: -0.025em;
+  white-space: nowrap;
 }
 
 /* Hide text on small mobile */
 @media (max-width: 480px) {
   .unified-nav-brand-text {
-    display: none;
+    font-size: 1rem;
   }
-}
-
-.unified-menu-toggle {
-  width: 44px;
-  height: 44px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: transparent;
-  border: none;
-  cursor: pointer;
-  color: #1e293b;
-  border-radius: 8px;
-  transition: background 0.2s;
-}
-
-.unified-menu-toggle:hover {
-  background: #f1f5f9;
 }
 
 .unified-nav-overlay {
