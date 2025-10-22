@@ -4647,6 +4647,27 @@ async def pause_packing(work_order_id: str, current_user: Dict = Depends(get_cur
     await manager.broadcast({"type": "packing_paused", "work_order_id": work_order_id})
     return {"message": "Packing paused"}
 
+@api_router.post("/packing/resume/{work_order_id}")
+async def resume_packing(work_order_id: str, current_user: Dict = Depends(get_current_user)):
+    """Resume a paused packing operation"""
+    wo = await db.work_orders.find_one({"id": work_order_id})
+    if not wo:
+        raise HTTPException(status_code=404, detail="Work order not found")
+    
+    if wo.get("packing_status") != "PAUSED":
+        raise HTTPException(status_code=400, detail="Work order is not paused")
+    
+    # Resume packing - change status back to IN_PROGRESS
+    await db.work_orders.update_one(
+        {"id": work_order_id},
+        {"$set": {"packing_status": "IN_PROGRESS", "updated_at": datetime.now(timezone.utc).isoformat()}}
+    )
+    
+    await log_audit(current_user["sub"], "RESUME_PACKING", "WORK_ORDER", work_order_id)
+    await manager.broadcast({"type": "packing_resumed", "work_order_id": work_order_id})
+    
+    return {"message": "Packing resumed", "current_step": wo.get("current_step", 1)}
+
 @api_router.post("/packing/abort/{work_order_id}")
 async def abort_packing(work_order_id: str, reason: str, current_user: Dict = Depends(get_current_user)):
     wo = await db.work_orders.find_one({"id": work_order_id})
