@@ -94,6 +94,9 @@ function App() {
             <Route path="/shift-settings" element={user?.role === 'ADMIN' ? <ShiftSettings /> : <Navigate to="/" />} />
             <Route path="/profile" element={user ? <UserProfile /> : <Navigate to="/login" />} />
           </Routes>
+          
+          {/* Branding Footer - Show only when logged in */}
+          {user && <BrandingFooter />}
         </BrowserRouter>
         
         {/* PWA Install Prompt */}
