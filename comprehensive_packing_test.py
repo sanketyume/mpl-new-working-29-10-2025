@@ -416,7 +416,7 @@ class ComprehensivePackingTester:
                 "data": {
                     "scans": [
                         {"type": "ID", "barcode": "24AC40001"},
-                        {"type": "STATION", "barcode": "MPL1 MPS05"},
+                        {"type": "STATION", "barcode": "MPL1 MPS5"},
                         {"type": "OD", "barcode": "24AC40001"}
                     ]
                 }
