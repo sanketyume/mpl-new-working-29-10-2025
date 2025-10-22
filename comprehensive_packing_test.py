@@ -586,7 +586,7 @@ class ComprehensivePackingTester:
                 200,
                 data={
                     "mpl": "MPL2",
-                    "station": "MPS03",
+                    "station": "MPS3",
                     "operator_id": f"test-pause-{int(time.time())}"
                 },
                 user_role="operator"
