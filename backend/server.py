@@ -5337,6 +5337,15 @@ logging.basicConfig(
 )
 logger = logging.getLogger(__name__)
 
+@app.on_event("startup")
+async def startup_db():
+    """Initialize database connection on startup."""
+    global db
+    db = await get_database()
+    logger.info(f"Database initialized: {os.environ.get('DATABASE_TYPE', 'mongodb')}")
+
 @app.on_event("shutdown")
-async def shutdown_db_client():
-    client.close()
+async def shutdown_db():
+    """Close database connection on shutdown."""
+    await close_database()
+    logger.info("Database connection closed")
