@@ -1789,7 +1789,7 @@ async def direct_start_packing(start_data: DirectStartPacking, current_user: Dic
             "state": "OCCUPIED",
             "current_work_order_id": work_order_id,
             "current_coil_id": "PENDING",
-            "operator_id": start_data.operator_id,
+            "operator_id": current_user["sub"],
             "updated_at": datetime.now(timezone.utc).isoformat()
         }}
     )
