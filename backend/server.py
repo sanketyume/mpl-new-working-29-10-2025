@@ -885,14 +885,16 @@ def require_role(required_roles: List[UserRole]):
     return role_checker
 
 async def log_audit(user_id: str, action: str, entity_type: str, entity_id: str, old_value: Optional[Dict] = None, new_value: Optional[Dict] = None, reason: Optional[str] = None):
+    import json as json_lib
     audit = AuditLog(
         user_id=user_id,
         action=action,
         entity_type=entity_type,
         entity_id=entity_id,
-        old_value=old_value,
-        new_value=new_value,
-        reason=reason
+        old_value=json_lib.dumps(old_value) if old_value else None,
+        new_value=json_lib.dumps(new_value) if new_value else None,
+        ip_address=None,  # Can be added from request if needed
+        user_agent=None   # Can be added from request if needed
     )
     doc = audit.model_dump()
     doc['timestamp'] = doc['timestamp'].isoformat()
