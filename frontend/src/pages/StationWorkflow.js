@@ -567,10 +567,20 @@ function StationWorkflow() {
   const pausePacking = async () => {
     try {
       await axios.post(`${API}/packing/pause/${workOrderId}`);
-      toast.success('Packing paused');
-      navigate(`/mpl/${workOrder.assigned_mpl}`);
+      toast.success('Packing paused - You can resume later');
+      await fetchWorkOrder(); // Refresh to show paused status
     } catch (error) {
       toast.error('Failed to pause packing');
+    }
+  };
+
+  const resumePacking = async () => {
+    try {
+      await axios.post(`${API}/packing/resume/${workOrderId}`);
+      toast.success('Packing resumed');
+      await fetchWorkOrder(); // Refresh to show in progress status
+    } catch (error) {
+      toast.error('Failed to resume packing');
     }
   };
 
