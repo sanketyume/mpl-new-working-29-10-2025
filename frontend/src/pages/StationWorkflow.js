@@ -1183,15 +1183,16 @@ function StationWorkflow() {
                             data-testid="multi-scan-input"
                             className="flex-1"
                           />
-                          {isMobile && (
-                            <Button
-                              onClick={handleOpenBarcodeScanner}
-                              className="bg-blue-600 hover:bg-blue-700 shrink-0"
-                              type="button"
-                            >
-                              <Scan className="w-5 h-5" />
-                            </Button>
-                          )}
+                          {/* Camera Scan Button - Available on ALL devices */}
+                          <Button
+                            onClick={handleOpenBarcodeScanner}
+                            className="bg-blue-600 hover:bg-blue-700 shrink-0"
+                            type="button"
+                            title="Scan barcode with camera"
+                            disabled={multiScans.length >= step.scanCount}
+                          >
+                            <Scan className="w-5 h-5" />
+                          </Button>
                         </div>
                       </div>
                       <Button 
