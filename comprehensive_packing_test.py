@@ -251,9 +251,9 @@ class ComprehensivePackingTester:
         
         # Test different MPLs and stations
         test_scenarios = [
-            {"mpl": "MPL1", "station": "MPS01", "description": "Standard MPL1 Station"},
-            {"mpl": "MPL2", "station": "MPS05", "description": "Different MPL"},
-            {"mpl": "MPL3", "station": "MPS10", "description": "Third MPL"},
+            {"mpl": "MPL1", "station": "MPS1", "description": "Standard MPL1 Station"},
+            {"mpl": "MPL2", "station": "MPS2", "description": "Different MPL"},
+            {"mpl": "MPL3", "station": "MPS3", "description": "Third MPL"},
         ]
         
         all_scenarios_passed = True
