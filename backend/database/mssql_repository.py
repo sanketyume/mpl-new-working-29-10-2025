@@ -421,12 +421,14 @@ class MSSQLCollectionRepository(CollectionRepository):
         sql = f"SELECT COUNT(*) as count FROM {self.table_name} WHERE {where_sql}"
         
         def _execute():
-            conn = self.conn_factory()
-            cursor = conn.cursor()
-            cursor.execute(sql, param_values)
-            row = cursor.fetchone()
-            conn.close()
-            return row[0] if row else 0
+            conn = self.get_connection()
+            try:
+                cursor = conn.cursor()
+                cursor.execute(sql, param_values)
+                row = cursor.fetchone()
+                return row[0] if row else 0
+            finally:
+                self.return_connection(conn)
         
         loop = asyncio.get_event_loop()
         return await loop.run_in_executor(None, _execute)
