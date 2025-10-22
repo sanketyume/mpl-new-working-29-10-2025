@@ -2973,11 +2973,11 @@ async def execute_step(step_data: StepExecution, current_user: Dict = Depends(ge
         diameter_diff = abs(scanned_diameter - db_diameter)
         
         if thickness_diff > thickness_tolerance:
-            validation_errors.append(f"❌ THICKNESS: Barcode={scanned_thickness}mm vs DB={existing_coil['thickness']}mm")
+            validation_errors.append(f"❌ THICKNESS: Barcode={scanned_thickness}mm vs DB={db_thickness}mm")
         if width_diff > width_tolerance:
-            validation_errors.append(f"❌ WIDTH: Barcode={scanned_width}mm vs DB={existing_coil['width']}mm")
+            validation_errors.append(f"❌ WIDTH: Barcode={scanned_width}mm vs DB={db_width}mm")
         if diameter_diff > diameter_tolerance:
-            validation_errors.append(f"❌ DIAMETER: Barcode={scanned_diameter}mm vs DB={existing_coil['diameter']}mm")
+            validation_errors.append(f"❌ DIAMETER: Barcode={scanned_diameter}mm vs DB={db_diameter}mm")
         
         if validation_errors and not has_override:
             raise HTTPException(
