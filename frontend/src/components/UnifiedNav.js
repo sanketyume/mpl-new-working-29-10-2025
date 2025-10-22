@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { Menu, X, ChevronDown, ChevronRight, LogOut } from 'lucide-react';
 import { navigationConfig, getFilteredNavigation } from '../config/navigationConfig';
+import CustomerLogo from './CustomerLogo';
 
 const UnifiedNav = ({ user, logout }) => {
   const [isOpen, setIsOpen] = useState(false);
