@@ -73,11 +73,8 @@ function App() {
     <AuthContext.Provider value={{ user, login, logout }}>
       <div className="App">
         <BrowserRouter>
-          {/* Mobile Navigation - only show when user is logged in and on mobile */}
-          {user && <MobileNav user={user} logout={logout} />}
-          
-          {/* Desktop Sidebar - only show when user is logged in and on desktop */}
-          {user && <DesktopSidebar user={user} logout={logout} />}
+          {/* Unified Navigation - Works for both Mobile and Desktop */}
+          {user && <UnifiedNav user={user} logout={logout} />}
           
           <Routes>
             <Route path="/login" element={user ? <Navigate to="/" /> : <Login />} />
