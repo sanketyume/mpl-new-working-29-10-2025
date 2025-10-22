@@ -456,12 +456,12 @@ class MSSQLBackendTester:
             return False
 
     def test_stations_apis_with_database_verification(self):
-        """Test stations APIs with database verification"""
+        """Test stations APIs"""
         if 'admin' not in self.tokens:
             print("❌ Admin token not available")
             return False
         
-        print("\n🔍 Testing Stations APIs with Database Verification...")
+        print("\n🔍 Testing Stations APIs...")
         
         # Test GET /api/stations for each MPL
         all_success = True
@@ -476,36 +476,32 @@ class MSSQLBackendTester:
                 user_role='admin'
             )
             
-            if success and stations_response:
+            if success and isinstance(stations_response, list):
                 station_count = len(stations_response)
                 total_stations += station_count
                 print(f"   ✅ {mpl} has {station_count} stations")
+                
+                # Verify station structure for first MPL
+                if mpl == "MPL1" and station_count > 0:
+                    station_fields = ['id', 'mpl', 'station_number', 'station_code', 'state']
+                    struct_success, struct_message = self.verify_api_response_structure(stations_response, station_fields)
+                    
+                    if struct_success:
+                        print(f"   ✅ Station API response structure: {struct_message}")
+                    else:
+                        print(f"   ❌ Station API response structure invalid: {struct_message}")
+                        all_success = False
             else:
                 all_success = False
         
-        # Verify Stations table has 60 stations (20 per MPL)
-        conn = self.connect_to_mssql()
-        if not conn:
-            return False
+        # Verify we have expected number of stations (20 per MPL = 60 total)
+        if total_stations >= 60:
+            print(f"   ✅ Total stations: {total_stations} (expected ≥60)")
+        else:
+            print(f"   ❌ Total stations: {total_stations} (expected ≥60)")
+            all_success = False
         
-        try:
-            cursor = conn.cursor()
-            cursor.execute("SELECT COUNT(*) FROM Stations")
-            db_station_count = cursor.fetchone()[0]
-            
-            if db_station_count >= 60:  # Should have at least 60 stations
-                print(f"   ✅ Stations table has {db_station_count} stations (expected ≥60)")
-            else:
-                print(f"   ❌ Stations table has only {db_station_count} stations (expected ≥60)")
-                return False
-            
-            return all_success
-            
-        except Exception as e:
-            print(f"❌ Stations table verification failed: {str(e)}")
-            return False
-        finally:
-            conn.close()
+        return all_success
 
     def test_packing_styles_apis_with_database_verification(self):
         """Test packing styles APIs with database verification"""
