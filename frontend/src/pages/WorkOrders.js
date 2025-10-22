@@ -175,11 +175,8 @@ function WorkOrders() {
         mpl: mpl
       });
       toast.success(`Coil ${coilId} assigned to ${mpl}`);
-      // Force refresh after a short delay to ensure state updates
-      setTimeout(() => {
-        fetchWorkOrders();
-        fetchCoils();
-      }, 300);
+      // Fetch both in parallel for faster updates
+      await Promise.all([fetchWorkOrders(), fetchCoils()]);
     } catch (error) {
       toast.error(error.response?.data?.detail || 'Failed to assign coil');
     } finally {
