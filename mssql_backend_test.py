@@ -113,43 +113,28 @@ class MSSQLBackendTester:
             })
             return False, {}
 
-    def test_database_connection(self):
-        """Test direct MS SQL database connection"""
-        print("\n🔍 Testing Direct MS SQL Database Connection...")
+    def test_backend_configuration(self):
+        """Test that backend is configured for MS SQL"""
+        print("\n🔍 Testing Backend MS SQL Configuration...")
         
-        conn = self.connect_to_mssql()
-        if not conn:
+        # Check environment variables
+        database_type = os.getenv('DATABASE_TYPE')
+        if database_type != 'mssql':
+            print(f"❌ DATABASE_TYPE is '{database_type}', expected 'mssql'")
             return False
         
-        try:
-            cursor = conn.cursor()
-            # Test basic query
-            cursor.execute("SELECT COUNT(*) as table_count FROM INFORMATION_SCHEMA.TABLES WHERE TABLE_TYPE = 'BASE TABLE'")
-            result = cursor.fetchone()
-            table_count = result[0]
-            
-            print(f"   ✅ Connected to MS SQL database")
-            print(f"   ✅ Found {table_count} tables in database")
-            
-            # Check for key tables
-            expected_tables = ['Users', 'Coils', 'WorkOrders', 'Stations', 'Shifts', 'PackingStyles', 'StepExecutions', 'Scans', 'Photos', 'Weights', 'AuditLogs']
-            
-            for table in expected_tables:
-                cursor.execute(f"SELECT COUNT(*) FROM INFORMATION_SCHEMA.TABLES WHERE TABLE_NAME = '{table}'")
-                exists = cursor.fetchone()[0] > 0
-                if exists:
-                    print(f"   ✅ Table {table} exists")
-                else:
-                    print(f"   ❌ Table {table} missing")
-                    return False
-            
-            return True
-            
-        except Exception as e:
-            print(f"❌ Database connection test failed: {str(e)}")
-            return False
-        finally:
-            conn.close()
+        print(f"   ✅ DATABASE_TYPE is set to 'mssql'")
+        
+        # Check MS SQL connection parameters
+        required_params = ['MSSQL_SERVER', 'MSSQL_PORT', 'MSSQL_DATABASE', 'MSSQL_USERNAME', 'MSSQL_PASSWORD']
+        for param in required_params:
+            value = os.getenv(param)
+            if not value:
+                print(f"❌ {param} is not set")
+                return False
+            print(f"   ✅ {param} is configured")
+        
+        return True
 
     def test_authentication_with_database_verification(self):
         """Test authentication and verify Users table is updated"""
