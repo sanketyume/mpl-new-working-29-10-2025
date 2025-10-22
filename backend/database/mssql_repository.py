@@ -423,37 +423,45 @@ class MSSQLDatabase(BaseDatabase):
         'password_history': 'PasswordHistory'
     }
     
-    def __init__(self, connection_string: str):
-        self.connection_string = connection_string
-        self._engine = None
-        self._session_maker = None
+    def __init__(self, server: str, port: int, database: str, username: str, password: str):
+        self.server = server
+        self.port = port
+        self.database = database
+        self.username = username
+        self.password = password
         self._collections: Dict[str, MSSQLCollectionRepository] = {}
     
+    def _create_connection(self):
+        """Create a new pymssql connection."""
+        return pymssql.connect(
+            server=self.server,
+            port=self.port,
+            database=self.database,
+            user=self.username,
+            password=self.password,
+            timeout=30
+        )
+    
     async def connect(self):
-        """Establish MS SQL connection."""
-        # Use aioodbc for async pyodbc support
-        self._engine = create_async_engine(
-            self.connection_string,
-            echo=False,
-            pool_pre_ping=True
-        )
-        self._session_maker = async_sessionmaker(
-            self._engine,
-            class_=AsyncSession,
-            expire_on_commit=False
-        )
+        """Establish MS SQL connection (test connectivity)."""
+        def _test():
+            conn = self._create_connection()
+            conn.close()
+        
+        loop = asyncio.get_event_loop()
+        await loop.run_in_executor(None, _test)
     
     async def disconnect(self):
         """Close MS SQL connection."""
-        if self._engine:
-            await self._engine.dispose()
+        # Connections are created per-request, no persistent connection to close
+        pass
     
     def get_collection(self, collection_name: str) -> CollectionRepository:
         """Get a collection repository by name."""
         if collection_name not in self._collections:
             table_name = self.TABLE_MAPPING.get(collection_name, collection_name)
             self._collections[collection_name] = MSSQLCollectionRepository(
-                self._session_maker, table_name
+                self._create_connection, table_name
             )
         return self._collections[collection_name]
     
