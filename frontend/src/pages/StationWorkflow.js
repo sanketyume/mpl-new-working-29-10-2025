@@ -1623,27 +1623,6 @@ function StationWorkflow() {
                       </div>
                     </div>
                   </div>
-                    ) : (
-                      <>
-                        <input
-                          id="photo-input"
-                          type="file"
-                          accept="image/*"
-                          capture="environment"
-                          multiple
-                          onChange={handlePhotoFilesChange}
-                          style={{ display: 'none' }}
-                          data-testid="photo-input"
-                        />
-                        <label htmlFor="photo-input" className="photo-upload-label">
-                          <Camera size={32} color="#4A90E2" />
-                          <span style={{ marginTop: '0.75rem', fontSize: '0.875rem', color: '#64748B' }}>
-                            Click to capture or select multiple photos
-                          </span>
-                        </label>
-                      </>
-                    )}
-                  </div>
 
                   {/* Selected Photos (Not Uploaded Yet) */}
                   {photoFiles.length > 0 && (
