@@ -38,10 +38,10 @@ class ComprehensivePackingTester:
         # Test user credentials
         self.test_users = [
             {"username": "admin", "password": "admin123", "role": "ADMIN"},
-            {"username": "manager", "password": "manager123", "role": "MANAGER"},
-            {"username": "planner", "password": "planner123", "role": "PLANNER"},
-            {"username": "supervisor", "password": "supervisor123", "role": "SUPERVISOR"},
-            {"username": "operator", "password": "operator123", "role": "OPERATOR"}
+            {"username": "manager", "password": "Manager123!", "role": "MANAGER"},
+            {"username": "planner", "password": "Planner123!", "role": "PLANNER"},
+            {"username": "supervisor", "password": "Supervisor123!", "role": "SUPERVISOR"},
+            {"username": "operator", "password": "Operator123!", "role": "OPERATOR"}
         ]
 
     def log_critical_issue(self, issue: str, details: Dict = None):
