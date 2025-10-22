@@ -3019,9 +3019,10 @@ async def execute_step(step_data: StepExecution, current_user: Dict = Depends(ge
             if existing_wo:
                 raise HTTPException(status_code=400, detail=f"Coil {scanned_coil_id} already being packed")
             
+            # Update work order with coil_id only (MS SQL doesn't support embedded documents)
             await db.work_orders.update_one(
                 {"id": step_data.work_order_id},
-                {"$set": {"coil_id": scanned_coil_id, "coil": existing_coil, "updated_at": datetime.now(timezone.utc).isoformat()}}
+                {"$set": {"coil_id": scanned_coil_id, "updated_at": datetime.now(timezone.utc).isoformat()}}
             )
             await db.stations.update_one(
                 {"current_work_order_id": step_data.work_order_id},
