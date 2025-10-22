@@ -257,14 +257,21 @@ class MSSQLCollectionRepository(CollectionRepository):
     async def insert_one(self, document: Dict[str, Any]) -> str:
         """Insert a single document and return its ID."""
         columns = list(document.keys())
-        placeholders = [f":{col}" for col in columns]
+        placeholders = ', '.join(['%s' for _ in columns])
+        values = [document[col] for col in columns]
         
-        sql = f"INSERT INTO {self.table_name} ({', '.join(columns)}) VALUES ({', '.join(placeholders)})"
+        sql = f"INSERT INTO {self.table_name} ({', '.join(columns)}) VALUES ({placeholders})"
         
-        async with self.session_maker() as session:
-            await session.execute(text(sql), document)
-            await session.commit()
+        def _execute():
+            conn = self.conn_factory()
+            cursor = conn.cursor()
+            cursor.execute(sql, values)
+            conn.commit()
+            conn.close()
             return document.get('id', '')
+        
+        loop = asyncio.get_event_loop()
+        return await loop.run_in_executor(None, _execute)
     
     async def insert_many(self, documents: List[Dict[str, Any]]) -> List[str]:
         """Insert multiple documents and return their IDs."""
