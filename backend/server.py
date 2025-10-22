@@ -2,7 +2,6 @@ from fastapi import FastAPI, APIRouter, HTTPException, Depends, status, UploadFi
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from dotenv import load_dotenv
 from starlette.middleware.cors import CORSMiddleware
-from motor.motor_asyncio import AsyncIOMotorClient
 import os
 import logging
 from pathlib import Path
@@ -16,6 +15,7 @@ import hashlib
 import base64
 from enum import Enum
 from config import WEIGHT_TOLERANCE, BARCODE_UNIQUENESS, STATION_LOCKING, MULTI_SCAN_STEPS, SUPERVISOR_PIN
+from database import get_database, close_database
 
 # Packing Steps Configuration (for audit trail)
 PACKING_STEPS = {
