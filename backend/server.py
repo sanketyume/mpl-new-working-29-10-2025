@@ -4160,26 +4160,32 @@ async def execute_step(step_data: StepExecution, current_user: Dict = Depends(ge
     
     # ===== SAVE STEP EXECUTION RECORD (AUDIT TRAIL) =====
     import json
+    # Build data dict containing all relevant info for this step
+    extended_data = {
+        "input": step_data.data,
+        "warnings": warnings if warnings else None,
+        "validation_results": response_data.get("validation_results"),
+        "validation_passed": response_data.get("validation_passed"),
+        "operator_name": current_user.get("name", current_user["sub"]),
+        "coil_id": wo.get("coil_id"),
+        "mpl": wo.get("assigned_mpl"),
+        "station": wo.get("assigned_station"),
+        "next_step": next_step
+    }
+    
     step_execution_record = {
         "id": str(uuid.uuid4()),
         "work_order_id": step_data.work_order_id,
         "step_number": step_data.step_number,
         "step_name": PACKING_STEPS.get(step_data.step_number, {}).get("description", f"Step {step_data.step_number}"),
-        "operator_id": current_user["sub"],
-        "operator_name": current_user.get("name", current_user["sub"]),
-        "coil_id": wo.get("coil_id"),
-        "mpl": wo.get("assigned_mpl"),
-        "station": wo.get("assigned_station"),
-        # Convert dict/list fields to JSON strings for MS SQL compatibility
-        "step_data": json.dumps(step_data.data) if step_data.data else None,
+        "executed_by": current_user["sub"],  # Matches MS SQL schema column name
+        # Convert to JSON string for MS SQL nvarchar(MAX) column
+        "data": json.dumps(extended_data),
         "supervisor_override": json.dumps(step_data.supervisor_override) if has_override and step_data.supervisor_override else None,
-        "warnings": json.dumps(warnings) if warnings else None,
-        "validation_results": json.dumps(response_data.get("validation_results")) if response_data.get("validation_results") else None,
-        "validation_passed": response_data.get("validation_passed"),
         "started_at": datetime.now(timezone.utc).isoformat(),
         "completed_at": datetime.now(timezone.utc).isoformat(),
         "status": "COMPLETED",
-        "next_step": next_step
+        "created_at": datetime.now(timezone.utc).isoformat()
     }
     
     print(f"[DEBUG] Storing step execution - Step {step_data.step_number}, validation_results count: {len(response_data.get('validation_results', []))}")
