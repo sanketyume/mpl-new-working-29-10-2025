@@ -230,15 +230,16 @@ h1, h2, h3, h4, h5, h6 {
 
 .main-content {
   flex: 1;
-  margin-left: 280px;
+  margin-left: 0;
+  margin-top: 64px; /* Height of unified nav header */
   overflow-y: auto;
+  width: 100%;
 }
 
-/* Adjust main content for mobile */
-@media (max-width: 768px) {
+/* Remove any desktop sidebar margin */
+@media (min-width: 769px) {
   .main-content {
     margin-left: 0;
-    margin-top: 64px; /* Height of mobile nav header */
   }
 }
 
