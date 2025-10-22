@@ -1,0 +1,178 @@
+{
+  "timestamp": "2025-10-22T13:24:06.313285",
+  "database_type": "MS SQL Server",
+  "database_server": "223.178.218.34:301",
+  "database_name": "MPLPackingSystem",
+  "summary": {
+    "tests_run": 18,
+    "tests_passed": 17,
+    "success_rate": 94.44444444444444,
+    "failed_categories": [
+      "Shifts APIs"
+    ]
+  },
+  "detailed_results": [
+    {
+      "name": "Login admin/admin123",
+      "method": "POST",
+      "endpoint": "auth/login",
+      "expected_status": 200,
+      "actual_status": 200,
+      "success": true,
+      "user_role": null
+    },
+    {
+      "name": "Login with invalid credentials",
+      "method": "POST",
+      "endpoint": "auth/login",
+      "expected_status": 401,
+      "actual_status": 401,
+      "success": true,
+      "user_role": null
+    },
+    {
+      "name": "GET /api/users",
+      "method": "GET",
+      "endpoint": "users",
+      "expected_status": 200,
+      "actual_status": 200,
+      "success": true,
+      "user_role": "admin"
+    },
+    {
+      "name": "GET /api/coils",
+      "method": "GET",
+      "endpoint": "coils",
+      "expected_status": 200,
+      "actual_status": 200,
+      "success": true,
+      "user_role": "admin"
+    },
+    {
+      "name": "POST /api/coils/create-manual",
+      "method": "POST",
+      "endpoint": "coils/create-manual",
+      "expected_status": 200,
+      "actual_status": 200,
+      "success": true,
+      "user_role": "admin"
+    },
+    {
+      "name": "GET /api/coils (verify creation)",
+      "method": "GET",
+      "endpoint": "coils",
+      "expected_status": 200,
+      "actual_status": 200,
+      "success": true,
+      "user_role": "admin"
+    },
+    {
+      "name": "GET /api/work-orders",
+      "method": "GET",
+      "endpoint": "work-orders",
+      "expected_status": 200,
+      "actual_status": 200,
+      "success": true,
+      "user_role": "admin"
+    },
+    {
+      "name": "GET /api/coils for assignment",
+      "method": "GET",
+      "endpoint": "coils",
+      "expected_status": 200,
+      "actual_status": 200,
+      "success": true,
+      "user_role": "admin"
+    },
+    {
+      "name": "POST /api/work-orders/assign",
+      "method": "POST",
+      "endpoint": "work-orders/assign",
+      "expected_status": 200,
+      "actual_status": 200,
+      "success": true,
+      "user_role": "admin"
+    },
+    {
+      "name": "GET /api/work-orders (verify assignment)",
+      "method": "GET",
+      "endpoint": "work-orders",
+      "expected_status": 200,
+      "actual_status": 200,
+      "success": true,
+      "user_role": "admin"
+    },
+    {
+      "name": "GET /api/shifts",
+      "method": "GET",
+      "endpoint": "shifts",
+      "expected_status": 200,
+      "actual_status": 500,
+      "success": false,
+      "user_role": "admin"
+    },
+    {
+      "name": "GET /api/stations/MPL1",
+      "method": "GET",
+      "endpoint": "stations/MPL1",
+      "expected_status": 200,
+      "actual_status": 200,
+      "success": true,
+      "user_role": "admin"
+    },
+    {
+      "name": "GET /api/stations/MPL2",
+      "method": "GET",
+      "endpoint": "stations/MPL2",
+      "expected_status": 200,
+      "actual_status": 200,
+      "success": true,
+      "user_role": "admin"
+    },
+    {
+      "name": "GET /api/stations/MPL3",
+      "method": "GET",
+      "endpoint": "stations/MPL3",
+      "expected_status": 200,
+      "actual_status": 200,
+      "success": true,
+      "user_role": "admin"
+    },
+    {
+      "name": "GET /api/packing-styles",
+      "method": "GET",
+      "endpoint": "packing-styles",
+      "expected_status": 200,
+      "actual_status": 200,
+      "success": true,
+      "user_role": "admin"
+    },
+    {
+      "name": "Create Test Coil for DB Operations",
+      "method": "POST",
+      "endpoint": "coils/create-manual",
+      "expected_status": 200,
+      "actual_status": 200,
+      "success": true,
+      "user_role": "admin"
+    },
+    {
+      "name": "Assign Test Coil to MPL1",
+      "method": "POST",
+      "endpoint": "work-orders/assign",
+      "expected_status": 200,
+      "actual_status": 200,
+      "success": true,
+      "user_role": "admin"
+    },
+    {
+      "name": "Verify End-to-End Operation",
+      "method": "GET",
+      "endpoint": "work-orders",
+      "expected_status": 200,
+      "actual_status": 200,
+      "success": true,
+      "user_role": "admin"
+    }
+  ]
+}
