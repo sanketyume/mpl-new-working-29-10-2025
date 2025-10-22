@@ -1047,15 +1047,15 @@ function StationWorkflow() {
                       style={scanValue && stepData.scans.find(s => s.step_number === step.num) ? { borderColor: '#10B981', borderWidth: '2px' } : {}}
                       className="flex-1"
                     />
-                    {isMobile && (
-                      <Button
-                        onClick={handleOpenBarcodeScanner}
-                        className="bg-blue-600 hover:bg-blue-700 shrink-0"
-                        type="button"
-                      >
-                        <Scan className="w-5 h-5" />
-                      </Button>
-                    )}
+                    {/* Camera Scan Button - Available on ALL devices (desktop with webcam + mobile) */}
+                    <Button
+                      onClick={handleOpenBarcodeScanner}
+                      className="bg-blue-600 hover:bg-blue-700 shrink-0"
+                      type="button"
+                      title="Scan barcode with camera"
+                    >
+                      <Scan className="w-5 h-5" />
+                    </Button>
                   </div>
                   <div style={{ marginTop: '0.5rem', fontSize: '0.75rem', color: '#64748B' }}>
                     Expected format: {step.scanType === 'STATION' ? 'MPL1 MPS20' : (step.num === 3 || step.num === 8) ? '24AC40002 3.6X1250X1500 23.6' : 'Barcode string'}
