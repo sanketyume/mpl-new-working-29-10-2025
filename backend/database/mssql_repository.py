@@ -184,14 +184,19 @@ class SQLCursorWrapper:
     def __init__(self, conn_factory, sql: str, parameters: dict):
         self.conn_factory = conn_factory
         self.sql = sql
-        self.parameters = parameters
+        # Convert named parameters to positional
+        self.sql_final = sql
+        self.param_values = []
+        for key, value in parameters.items():
+            self.sql_final = self.sql_final.replace(f':{key}', '%s')
+            self.param_values.append(value)
     
     async def to_list(self, length: Optional[int] = None) -> List[Dict[str, Any]]:
         """Execute query and return results as list (Motor compatibility)."""
         def _execute():
             conn = self.conn_factory()
             cursor = conn.cursor(as_dict=True)
-            cursor.execute(self.sql, self.parameters)
+            cursor.execute(self.sql_final, tuple(self.param_values))
             rows = cursor.fetchall()
             conn.close()
             return rows
