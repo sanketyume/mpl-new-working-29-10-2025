@@ -3082,13 +3082,8 @@ async def execute_step(step_data: StepExecution, current_user: Dict = Depends(ge
             {"$set": {"net_weight": net_weight, "updated_at": datetime.now(timezone.utc).isoformat()}}
         )
         
-        # Update work order's coil object
-        updated_coil = await db.coils.find_one({"coil_id": wo["coil_id"]}, {"_id": 0})
-        if updated_coil:
-            await db.work_orders.update_one(
-                {"id": step_data.work_order_id},
-                {"$set": {"coil": updated_coil}}
-            )
+        # Note: For MS SQL, work orders only store coil_id (relational foreign key)
+        # Coil data is retrieved via JOIN when needed, not embedded in work_order
     
     # ===== STEP 5-7: Manual operations (no validation) =====
     elif step_data.step_number in [5, 6, 7]:
