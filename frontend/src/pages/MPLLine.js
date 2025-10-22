@@ -84,53 +84,6 @@ function MPLLine() {
 
   return (
     <div className="page-container" data-testid="mpl-line-page">
-      <div className="sidebar">
-        <div className="sidebar-header">
-          <div className="sidebar-logo">MPL System</div>
-        </div>
-        <nav className="sidebar-nav">
-          <Link to="/" className="nav-item" data-testid="nav-dashboard">
-            <LayoutDashboard size={20} />
-            Dashboard
-          </Link>
-          {(user?.role === 'PLANNER' || user?.role === 'ADMIN' || user?.role === 'SUPERVISOR') && (
-            <Link to="/work-orders" className="nav-item" data-testid="nav-work-orders">
-              <Package size={20} />
-              Work Orders
-            </Link>
-          )}
-          {(user?.role === 'MANAGER' || user?.role === 'ADMIN') && (
-            <Link to="/manager-dashboard" className="nav-item" data-testid="nav-manager-dashboard">
-              <BarChart3 size={20} />
-              Manager Dashboard
-            </Link>
-          )}
-          <Link to="/reports" className="nav-item" data-testid="nav-reports">
-            <FileText size={20} />
-            Reports
-          </Link>
-          {user?.role === 'ADMIN' && (
-            <Link to="/user-administration" className="nav-item" data-testid="nav-user-admin">
-              <FileText size={20} />
-              User Administration
-            </Link>
-          )}
-          <Link to="/profile" className="nav-item" data-testid="nav-profile">
-            <FileText size={20} />
-            Profile
-          </Link>
-        </nav>
-        <div className="sidebar-footer">
-          <div className="user-info">
-            <div className="user-avatar">{user?.full_name?.charAt(0) || 'U'}</div>
-            <div className="user-details">
-              <h4>{user?.full_name}</h4>
-              <p>{user?.role}</p>
-            </div>
-          </div>
-          <button onClick={logout} className="logout-btn" data-testid="logout-btn">Logout</button>
-        </div>
-      </div>
       <div className="main-content">
         <div className="content-header">
           <h1>{mplId} - Stations</h1>

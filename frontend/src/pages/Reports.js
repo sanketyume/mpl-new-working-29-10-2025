@@ -40,62 +40,6 @@ function Reports() {
 
   return (
     <div className="page-container">
-      <div className="sidebar">
-        <div className="sidebar-header">
-          <div className="sidebar-logo">MPL System</div>
-        </div>
-        <nav className="sidebar-nav">
-          <Link to="/" className="nav-item">
-            <LayoutDashboard size={20} />
-            Dashboard
-          </Link>
-          <Link to="/work-orders" className="nav-item">
-            <Package size={20} />
-            Work Orders
-          </Link>
-          <Link to="/direct-start-packing" className="nav-item">
-            <Package size={20} />
-            Start Packing
-          </Link>
-          {user?.role === 'ADMIN' && (
-            <Link to="/packing-styles" className="nav-item">
-              <FileText size={20} />
-              Packing Styles
-            </Link>
-          )}
-          {(user?.role === 'MANAGER' || user?.role === 'ADMIN') && (
-            <Link to="/manager-dashboard" className="nav-item">
-              <BarChart3 size={20} />
-              Manager Dashboard
-            </Link>
-          )}
-          <Link to="/reports" className="nav-item active">
-            <FileText size={20} />
-            Reports
-          </Link>
-          {user?.role === 'ADMIN' && (
-            <Link to="/user-administration" className="nav-item" data-testid="nav-user-admin">
-              <FileText size={20} />
-              User Administration
-            </Link>
-          )}
-          <Link to="/profile" className="nav-item" data-testid="nav-profile">
-            <FileText size={20} />
-            Profile
-          </Link>
-        </nav>
-        <div className="sidebar-footer">
-          <div className="user-info">
-            <div className="user-avatar">{user?.full_name?.charAt(0) || 'U'}</div>
-            <div className="user-details">
-              <h4>{user?.full_name}</h4>
-              <p>{user?.role}</p>
-            </div>
-          </div>
-          <button onClick={logout} className="logout-btn">Logout</button>
-        </div>
-      </div>
-
       <div className="main-content">
         <div className="content-header">
           <h1>Reports</h1>
