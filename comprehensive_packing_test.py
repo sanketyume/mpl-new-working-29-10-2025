@@ -370,7 +370,7 @@ class ComprehensivePackingTester:
             200,
             data={
                 "mpl": "MPL1",
-                "station": "MPS05",
+                "station": "MPS5",
                 "operator_id": f"test-27step-{int(time.time())}"
             },
             user_role="operator"
