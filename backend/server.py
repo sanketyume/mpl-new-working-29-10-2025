@@ -1776,7 +1776,7 @@ async def direct_start_packing(start_data: DirectStartPacking, current_user: Dic
         step_number=2,
         scan_type="STATION",
         barcode=station_barcode,
-        operator_id=start_data.operator_id
+        operator_id=current_user["sub"]
     )
     scan_doc = station_scan.model_dump()
     scan_doc['timestamp'] = scan_doc['timestamp'].isoformat()
