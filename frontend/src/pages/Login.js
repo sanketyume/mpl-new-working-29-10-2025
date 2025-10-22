@@ -67,6 +67,9 @@ function Login() {
             {loading ? 'Logging in...' : 'Login'}
           </button>
         </form>
+        
+        {/* Developer Branding */}
+        <BrandingFooter variant="login" />
       </div>
       <style>{`
         .login-container {
