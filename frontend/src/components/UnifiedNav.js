@@ -3,7 +3,7 @@ import { useNavigate, useLocation } from 'react-router-dom';
 import { Menu, X, ChevronDown, ChevronRight, LogOut } from 'lucide-react';
 import { navigationConfig, getFilteredNavigation } from '../config/navigationConfig';
 
-const MobileNav = ({ user, logout }) => {
+const UnifiedNav = ({ user, logout }) => {
   const [isOpen, setIsOpen] = useState(false);
   const [expandedSections, setExpandedSections] = useState({});
   const navigate = useNavigate();
@@ -43,71 +43,71 @@ const MobileNav = ({ user, logout }) => {
 
   return (
     <>
-      {/* Mobile Header */}
-      <div className="mobile-nav-header">
-        <div className="mobile-nav-brand">
-          <div className="mobile-nav-brand-icon">
-            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-              <rect x="3" y="3" width="18" height="18" rx="2" stroke="currentColor" strokeWidth="2"/>
-              <path d="M12 7V17M7 12H17" stroke="currentColor" strokeWidth="2" strokeLinecap="round"/>
+      {/* Unified Header - Works for both Mobile and Desktop */}
+      <div className="unified-nav-header">
+        <div className="unified-nav-brand">
+          <div className="unified-nav-brand-icon">
+            <svg width="32" height="32" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <rect x="4" y="4" width="24" height="24" rx="3" stroke="currentColor" strokeWidth="2.5"/>
+              <path d="M16 10V22M10 16H22" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round"/>
             </svg>
           </div>
-          <span>Coil Packing</span>
+          <span className="unified-nav-brand-text">Coil Packing System</span>
         </div>
-        <button onClick={toggleMenu} className="mobile-menu-toggle" aria-label="Toggle menu">
+        <button onClick={toggleMenu} className="unified-menu-toggle" aria-label="Toggle menu">
           {isOpen ? <X size={24} /> : <Menu size={24} />}
         </button>
       </div>
 
-      {/* Mobile Menu Overlay */}
+      {/* Unified Menu Drawer - Works for both Mobile and Desktop */}
       {isOpen && (
-        <div className="mobile-nav-overlay" onClick={toggleMenu}>
-          <div className="mobile-nav-menu" onClick={(e) => e.stopPropagation()}>
+        <div className="unified-nav-overlay" onClick={toggleMenu}>
+          <div className="unified-nav-menu" onClick={(e) => e.stopPropagation()}>
             {/* User Info */}
-            <div className="mobile-nav-user">
-              <div className="mobile-nav-avatar">
+            <div className="unified-nav-user">
+              <div className="unified-nav-avatar">
                 {user?.full_name?.charAt(0) || 'U'}
               </div>
               <div>
-                <div className="mobile-nav-user-name">{user?.full_name}</div>
-                <div className="mobile-nav-user-role">{user?.role}</div>
+                <div className="unified-nav-user-name">{user?.full_name}</div>
+                <div className="unified-nav-user-role">{user?.role}</div>
               </div>
             </div>
 
             {/* Navigation Sections */}
-            <nav className="mobile-nav-links">
+            <nav className="unified-nav-links">
               {filteredNav.map(section => (
-                <div key={section.id} className="mobile-nav-section">
+                <div key={section.id} className="unified-nav-section">
                   {/* Section Header */}
                   {section.collapsible ? (
                     <button 
                       onClick={() => toggleSection(section.id)} 
-                      className="mobile-nav-section-header"
+                      className="unified-nav-section-header"
                     >
-                      <div className="mobile-nav-section-title">
-                        <section.icon size={18} />
+                      <div className="unified-nav-section-title">
+                        <section.icon size={20} />
                         <span>{section.title}</span>
                       </div>
                       {expandedSections[section.id] ? 
-                        <ChevronDown size={18} /> : 
-                        <ChevronRight size={18} />
+                        <ChevronDown size={20} /> : 
+                        <ChevronRight size={20} />
                       }
                     </button>
                   ) : (
-                    <div className="mobile-nav-section-header-static">
-                      <section.icon size={18} />
+                    <div className="unified-nav-section-header-static">
+                      <section.icon size={20} />
                       <span>{section.title}</span>
                     </div>
                   )}
                   
                   {/* Section Items */}
                   {(!section.collapsible || expandedSections[section.id]) && (
-                    <div className="mobile-nav-section-content">
+                    <div className="unified-nav-section-content">
                       {section.items.map(item => (
                         <button
                           key={item.id}
                           onClick={() => handleNavigation(item.path)}
-                          className={`mobile-nav-link ${isActive(item.path) ? 'active' : ''}`}
+                          className={`unified-nav-link ${isActive(item.path) ? 'active' : ''}`}
                         >
                           <item.icon size={20} />
                           <span>{item.label}</span>
@@ -120,7 +120,7 @@ const MobileNav = ({ user, logout }) => {
             </nav>
 
             {/* Logout Button */}
-            <button onClick={handleLogout} className="mobile-nav-logout">
+            <button onClick={handleLogout} className="unified-nav-logout">
               <LogOut size={20} />
               <span>Logout</span>
             </button>
@@ -131,4 +131,4 @@ const MobileNav = ({ user, logout }) => {
   );
 };
 
-export default MobileNav;
+export default UnifiedNav;
