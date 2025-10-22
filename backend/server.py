@@ -1884,7 +1884,7 @@ async def start_packing(start_data: StartPacking, current_user: Dict = Depends(g
         step_number=2,
         scan_type="STATION",
         barcode=station_barcode,
-        operator_id=start_data.operator_id
+        operator_id=current_user["sub"]
     )
     scan_doc = station_scan.model_dump()
     scan_doc['timestamp'] = scan_doc['timestamp'].isoformat()
