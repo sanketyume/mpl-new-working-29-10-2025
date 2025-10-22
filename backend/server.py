@@ -1897,7 +1897,7 @@ async def start_packing(start_data: StartPacking, current_user: Dict = Depends(g
             "state": "OCCUPIED",
             "current_work_order_id": start_data.work_order_id,
             "current_coil_id": wo["coil_id"],
-            "operator_id": start_data.operator_id,
+            "operator_id": current_user["sub"],
             "updated_at": datetime.now(timezone.utc).isoformat()
         }}
     )
@@ -1956,7 +1956,7 @@ async def restart_packing(start_data: StartPacking, current_user: Dict = Depends
             "assigned_mpl": start_data.mpl,
             "assigned_station": start_data.station,
             "packing_status": "IN_PROGRESS",
-            "operator_id": start_data.operator_id,
+            "operator_id": current_user["sub"],
             "current_step": 3,  # Reset to Step 3
             "updated_at": datetime.now(timezone.utc).isoformat()
         }}
@@ -1969,7 +1969,7 @@ async def restart_packing(start_data: StartPacking, current_user: Dict = Depends
             "state": "OCCUPIED",
             "current_work_order_id": start_data.work_order_id,
             "current_coil_id": wo["coil_id"],
-            "operator_id": start_data.operator_id,
+            "operator_id": current_user["sub"],
             "updated_at": datetime.now(timezone.utc).isoformat()
         }}
     )
