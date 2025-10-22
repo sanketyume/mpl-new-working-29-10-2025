@@ -343,12 +343,26 @@ class MSSQLCollectionRepository(CollectionRepository):
         """Delete a single document matching the query. Returns count of deleted documents."""
         where_clause, parameters = QueryTranslator.translate_query(query, self.table_name)
         
-        sql = f"DELETE FROM {self.table_name} WHERE {where_clause}"
+        # Convert parameters to list
+        where_sql = where_clause
+        param_values = []
+        for key, value in parameters.items():
+            where_sql = where_sql.replace(f':{key}', '%s')
+            param_values.append(value)
         
-        async with self.session_maker() as session:
-            result = await session.execute(text(sql), parameters)
-            await session.commit()
-            return result.rowcount
+        sql = f"DELETE FROM {self.table_name} WHERE {where_sql}"
+        
+        def _execute():
+            conn = self.conn_factory()
+            cursor = conn.cursor()
+            cursor.execute(sql, param_values)
+            row_count = cursor.rowcount
+            conn.commit()
+            conn.close()
+            return row_count
+        
+        loop = asyncio.get_event_loop()
+        return await loop.run_in_executor(None, _execute)
     
     async def delete_many(self, query: Dict[str, Any]) -> int:
         """Delete multiple documents matching the query. Returns count of deleted documents."""
