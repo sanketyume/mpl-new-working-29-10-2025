@@ -241,14 +241,22 @@
 
 /* Mobile Responsive Adjustments */
 @media (max-width: 768px) {
+  /* Ensure page container accounts for fixed mobile header */
+  .page-container {
+    padding-top: 0;
+    margin-top: 0;
+  }
+  
   /* Hide sidebar on mobile */
   .sidebar {
-    display: none;
+    display: none !important;
   }
 
   .main-content {
     margin-left: 0;
-    padding: 0;
+    margin-top: 0;
+    width: 100%;
+    padding-top: 64px; /* Account for fixed mobile header */
   }
 
   .content-header {
