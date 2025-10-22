@@ -166,6 +166,16 @@
   .mobile-nav-overlay {
     display: block;
   }
+  
+  /* Hide desktop sidebar completely */
+  .sidebar {
+    display: none !important;
+  }
+  
+  /* Adjust page container for mobile */
+  .page-container {
+    padding-top: 64px; /* Height of mobile header */
+  }
 }
 
 /* PWA Install Banner */
