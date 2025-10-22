@@ -474,8 +474,11 @@ async def mark_old_records_as_superseded(work_order_id: str, step_number: int):
 # ===== SHIFT HELPER FUNCTIONS =====
 
 def time_to_minutes(time_str: str) -> int:
-    """Convert HH:MM time string to minutes since midnight"""
-    hours, minutes = map(int, time_str.split(':'))
+    """Convert HH:MM or HH:MM:SS time string to minutes since midnight"""
+    time_parts = time_str.split(':')
+    hours = int(time_parts[0])
+    minutes = int(time_parts[1])
+    # Ignore seconds if present (HH:MM:SS format)
     return hours * 60 + minutes
 
 def get_current_shift_name(timestamp: datetime = None) -> str:
