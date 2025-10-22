@@ -222,8 +222,9 @@ class SQLCursorWrapper:
 class MSSQLCollectionRepository(CollectionRepository):
     """MS SQL implementation of CollectionRepository."""
     
-    def __init__(self, conn_factory, table_name: str):
-        self.conn_factory = conn_factory
+    def __init__(self, get_connection, return_connection, table_name: str):
+        self.get_connection = get_connection
+        self.return_connection = return_connection
         self.table_name = table_name
     
     async def find_one(self, query: Dict[str, Any], projection: Optional[Dict[str, Any]] = None) -> Optional[Dict[str, Any]]:
