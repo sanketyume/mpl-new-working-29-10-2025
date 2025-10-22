@@ -3009,17 +3009,8 @@ async def execute_step(step_data: StepExecution, current_user: Dict = Depends(ge
                        f"Please complete or abort the existing packing session first."
             )
         
-        # Check coil status (must be in work order list)
-        coil_work_order = await db.work_orders.find_one({
-            "coil_id": scanned_coil_id,
-            "packing_status": {"$in": ["NOT_STARTED", "PAUSED", "IN_PROGRESS"]}
-        })
-        
-        if not coil_work_order:
-            raise HTTPException(status_code=403, detail=f"Coil {scanned_coil_id} not in work order list")
-        
-        # For direct start mode: assign coil now
-        if wo.get("is_direct_start") and wo["coil_id"] == "PENDING":
+        # For direct start mode: assign coil now (skip work order list check)
+        if wo.get("coil_id") == "PENDING":
             existing_wo = await db.work_orders.find_one({
                 "coil_id": scanned_coil_id,
                 "packing_status": {"$in": ["IN_PROGRESS", "COMPLETED"]},
