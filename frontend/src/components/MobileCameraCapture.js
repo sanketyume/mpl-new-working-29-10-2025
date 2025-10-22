@@ -1,6 +1,6 @@
-import React, { useRef, useState, useCallback } from 'react';
+import React, { useRef, useState, useCallback, useEffect } from 'react';
 import Webcam from 'react-webcam';
-import { Camera, X, RotateCcw, Check, Upload } from 'lucide-react';
+import { Camera, X, RotateCcw, Check, Upload, AlertCircle } from 'lucide-react';
 import { Button } from './ui/button';
 
 const MobileCameraCapture = ({ onCapture, onClose, stepNumber }) => {
@@ -8,6 +8,51 @@ const MobileCameraCapture = ({ onCapture, onClose, stepNumber }) => {
   const [capturedImage, setCapturedImage] = useState(null);
   const [facingMode, setFacingMode] = useState('environment'); // 'user' for front, 'environment' for back
   const [error, setError] = useState(null);
+  const [permissionDenied, setPermissionDenied] = useState(false);
+  const [cameraReady, setCameraReady] = useState(false);
+
+  useEffect(() => {
+    // Request camera permission when component mounts
+    requestCameraPermission();
+  }, []);
+
+  const requestCameraPermission = async () => {
+    try {
+      // Check if we're in a secure context
+      if (!window.isSecureContext && window.location.hostname !== 'localhost') {
+        setError('Camera requires HTTPS. Please use a secure connection.');
+        setPermissionDenied(true);
+        return;
+      }
+
+      // Request camera permission
+      const stream = await navigator.mediaDevices.getUserMedia({ 
+        video: { facingMode: facingMode } 
+      });
+      
+      // Permission granted
+      stream.getTracks().forEach(track => track.stop());
+      setCameraReady(true);
+      setError(null);
+      
+    } catch (err) {
+      console.error('Camera permission error:', err);
+      
+      if (err.name === 'NotAllowedError' || err.name === 'PermissionDeniedError') {
+        setError('Camera permission denied. Please allow camera access in your browser settings.');
+        setPermissionDenied(true);
+      } else if (err.name === 'NotFoundError' || err.name === 'DevicesNotFoundError') {
+        setError('No camera found. Please connect a camera or use file upload.');
+        setPermissionDenied(true);
+      } else if (err.name === 'NotReadableError' || err.name === 'TrackStartError') {
+        setError('Camera is in use by another application. Please close other apps and try again.');
+        setPermissionDenied(true);
+      } else {
+        setError(`Camera error: ${err.message}. Please use file upload.`);
+        setPermissionDenied(true);
+      }
+    }
+  };
 
   const videoConstraints = {
     width: { ideal: 1920 },
