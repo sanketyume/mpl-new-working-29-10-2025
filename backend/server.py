@@ -827,9 +827,10 @@ class AuditLog(BaseModel):
     action: str
     entity_type: str
     entity_id: str
-    old_value: Optional[Dict[str, Any]] = None
-    new_value: Optional[Dict[str, Any]] = None
-    reason: Optional[str] = None
+    old_value: Optional[str] = None  # JSON string in SQL
+    new_value: Optional[str] = None  # JSON string in SQL
+    ip_address: Optional[str] = None
+    user_agent: Optional[str] = None
     timestamp: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
 
 class DashboardStats(BaseModel):
