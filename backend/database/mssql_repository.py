@@ -213,13 +213,20 @@ class MSSQLCollectionRepository(CollectionRepository):
         where_clause, parameters = QueryTranslator.translate_query(query, self.table_name)
         columns = QueryTranslator.translate_projection(projection, self.table_name)
         
+        # Convert named parameters to positional
+        where_sql = where_clause
+        param_values = []
+        for key, value in parameters.items():
+            where_sql = where_sql.replace(f':{key}', '%s')
+            param_values.append(value)
+        
         column_str = ', '.join(columns)
-        sql = f"SELECT {column_str} FROM {self.table_name} WHERE {where_clause}"
+        sql = f"SELECT {column_str} FROM {self.table_name} WHERE {where_sql}"
         
         def _execute():
             conn = self.conn_factory()
             cursor = conn.cursor(as_dict=True)
-            cursor.execute(sql, parameters)
+            cursor.execute(sql, tuple(param_values))
             row = cursor.fetchone()
             conn.close()
             return row
