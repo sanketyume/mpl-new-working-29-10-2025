@@ -508,8 +508,8 @@ class MSSQLDatabase(BaseDatabase):
     async def connect(self):
         """Establish MS SQL connection (test connectivity)."""
         def _test():
-            conn = self._create_connection()
-            conn.close()
+            conn = self._get_connection()
+            self._return_connection(conn)
         
         loop = asyncio.get_event_loop()
         await loop.run_in_executor(None, _test)
