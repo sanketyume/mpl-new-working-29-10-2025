@@ -721,7 +721,7 @@ class StartPacking(BaseModel):
     work_order_id: str
     mpl: str  # Selected in Step 1
     station: str  # Determined from Step 2 barcode scan
-    operator_id: str
+    operator_id: Optional[str] = None  # Optional - will use current_user if not provided
 
 class DirectStartPacking(BaseModel):
     mpl: str  # Selected in Step 1
