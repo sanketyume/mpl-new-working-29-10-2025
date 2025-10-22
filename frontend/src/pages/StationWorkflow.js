@@ -937,6 +937,36 @@ function StationWorkflow() {
             </div>
 
             <div className="step-body">
+              {/* Paused Status Banner */}
+              {workOrder.packing_status === 'PAUSED' && (
+                <div style={{ 
+                  padding: '1.25rem', 
+                  background: 'linear-gradient(135deg, #fef3c7 0%, #fde68a 100%)', 
+                  border: '2px solid #f59e0b', 
+                  borderRadius: '12px', 
+                  marginBottom: '1.5rem',
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '1rem'
+                }}>
+                  <div style={{ fontSize: '2rem' }}>⏸️</div>
+                  <div style={{ flex: 1 }}>
+                    <div style={{ fontWeight: 700, color: '#92400e', fontSize: '1.125rem', marginBottom: '0.25rem' }}>
+                      Packing is Paused
+                    </div>
+                    <div style={{ fontSize: '0.875rem', color: '#92400e' }}>
+                      This packing process has been paused. Click the "Resume Packing" button above to continue from where you left off.
+                    </div>
+                  </div>
+                  <Button 
+                    onClick={resumePacking} 
+                    className="bg-green-600 hover:bg-green-700 shrink-0"
+                  >
+                    Resume Now
+                  </Button>
+                </div>
+              )}
+              
               {/* Show notification when viewing previously completed step */}
               {((step?.type === 'scan' && stepData.scans.find(s => s.step_number === currentStep)) ||
                 (step?.type === 'weight' && stepData.weights.find(w => w.weight_type === step.weightType)) ||
