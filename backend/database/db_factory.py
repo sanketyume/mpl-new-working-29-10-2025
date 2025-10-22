@@ -49,14 +49,18 @@ async def get_database() -> BaseDatabase:
         
     elif database_type == 'mssql':
         # MS SQL Server configuration
-        mssql_connection_string = os.environ.get('MSSQL_CONNECTION_STRING')
+        mssql_server = os.environ.get('MSSQL_SERVER')
+        mssql_port = os.environ.get('MSSQL_PORT', '1433')
+        mssql_database = os.environ.get('MSSQL_DATABASE')
+        mssql_username = os.environ.get('MSSQL_USERNAME')
+        mssql_password = os.environ.get('MSSQL_PASSWORD')
         
-        if not mssql_connection_string:
-            raise ValueError("MSSQL_CONNECTION_STRING environment variable is required for MS SQL Server")
+        if not all([mssql_server, mssql_database, mssql_username, mssql_password]):
+            raise ValueError("MSSQL_SERVER, MSSQL_DATABASE, MSSQL_USERNAME, and MSSQL_PASSWORD environment variables are required for MS SQL Server")
         
-        _database_instance = MSSQLDatabase(mssql_connection_string)
+        _database_instance = MSSQLDatabase(mssql_server, int(mssql_port), mssql_database, mssql_username, mssql_password)
         await _database_instance.connect()
-        print(f"✅ Connected to MS SQL Server")
+        print(f"✅ Connected to MS SQL Server: {mssql_database}")
         
     else:
         raise ValueError(f"Unsupported DATABASE_TYPE: {database_type}. Use 'mongodb' or 'mssql'")
