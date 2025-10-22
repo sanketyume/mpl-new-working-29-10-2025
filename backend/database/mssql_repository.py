@@ -312,21 +312,23 @@ class MSSQLCollectionRepository(CollectionRepository):
             return []
         
         def _execute():
-            conn = self.conn_factory()
-            cursor = conn.cursor()
-            ids = []
-            
-            for document in documents:
-                columns = list(document.keys())
-                placeholders = ', '.join(['%s' for _ in columns])
-                values = [document[col] for col in columns]
-                sql = f"INSERT INTO {self.table_name} ({', '.join(columns)}) VALUES ({placeholders})"
-                cursor.execute(sql, values)
-                ids.append(document.get('id', ''))
-            
-            conn.commit()
-            conn.close()
-            return ids
+            conn = self.get_connection()
+            try:
+                cursor = conn.cursor()
+                ids = []
+                
+                for document in documents:
+                    columns = list(document.keys())
+                    placeholders = ', '.join(['%s' for _ in columns])
+                    values = [document[col] for col in columns]
+                    sql = f"INSERT INTO {self.table_name} ({', '.join(columns)}) VALUES ({placeholders})"
+                    cursor.execute(sql, values)
+                    ids.append(document.get('id', ''))
+                
+                conn.commit()
+                return ids
+            finally:
+                self.return_connection(conn)
         
         loop = asyncio.get_event_loop()
         return await loop.run_in_executor(None, _execute)
