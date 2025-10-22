@@ -519,7 +519,7 @@ class MSSQLDatabase(BaseDatabase):
         if collection_name not in self._collections:
             table_name = self.TABLE_MAPPING.get(collection_name, collection_name)
             self._collections[collection_name] = MSSQLCollectionRepository(
-                self._create_connection, table_name
+                self._get_connection, self._return_connection, table_name
             )
         return self._collections[collection_name]
     
