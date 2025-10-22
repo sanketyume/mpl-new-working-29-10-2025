@@ -494,7 +494,7 @@
 
 /* Mobile Responsive Adjustments */
 @media (max-width: 768px) {
-  /* Ensure page container accounts for fixed mobile header */
+  /* Ensure page container accounts for fixed unified header */
   .page-container {
     padding-top: 0;
     margin-top: 0;
@@ -507,9 +507,9 @@
 
   .main-content {
     margin-left: 0;
-    margin-top: 0;
+    margin-top: 64px;
     width: 100%;
-    padding-top: 64px; /* Account for fixed mobile header */
+    padding-top: 0;
   }
 
   .content-header {
