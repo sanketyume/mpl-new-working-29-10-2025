@@ -1760,18 +1760,11 @@ async def direct_start_packing(start_data: DirectStartPacking, current_user: Dic
         "assigned_mpl": start_data.mpl,
         "assigned_station": start_data.station,
         "packing_status": "IN_PROGRESS",
-        "operator_id": start_data.operator_id,
         "started_at": datetime.now(timezone.utc).isoformat(),
         "current_step": 3,  # Start from Step 3 (Steps 1 & 2 already done)
-        "paused_at": None,
-        "completed_at": None,
-        "aborted_at": None,
-        "abort_reason": None,
-        "updated_at": datetime.now(timezone.utc).isoformat(),
+        "started_by": current_user["sub"],  # Use started_by instead of operator_id
         "created_at": datetime.now(timezone.utc).isoformat(),
-        "is_direct_start": True,  # Flag to indicate this is direct start
-        "shift_name": current_shift["name"] if current_shift else None,
-        "shift_id": current_shift["id"] if current_shift else None
+        "updated_at": datetime.now(timezone.utc).isoformat()
     }
     
     await db.work_orders.insert_one(work_order)
