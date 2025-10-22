@@ -673,7 +673,7 @@ class ComprehensivePackingTester:
             data={
                 "work_order_id": work_order_id,
                 "mpl": "MPL2",
-                "station": "MPS03",
+                "station": "MPS3",
                 "operator_id": f"test-resume-{int(time.time())}"
             },
             user_role="operator"
