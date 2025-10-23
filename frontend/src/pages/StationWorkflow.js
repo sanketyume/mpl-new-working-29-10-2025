@@ -130,12 +130,15 @@ function StationWorkflow() {
         toast.info(`Previously saved scans loaded (${scanObjects.length}/${step.scanCount})`, { autoClose: 2000 });
       }
       
-      // For weight steps (Steps 4, 20), populate weight value
+      // For weight steps (Steps 4, 20), populate weight value and weighing station
       if (step && (step.type === 'weight' || step.type === 'multi_scan_weight')) {
         const weightRecord = data.weights && data.weights.find(w => w.weight_type === step.weightType);
         if (weightRecord) {
           setWeightValue(weightRecord.weight_value.toString());
-          toast.info(`Previously saved weight loaded: ${weightRecord.weight_value}t`, { autoClose: 2000 });
+          if (weightRecord.weighing_station) {
+            setWeighingStation(weightRecord.weighing_station);
+          }
+          toast.info(`Previously saved weight loaded: ${weightRecord.weight_value}t at ${weightRecord.weighing_station || 'unknown station'}`, { autoClose: 2000 });
         }
       }
       
