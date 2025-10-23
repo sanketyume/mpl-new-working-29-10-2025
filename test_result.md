@@ -697,15 +697,14 @@ metadata:
 
 test_plan:
   current_focus:
-    - "Start Packing Flow (POST /api/packing/start) - USER REPORTED FAILURE"
+    - "FG Label Generation (Step 22) - CRITICAL SCHEMA FIX APPLIED"
     - "Complete 27-Step Packing Workflow (POST /api/packing/execute-step)"
     - "Pause/Resume Packing Operations"
     - "Database Integrity - No NULL Values Verification"
     - "Audit Trail Completeness Verification"
-    - "Role-Based Access Control for Packing Operations"
   stuck_tasks: []
-  test_all: true
-  test_priority: "stuck_first"
+  test_all: false
+  test_priority: "high_first"
 
 agent_communication:
   - agent: "main"
