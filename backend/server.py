@@ -2246,7 +2246,7 @@ async def validate_step_only(work_order_id: str, step_number: int, current_user:
             "message": f"Fresh coil" if not_fg_labeled else f"Already has FG: {existing_fg.get('fg_code')}"
         })
         
-        # Check 9: Station lock
+        # Check 10: Station lock
         station = await db.stations.find_one({
             "mpl": wo.get("assigned_mpl"),
             "station_code": wo.get("assigned_station")
