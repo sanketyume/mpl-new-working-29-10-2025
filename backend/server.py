@@ -1668,6 +1668,41 @@ async def update_net_weight(work_order_id: str, weight_data: Dict[str, float], c
     
     return {"message": "Net weight updated", "net_weight": net_weight}
 
+@api_router.put("/coils/{coil_id}/customer")
+async def update_coil_customer(coil_id: str, customer_data: Dict[str, str], current_user: Dict = Depends(get_current_user)):
+    """Update customer and order number for a coil"""
+    
+    # Check if coil exists
+    coil = await db.coils.find_one({"coil_id": coil_id})
+    if not coil:
+        raise HTTPException(status_code=404, detail="Coil not found")
+    
+    customer = customer_data.get("customer", "").strip()
+    order_number = customer_data.get("order_number", "").strip()
+    
+    # Convert empty strings to None for NULL in database
+    update_data = {
+        "customer": customer if customer else None,
+        "order_number": order_number if order_number else None,
+        "updated_at": datetime.now(timezone.utc).isoformat()
+    }
+    
+    # Get old values for audit log
+    old_customer = coil.get("customer")
+    old_order = coil.get("order_number")
+    
+    # Update coil
+    await db.coils.update_one(
+        {"coil_id": coil_id},
+        {"$set": update_data}
+    )
+    
+    await log_audit(current_user["sub"], "UPDATE_CUSTOMER", "COIL", coil_id, 
+                   old_value={"customer": old_customer, "order_number": old_order},
+                   new_value={"customer": customer if customer else None, "order_number": order_number if order_number else None})
+    
+    return {"message": "Customer & Order details updated", "customer": customer, "order_number": order_number}
+
 # Station Routes
 @api_router.get("/stations/{mpl}", response_model=List[Station])
 async def get_stations(mpl: str, current_user: Dict = Depends(get_current_user)):
