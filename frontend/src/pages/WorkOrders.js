@@ -20,6 +20,7 @@ function WorkOrders() {
   const [showAssignModal, setShowAssignModal] = useState(false);
   const [showWeightModal, setShowWeightModal] = useState(false);
   const [showCreateCoilModal, setShowCreateCoilModal] = useState(false);
+  const [showCustomerModal, setShowCustomerModal] = useState(false);
   const [selectedMPL, setSelectedMPL] = useState('MPL1');
   const [currentPage, setCurrentPage] = useState(1);
   const [filters, setFilters] = useState({
@@ -29,6 +30,10 @@ function WorkOrders() {
   });
   const [selectedWorkOrder, setSelectedWorkOrder] = useState(null);
   const [netWeight, setNetWeight] = useState('');
+  const [customerData, setCustomerData] = useState({
+    customer: '',
+    order_number: ''
+  });
   const [newCoil, setNewCoil] = useState({
     coil_id: '',
     customer: '',
