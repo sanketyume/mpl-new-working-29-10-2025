@@ -131,7 +131,33 @@ class Step22FGLabelTester:
         # Step 5: Execute minimal steps to reach Step 22
         # We need to execute Steps 3, 4, 8, 15, 20 as mentioned in the review request
         
-        # Step 3: Scan coil barcode
+        # For direct start, we need to create a coil first and then scan it in Step 3
+        test_coil_id = f"FG{int(time.time()) % 100000}"
+        
+        # Create the coil that we'll scan in Step 3
+        create_coil_success, _ = self.run_test(
+            "Create Test Coil for Direct Start",
+            "POST",
+            "coils/create-manual",
+            200,
+            data={
+                "coil_id": test_coil_id,
+                "thickness": 3.6,
+                "width": 1250.0,
+                "diameter": 1500.0,
+                "net_weight": 23.6,
+                "packing_style": "DOM1",
+                "customer": "ACME Steel Corp",
+                "order_number": "ORD-2024-FG001"
+            },
+            user_role='admin'
+        )
+
+        if not create_coil_success:
+            print("❌ Failed to create test coil for direct start")
+            return None
+        
+        # Step 3: Scan coil barcode (this will bind the coil to the work order)
         step3_success, _ = self.run_test(
             "Step 3 - Scan Coil Barcode",
             "POST",
