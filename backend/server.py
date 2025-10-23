@@ -973,6 +973,32 @@ async def get_me(current_user: Dict[str, Any] = Depends(get_current_user)):
         raise HTTPException(status_code=404, detail="User not found")
     return User(**user_doc)
 
+@api_router.post("/auth/verify-password")
+async def verify_password(password_data: Dict[str, str], current_user: Dict = Depends(get_current_user)):
+    """Verify user's password for sensitive operations"""
+    password = password_data.get("password")
+    
+    if not password:
+        raise HTTPException(status_code=400, detail="Password required")
+    
+    # Get current user's password hash
+    user_doc = await db.users.find_one({"id": current_user["sub"]})
+    if not user_doc:
+        raise HTTPException(status_code=404, detail="User not found")
+    
+    # Verify password
+    if not bcrypt.checkpw(password.encode('utf-8'), user_doc['password_hash'].encode('utf-8')):
+        # Log failed verification attempt
+        await log_audit(current_user["sub"], "PASSWORD_VERIFICATION_FAILED", "USER", current_user["sub"], 
+                       old_value=None, new_value={"reason": "incorrect_password"})
+        raise HTTPException(status_code=401, detail="Invalid password")
+    
+    # Log successful verification
+    await log_audit(current_user["sub"], "PASSWORD_VERIFICATION_SUCCESS", "USER", current_user["sub"], 
+                   old_value=None, new_value={"verified_at": datetime.now(timezone.utc).isoformat()})
+    
+    return {"message": "Password verified", "verified": True}
+
 
 # ===== USER ADMINISTRATION ENDPOINTS (ISO 27001:2022 & ISO 9001:2015 Compliant) =====
 
