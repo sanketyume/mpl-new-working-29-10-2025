@@ -2775,19 +2775,13 @@ async def generate_fg_label(work_order_id: str, regenerate: bool = False, curren
         is_unique = await check_barcode_uniqueness(fg_code, "FG", work_order_id)
     
     # Create FG label record
-    # Note: MS SQL FGLabels schema only has specific columns
-    # Additional data (customer, order, thickness, etc.) comes from Coils/WorkOrders tables
+    # Note: MS SQL FGLabels schema only has these 5 columns:
+    # id, work_order_id, fg_code, generated_at, generated_by
     fg_label = {
         "work_order_id": work_order_id,
-        "fg_label_number": fg_code,  # MS SQL column name is fg_label_number not fg_code
-        "coil_id": label_data["coil_id"],
-        "net_weight": float(label_data["net_weight"]),
-        "gross_weight": float(label_data["gross_weight"]),
-        "od": float(label_data["diameter"]) if label_data.get("diameter") else None,  # OD = Outer Diameter
-        "id_value": float(label_data["thickness"]) if label_data.get("thickness") else None,  # ID = Inner Diameter/Thickness
-        "packing_style_code": label_data.get("packing_style"),
-        "generated_by": current_user["sub"],
-        "printed": False
+        "fg_code": fg_code,
+        "generated_at": datetime.now(timezone.utc).isoformat(),
+        "generated_by": current_user["sub"]
     }
     
     # For display purposes, keep the full label data (not saved to FGLabels table)
