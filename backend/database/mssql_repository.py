@@ -38,14 +38,14 @@ class QueryTranslator:
                 if key == '$and':
                     sub_conditions = []
                     for sub_query in value:
-                        sub_clause, sub_params = QueryTranslator.translate_query(sub_query, table_name)
+                        sub_clause, sub_params = QueryTranslator.translate_query(sub_query, table_name, param_counter)
                         sub_conditions.append(f"({sub_clause})")
                         parameters.update(sub_params)
                     conditions.append(f"({' AND '.join(sub_conditions)})")
                 elif key == '$or':
                     sub_conditions = []
                     for sub_query in value:
-                        sub_clause, sub_params = QueryTranslator.translate_query(sub_query, table_name)
+                        sub_clause, sub_params = QueryTranslator.translate_query(sub_query, table_name, param_counter)
                         sub_conditions.append(f"({sub_clause})")
                         parameters.update(sub_params)
                     conditions.append(f"({' OR '.join(sub_conditions)})")
@@ -54,8 +54,8 @@ class QueryTranslator:
                 if isinstance(value, dict):
                     # Complex operators
                     for op, op_value in value.items():
-                        param_name = f"param_{param_counter}"
-                        param_counter += 1
+                        param_name = f"param_{param_counter[0]}"
+                        param_counter[0] += 1
                         
                         if op == '$eq':
                             conditions.append(f"{key} = :{param_name}")
