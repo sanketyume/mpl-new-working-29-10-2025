@@ -3072,6 +3072,83 @@ async def execute_step(step_data: StepExecution, current_user: Dict = Depends(ge
         
         response_data["assigned_mpl"] = new_mpl
     
+    # ===== STEP 2: Scan Station Barcode =====
+    elif step_data.step_number == 2:
+        if "scan" not in step_data.data:
+            raise HTTPException(status_code=400, detail="Station barcode scan required")
+        
+        station_barcode = step_data.data["scan"].strip()
+        
+        # Parse station barcode: "MPL3 MPS4" or "MPL3MPS4"
+        # Try with space first
+        parts = station_barcode.split()
+        if len(parts) == 2:
+            mpl = parts[0].upper()
+            station_code = parts[1].upper()
+        else:
+            # Try without space: "MPL3MPS4" -> extract "MPL3" and "MPS4"
+            import re
+            match = re.match(r'(MPL\d+)\s*(MPS\d+)', station_barcode, re.IGNORECASE)
+            if match:
+                mpl = match.group(1).upper()
+                station_code = match.group(2).upper()
+            else:
+                raise HTTPException(status_code=400, detail=f"Invalid station barcode format. Expected 'MPL# MPS#' (e.g., 'MPL3 MPS4'), got: '{station_barcode}'")
+        
+        # Validate MPL matches work order's assigned MPL
+        if mpl != wo.get("assigned_mpl"):
+            raise HTTPException(
+                status_code=400,
+                detail=f"Station MPL mismatch! Work order is assigned to {wo.get('assigned_mpl')}, but scanned station is {mpl}. Please scan a station from {wo.get('assigned_mpl')}."
+            )
+        
+        # Check if station exists
+        station = await db.stations.find_one({"mpl": mpl, "station_code": station_code})
+        if not station:
+            raise HTTPException(status_code=400, detail=f"Station {mpl} {station_code} not found in database")
+        
+        # Update work order with station assignment
+        old_station = wo.get("assigned_station")
+        if station_code != old_station:
+            await db.work_orders.update_one(
+                {"id": step_data.work_order_id},
+                {"$set": {
+                    "assigned_station": station_code,
+                    "updated_at": datetime.now(timezone.utc).isoformat()
+                }}
+            )
+            
+            # Log station change
+            await log_audit(
+                current_user["sub"],
+                "STATION_CHANGE",
+                "WORK_ORDER",
+                step_data.work_order_id,
+                old_value={"mpl": mpl, "station": old_station},
+                new_value={"mpl": mpl, "station": station_code}
+            )
+            
+            response_data["message"] = f"Station changed from {mpl} {old_station} to {mpl} {station_code}"
+            warnings.append(f"⚠️ Station changed from {old_station} to {station_code}")
+        else:
+            response_data["message"] = f"Station confirmed: {mpl} {station_code}"
+        
+        # Store the scan
+        scan_doc = {
+            "id": str(uuid.uuid4()),
+            "work_order_id": step_data.work_order_id,
+            "step_number": 2,
+            "scan_type": "STATION",
+            "barcode": station_barcode,
+            "operator_id": wo["operator_id"],
+            "timestamp": datetime.now(timezone.utc).isoformat()
+        }
+        await db.scans.insert_one(scan_doc)
+        
+        response_data["station_barcode"] = station_barcode
+        response_data["assigned_mpl"] = mpl
+        response_data["assigned_station"] = station_code
+    
     # ===== STEP 3: Identify Coil BEFORE Net Weighing =====
     elif step_data.step_number == 3:
         if "scan" not in step_data.data:
