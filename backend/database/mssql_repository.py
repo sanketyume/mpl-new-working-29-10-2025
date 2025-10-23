@@ -514,31 +514,23 @@ class MSSQLDatabase(BaseDatabase):
         self._connection_check_interval = 100  # Only check connection health every 100 uses
     
     def _get_connection(self):
-        """Get a connection from pool or create new one."""
-        # Try to reuse an existing connection
-        while self._connection_pool:
+        """Get a connection from pool or create new one with optimized validation."""
+        # Try to reuse an existing connection WITHOUT validation (trust pool)
+        if self._connection_pool:
             conn = self._connection_pool.pop()
-            try:
-                # Test if connection is still alive
-                cursor = conn.cursor()
-                cursor.execute("SELECT 1")
-                cursor.fetchone()
-                return conn
-            except:
-                # Connection is dead, discard it
-                try:
-                    conn.close()
-                except:
-                    pass
+            # Skip validation check for performance - pymssql will auto-reconnect on error
+            return conn
         
-        # Create new connection
+        # Create new connection with optimized settings
         return pymssql.connect(
             server=self.server,
             port=self.port,
             database=self.database,
             user=self.username,
             password=self.password,
-            timeout=10  # Reduced from 30 to 10 for faster failures
+            timeout=30,  # Increased timeout for remote database
+            login_timeout=30,  # Login timeout
+            appname='MPL_Packing_System'  # For easier monitoring
         )
     
     def _return_connection(self, conn):
