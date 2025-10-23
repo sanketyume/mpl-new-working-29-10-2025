@@ -517,6 +517,13 @@ function WorkOrders() {
                     <td>{wo.coil?.diameter}mm</td>
                     <td>{wo.coil?.net_weight}t</td>
                     <td>
+                      {wo.coil?.gross_weight ? (
+                        <span>{wo.coil.gross_weight}t</span>
+                      ) : (
+                        <span style={{ color: '#9CA3AF' }}>-</span>
+                      )}
+                    </td>
+                    <td>
                       {fgLabels[wo.id] ? (
                         <span style={{ 
                           fontFamily: 'monospace', 
