@@ -482,6 +482,7 @@ function WorkOrders() {
                         <span style={{ color: '#9CA3AF', fontSize: '0.875rem' }}>Pending Step 22</span>
                       )}
                     </td>
+                    {/* Assignments Column */}
                     <td>
                       <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
                         {wo.packing_status === 'UNASSIGNED' && (
@@ -552,6 +553,27 @@ function WorkOrders() {
                             Resume
                           </button>
                         )}
+                      </div>
+                    </td>
+                    {/* Actions Column with 3-dot menu */}
+                    <td>
+                      <div style={{ position: 'relative' }}>
+                        <button
+                          onClick={() => openEditCoilModal(wo)}
+                          style={{
+                            background: 'none',
+                            border: '1px solid #D1D5DB',
+                            borderRadius: '4px',
+                            padding: '0.25rem 0.5rem',
+                            cursor: 'pointer',
+                            fontSize: '1rem',
+                            color: '#6B7280'
+                          }}
+                          title="Edit Coil"
+                          data-testid={`edit-coil-${wo.coil_id}`}
+                        >
+                          ⋮
+                        </button>
                       </div>
                     </td>
                   </tr>
