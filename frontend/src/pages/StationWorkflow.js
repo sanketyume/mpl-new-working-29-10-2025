@@ -666,11 +666,18 @@ function StationWorkflow() {
     const step = PACKING_STEPS.find(s => s.num === currentStep);
     
     if (step && (step.type === 'multi_scan' || step.type === 'multi_scan_weight')) {
-      // For multi-scan steps, add to array
+      // For multi-scan steps, add to array with proper type
       if (multiScans.length < step.scanCount) {
-        setMultiScans([...multiScans, barcode]);
-        setCurrentScanIndex(multiScans.length + 1);
-        toast.success(`Scan ${multiScans.length + 1}/${step.scanCount} added`);
+        // Determine which scan type is needed next
+        const scannedTypes = multiScans.map(s => s.type);
+        const nextType = step.scanTypes.find(t => !scannedTypes.includes(t));
+        
+        if (nextType) {
+          const newScan = { type: nextType, barcode: barcode };
+          setMultiScans([...multiScans, newScan]);
+          setCurrentScanIndex(multiScans.length + 1);
+          toast.success(`Scan ${multiScans.length + 1}/${step.scanCount} added: ${nextType}`);
+        }
       }
     } else {
       // For single scan steps
