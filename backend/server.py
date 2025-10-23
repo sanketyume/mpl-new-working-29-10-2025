@@ -1703,6 +1703,63 @@ async def update_coil_customer(coil_id: str, customer_data: Dict[str, str], curr
     
     return {"message": "Customer & Order details updated", "customer": customer, "order_number": order_number}
 
+@api_router.put("/coils/{coil_id}")
+async def update_coil(coil_id: str, coil_data: Dict[str, Any], current_user: Dict = Depends(get_current_user)):
+    """Update all coil fields"""
+    
+    # Check if coil exists
+    coil = await db.coils.find_one({"coil_id": coil_id})
+    if not coil:
+        raise HTTPException(status_code=404, detail="Coil not found")
+    
+    # Extract and validate fields
+    thickness = coil_data.get("thickness")
+    width = coil_data.get("width")
+    diameter = coil_data.get("diameter")
+    net_weight = coil_data.get("net_weight")
+    packing_style = coil_data.get("packing_style", "").strip()
+    customer = coil_data.get("customer", "").strip()
+    order_number = coil_data.get("order_number", "").strip()
+    
+    # Validate required fields
+    if not all([thickness, width, diameter, net_weight]):
+        raise HTTPException(status_code=400, detail="Thickness, width, diameter, and net weight are required")
+    
+    # Prepare update data
+    update_data = {
+        "thickness": float(thickness),
+        "width": float(width),
+        "diameter": float(diameter),
+        "net_weight": float(net_weight),
+        "packing_style": packing_style if packing_style else None,
+        "customer": customer if customer else None,
+        "order_number": order_number if order_number else None,
+        "updated_at": datetime.now(timezone.utc).isoformat()
+    }
+    
+    # Get old values for audit log
+    old_values = {
+        "thickness": float(coil.get("thickness")) if coil.get("thickness") else None,
+        "width": float(coil.get("width")) if coil.get("width") else None,
+        "diameter": float(coil.get("diameter")) if coil.get("diameter") else None,
+        "net_weight": float(coil.get("net_weight")) if coil.get("net_weight") else None,
+        "packing_style": coil.get("packing_style"),
+        "customer": coil.get("customer"),
+        "order_number": coil.get("order_number")
+    }
+    
+    # Update coil
+    await db.coils.update_one(
+        {"coil_id": coil_id},
+        {"$set": update_data}
+    )
+    
+    await log_audit(current_user["sub"], "UPDATE_COIL", "COIL", coil_id, 
+                   old_value=old_values,
+                   new_value=update_data)
+    
+    return {"message": "Coil updated successfully", "coil": update_data}
+
 # Station Routes
 @api_router.get("/stations/{mpl}", response_model=List[Station])
 async def get_stations(mpl: str, current_user: Dict = Depends(get_current_user)):
