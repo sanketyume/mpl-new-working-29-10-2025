@@ -2533,7 +2533,16 @@ async def get_fg_label(work_order_id: str, current_user: Dict = Depends(get_curr
         }
     
     # Get coil data from Coils table (MS SQL schema - normalized)
+    print(f"[DEBUG] FG Label - Fetching coil data for coil_id: {wo['coil_id']}")
     coil = await db.coils.find_one({"coil_id": wo["coil_id"]})
+    print(f"[DEBUG] FG Label - Coil found: {coil is not None}")
+    if coil:
+        print(f"[DEBUG] FG Label - Coil keys: {list(coil.keys())}")
+        print(f"[DEBUG] FG Label - Customer: {coil.get('customer')}")
+        print(f"[DEBUG] FG Label - Order Number: {coil.get('order_number')}")
+        print(f"[DEBUG] FG Label - Thickness: {coil.get('thickness')}")
+        print(f"[DEBUG] FG Label - Width: {coil.get('width')}")
+        print(f"[DEBUG] FG Label - Diameter: {coil.get('diameter')}")
     if not coil:
         raise HTTPException(status_code=400, detail=f"Coil data not found for coil_id: {wo['coil_id']}")
     
