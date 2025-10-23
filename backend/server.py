@@ -2645,6 +2645,8 @@ async def generate_fg_label(work_order_id: str, regenerate: bool = False, curren
         "diameter": label_data["diameter"],
         "net_weight": label_data["net_weight"],
         "gross_weight": label_data["gross_weight"],
+        "net_weighing_station": label_data.get("net_weighing_station"),  # NEW: Weighing station for NET weight
+        "gross_weighing_station": label_data.get("gross_weighing_station"),  # NEW: Weighing station for GROSS weight
         "coil_barcode": label_data["coil_barcode"],
         "jacket_barcode": label_data.get("jacket_barcode"),
         "mpl": label_data["mpl"],
