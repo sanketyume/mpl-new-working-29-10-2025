@@ -1,11 +1,15 @@
 {
-  "timestamp": "2025-10-18T08:08:32.735024",
+  "timestamp": "2025-10-23T13:36:04.853847",
   "summary": {
-    "tests_run": 36,
-    "tests_passed": 30,
-    "success_rate": 83.33333333333334,
+    "tests_run": 13,
+    "tests_passed": 8,
+    "success_rate": 61.53846153846154,
     "failed_categories": [
+      "Authentication",
       "Work Orders",
+      "Stations",
+      "Dashboard Stats",
+      "Customer Packing Report",
       "Packing Workflow",
       "Direct Start Packing",
       "Regular Packing Step 8 Validation",
@@ -46,54 +50,27 @@
       "method": "POST",
       "endpoint": "auth/login",
       "expected_status": 200,
-      "actual_status": 200,
-      "success": true,
+      "actual_status": 401,
+      "success": false,
       "user_role": null
-    },
-    {
-      "name": "Get user info planner",
-      "method": "GET",
-      "endpoint": "auth/me",
-      "expected_status": 200,
-      "actual_status": 200,
-      "success": true,
-      "user_role": "planner"
     },
     {
       "name": "Login operator",
       "method": "POST",
       "endpoint": "auth/login",
       "expected_status": 200,
-      "actual_status": 200,
-      "success": true,
+      "actual_status": 401,
+      "success": false,
       "user_role": null
-    },
-    {
-      "name": "Get user info operator",
-      "method": "GET",
-      "endpoint": "auth/me",
-      "expected_status": 200,
-      "actual_status": 200,
-      "success": true,
-      "user_role": "operator"
     },
     {
       "name": "Login manager",
       "method": "POST",
       "endpoint": "auth/login",
       "expected_status": 200,
-      "actual_status": 200,
-      "success": true,
+      "actual_status": 401,
+      "success": false,
       "user_role": null
-    },
-    {
-      "name": "Get user info manager",
-      "method": "GET",
-      "endpoint": "auth/me",
-      "expected_status": 200,
-      "actual_status": 200,
-      "success": true,
-      "user_role": "manager"
     },
     {
       "name": "Import MES Coils",
@@ -114,69 +91,6 @@
       "user_role": "admin"
     },
     {
-      "name": "Get Work Orders",
-      "method": "GET",
-      "endpoint": "work-orders",
-      "expected_status": 200,
-      "actual_status": 200,
-      "success": true,
-      "user_role": "planner"
-    },
-    {
-      "name": "Get Coils for Assignment",
-      "method": "GET",
-      "endpoint": "coils",
-      "expected_status": 200,
-      "actual_status": 200,
-      "success": true,
-      "user_role": "planner"
-    },
-    {
-      "name": "Assign Coils to MPL1",
-      "method": "POST",
-      "endpoint": "work-orders/assign",
-      "expected_status": 200,
-      "actual_status": 400,
-      "success": false,
-      "user_role": "planner"
-    },
-    {
-      "name": "Get MPL1 Stations",
-      "method": "GET",
-      "endpoint": "stations/MPL1",
-      "expected_status": 200,
-      "actual_status": 200,
-      "success": true,
-      "user_role": "operator"
-    },
-    {
-      "name": "Get MPL2 Stations",
-      "method": "GET",
-      "endpoint": "stations/MPL2",
-      "expected_status": 200,
-      "actual_status": 200,
-      "success": true,
-      "user_role": "operator"
-    },
-    {
-      "name": "Get MPL3 Stations",
-      "method": "GET",
-      "endpoint": "stations/MPL3",
-      "expected_status": 200,
-      "actual_status": 200,
-      "success": true,
-      "user_role": "operator"
-    },
-    {
-      "name": "Get Dashboard Stats",
-      "method": "GET",
-      "endpoint": "dashboard/stats",
-      "expected_status": 200,
-      "actual_status": 200,
-      "success": true,
-      "user_role": "manager"
-    },
-    {
       "name": "Get Coils for Report",
       "method": "GET",
       "endpoint": "coils",
@@ -186,9 +100,9 @@
       "user_role": "admin"
     },
     {
-      "name": "Get Coil Report 24AC40001",
+      "name": "Get Coil Report TEST0117",
       "method": "GET",
-      "endpoint": "reports/coil/24AC40001",
+      "endpoint": "reports/coil/TEST0117",
       "expected_status": 200,
       "actual_status": 200,
       "success": true,
@@ -204,21 +118,12 @@
       "user_role": "admin"
     },
     {
-      "name": "Customer Report - Valid Completed Coil (24AC40001)",
-      "method": "GET",
-      "endpoint": "reports/coil-packing-customer/24AC40001",
-      "expected_status": 200,
-      "actual_status": 200,
-      "success": true,
-      "user_role": "admin"
-    },
-    {
       "name": "Customer Report - Invalid Coil ID",
       "method": "GET",
       "endpoint": "reports/coil-packing-customer/INVALID_COIL_999",
       "expected_status": 404,
-      "actual_status": 404,
-      "success": true,
+      "actual_status": 500,
+      "success": false,
       "user_role": "admin"
     },
     {
@@ -226,117 +131,9 @@
       "method": "GET",
       "endpoint": "reports/coil-packing-customer/PENDING",
       "expected_status": 404,
-      "actual_status": 404,
-      "success": true,
+      "actual_status": 500,
+      "success": false,
       "user_role": "admin"
-    },
-    {
-      "name": "Customer Report - Operator Access",
-      "method": "GET",
-      "endpoint": "reports/coil-packing-customer/24AC40001",
-      "expected_status": 200,
-      "actual_status": 200,
-      "success": true,
-      "user_role": "operator"
-    },
-    {
-      "name": "Customer Report - Planner Access",
-      "method": "GET",
-      "endpoint": "reports/coil-packing-customer/24AC40001",
-      "expected_status": 200,
-      "actual_status": 200,
-      "success": true,
-      "user_role": "planner"
-    },
-    {
-      "name": "Customer Report - Manager Access",
-      "method": "GET",
-      "endpoint": "reports/coil-packing-customer/24AC40001",
-      "expected_status": 200,
-      "actual_status": 200,
-      "success": true,
-      "user_role": "manager"
-    },
-    {
-      "name": "Get Work Orders for Packing",
-      "method": "GET",
-      "endpoint": "work-orders",
-      "expected_status": 200,
-      "actual_status": 200,
-      "success": true,
-      "user_role": "operator"
-    },
-    {
-      "name": "Start Packing",
-      "method": "POST",
-      "endpoint": "packing/start",
-      "expected_status": 200,
-      "actual_status": 422,
-      "success": false,
-      "user_role": "operator"
-    },
-    {
-      "name": "Direct Start Packing - Valid Request",
-      "method": "POST",
-      "endpoint": "packing/direct-start",
-      "expected_status": 200,
-      "actual_status": 400,
-      "success": false,
-      "user_role": "operator"
-    },
-    {
-      "name": "Get Work Orders for Regular Packing Test",
-      "method": "GET",
-      "endpoint": "work-orders",
-      "expected_status": 200,
-      "actual_status": 200,
-      "success": true,
-      "user_role": "operator"
-    },
-    {
-      "name": "Step 8 - Matching Coil Barcode (Regular Packing)",
-      "method": "POST",
-      "endpoint": "packing/execute-step",
-      "expected_status": 200,
-      "actual_status": 400,
-      "success": false,
-      "user_role": "operator"
-    },
-    {
-      "name": "Step 8 - Non-Matching Coil Barcode (Regular Packing)",
-      "method": "POST",
-      "endpoint": "packing/execute-step",
-      "expected_status": 400,
-      "actual_status": 400,
-      "success": true,
-      "user_role": "operator"
-    },
-    {
-      "name": "Create Direct Start for Barcode Testing",
-      "method": "POST",
-      "endpoint": "packing/direct-start",
-      "expected_status": 200,
-      "actual_status": 400,
-      "success": false,
-      "user_role": "operator"
-    },
-    {
-      "name": "Create Direct Start for Weight Deduplication Test",
-      "method": "POST",
-      "endpoint": "packing/direct-start",
-      "expected_status": 200,
-      "actual_status": 200,
-      "success": true,
-      "user_role": "operator"
-    },
-    {
-      "name": "Step 3 - Scan Coil (First Time)",
-      "method": "POST",
-      "endpoint": "packing/execute-step",
-      "expected_status": 200,
-      "actual_status": 400,
-      "success": false,
-      "user_role": "operator"
     }
   ]
 }
