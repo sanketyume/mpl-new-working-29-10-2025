@@ -5618,11 +5618,18 @@ async def get_step_data(work_order_id: str, current_user: Dict = Depends(get_cur
     if step_execution and "step_data" in step_execution and "manual_data" in step_execution["step_data"]:
         manual_data = step_execution["step_data"]["manual_data"]
     
+    # ✅ NEW: Get all step_executions (exclude superseded) for timestamp tracking
+    step_executions = await db.step_executions.find({
+        "work_order_id": work_order_id,
+        "is_superseded": {"$ne": True}
+    }, {"_id": 0}).sort([("step_number", 1), ("completed_at", -1)]).to_list(100)
+    
     return {
         "scans": scans,
         "photos": photos,
         "weights": weights,
-        "manual_data": manual_data
+        "manual_data": manual_data,
+        "step_executions": step_executions  # NEW: For timestamp tracking
     }
 
 # WebSocket
