@@ -3356,8 +3356,36 @@ async def execute_step(step_data: StepExecution, current_user: Dict = Depends(ge
                 "message": "Tri-scan incomplete"
             })
         
-        # Check 7: Barcode uniqueness (plant-wide) - Check only COIL ID, not full barcodes
-        if tri_scan_ok and step3_scan:
+        # Check 9: Identity Chain: Step 3 → Step 8 (Coil ID consistency)
+        if step3_scan and tri_scan_ok and id_od_exact_match:
+            step8_id = await db.scans.find_one({"work_order_id": step_data.work_order_id, "step_number": 8, "scan_type": "ID"})
+            
+            if step8_id:
+                identity_check = await validate_identity_chain(step_data.work_order_id, step8_id["barcode"], 9)
+                identity_chain_ok = identity_check["valid"]
+                all_passed = all_passed and identity_chain_ok
+                validation_results.append({
+                    "check": "Identity Chain: Step 3 → Step 8 (Coil ID Consistency)",
+                    "passed": identity_chain_ok,
+                    "message": f"Coil {wo['coil_id']} consistent from Step 3 to Step 8" if identity_chain_ok else "Coil ID mismatch between Step 3 and Step 8"
+                })
+            else:
+                all_passed = False
+                validation_results.append({
+                    "check": "Identity Chain: Step 3 → Step 8 (Coil ID Consistency)",
+                    "passed": False,
+                    "message": "Step 8 ID scan not found"
+                })
+        else:
+            all_passed = False
+            validation_results.append({
+                "check": "Identity Chain: Step 3 → Step 8 (Coil ID Consistency)",
+                "passed": False,
+                "message": "Prerequisites missing (Step 3, Step 8, or ID==OD check failed)"
+            })
+        
+        # Check 10: Barcode uniqueness (plant-wide) - Check only COIL ID, not full barcodes
+        if step3_scan:
             # Extract coil ID from scanned barcodes and check if it's being packed elsewhere
             all_unique = True
             duplicate_info = []
@@ -3388,7 +3416,7 @@ async def execute_step(step_data: StepExecution, current_user: Dict = Depends(ge
             # Skip uniqueness check if prerequisites not met
             pass
         
-        # Check 8: Coil NOT previously FG-labeled
+        # Check 11: Coil NOT previously FG-labeled
         existing_fg = await db.work_orders.find_one({
             "coil_id": wo.get("coil_id"),
             "fg_code": {"$exists": True, "$ne": None},
