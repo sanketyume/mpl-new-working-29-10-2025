@@ -224,8 +224,39 @@ function StationWorkflow() {
         setFgLabelExists(true);
         setGeneratedFgCode(response.data.label.fg_code);
       } else {
-        setFgLabelData(response.data.label_data);
+        const labelData = response.data.label_data;
+        setFgLabelData(labelData);
         setFgLabelExists(false);
+        
+        // Check if customer and order_number are missing
+        if (!labelData.customer || !labelData.order_number) {
+          const missingFields = [];
+          if (!labelData.customer) missingFields.push('Customer Name');
+          if (!labelData.order_number) missingFields.push('Order Number');
+          
+          // Show warning toast
+          toast.warning(
+            `⚠️ Missing required information: ${missingFields.join(', ')}. Please update coil details before generating FG label.`,
+            { duration: 5000 }
+          );
+          
+          // Show detailed alert
+          setTimeout(() => {
+            alert(
+              `⚠️ INCOMPLETE COIL INFORMATION\n\n` +
+              `Missing Required Fields:\n` +
+              `${missingFields.map(f => `• ${f}`).join('\n')}\n\n` +
+              `You can preview the label, but generation will be BLOCKED until these fields are filled.\n\n` +
+              `Action Required:\n` +
+              `1. Go to Work Orders page\n` +
+              `2. Find coil ${labelData.coil_id} in the list\n` +
+              `3. Click 3-dot menu (⋮) → Edit Coil\n` +
+              `4. Enter ${missingFields.join(' and ')}\n` +
+              `5. Save and return to this step\n\n` +
+              `Note: Customer and Order information is mandatory for FG labels.`
+            );
+          }, 100);
+        }
       }
     } catch (error) {
       console.error('Failed to load FG label:', error);
