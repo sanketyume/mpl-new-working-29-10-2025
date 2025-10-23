@@ -368,13 +368,16 @@ class MSSQLCollectionRepository(CollectionRepository):
     async def insert_one(self, document: Dict[str, Any]) -> str:
         """Insert a single document and return its ID."""
         # Filter out id and _id as these are auto-generated (IDENTITY columns)
+        print(f"[DEBUG] Original document keys: {list(document.keys())}")
         filtered_doc = {k: v for k, v in document.items() if k not in ['id', '_id']}
+        print(f"[DEBUG] Filtered document keys: {list(filtered_doc.keys())}")
         
         columns = list(filtered_doc.keys())
         placeholders = ', '.join(['%s' for _ in columns])
         values = [filtered_doc[col] for col in columns]
         
         sql = f"INSERT INTO {self.table_name} ({', '.join(columns)}) VALUES ({placeholders})"
+        print(f"[DEBUG] SQL: {sql}")
         
         def _execute():
             conn = self.get_connection()
