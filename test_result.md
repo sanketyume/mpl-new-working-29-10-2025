@@ -439,13 +439,19 @@ backend:
     implemented: true
     working: "NA"
     file: "/app/backend/server.py"
-    stuck_count: 0
+    stuck_count: 1
     priority: "high"
     needs_retesting: true
     status_history:
       - working: "NA"
         agent: "main"
         comment: "Test FG (Finished Goods) label generation at Step 22: (1) Verify unique FG code generation format, (2) Verify FG label includes: coil_id, customer, order_number, net_weight, gross_weight, thickness, width, diameter, packing_date, shift, operator, (3) Verify FG label stored in fg_labels table OR FGLabels table, (4) Verify FG code returned to frontend for display/printing, (5) Test label regeneration if step is re-executed (superseded logic)."
+      - working: false
+        agent: "user"
+        comment: "User reported 'Failed to generate FG label' error with Invalid column name 'fg_label_number'. MS SQL FGLabels table only has 5 columns: id, work_order_id, fg_code, generated_at, generated_by. Backend code was trying to insert additional columns that don't exist in the schema."
+      - working: "NA"
+        agent: "main"
+        comment: "CRITICAL FIX APPLIED: Updated FG label generation logic to match actual MS SQL schema. Changes: (1) generate_fg_label() - Reduced fg_label insert to only 5 valid columns (work_order_id, fg_code, generated_at, generated_by), removed all non-existent columns (coil_id, net_weight, gross_weight, od, id_value, packing_style_code, printed), (2) get_fg_label() - Enhanced existing label retrieval to enrich data from Coils, Weights, and Scans tables for display, fixed fg_code mapping, (3) print_fg_label() - Added data enrichment from Coils and Weights tables before printing since FGLabels only stores minimal data, (4) Removed print_count and last_printed_at updates as those columns don't exist. FG label now correctly uses simplified 5-column schema with data enrichment on retrieval. Needs backend testing."
 
   - task: "Photo Evidence Capture and Storage"
     implemented: true
