@@ -2872,20 +2872,38 @@ async def print_fg_label(work_order_id: str, current_user: Dict = Depends(get_cu
     if not fg_label:
         raise HTTPException(status_code=404, detail="FG Label not found. Generate label first.")
     
-    # Prepare printer payload
+    # Get work order
+    wo = await db.work_orders.find_one({"id": work_order_id})
+    if not wo:
+        raise HTTPException(status_code=404, detail="Work order not found")
+    
+    # Get coil data for enrichment
+    coil = await db.coils.find_one({"coil_id": wo["coil_id"]})
+    
+    # Get weight records
+    net_weight_record = await db.weights.find_one({
+        "work_order_id": work_order_id,
+        "weight_type": "NET"
+    })
+    gross_weight_record = await db.weights.find_one({
+        "work_order_id": work_order_id,
+        "weight_type": "GROSS"
+    })
+    
+    # Prepare printer payload with enriched data
     printer_payload = {
         "label_type": "FG_COIL",
         "fg_code": fg_label["fg_code"],
-        "coil_id": fg_label["coil_id"],
-        "customer": fg_label.get("customer"),
-        "order_number": fg_label.get("order_number"),
-        "thickness": fg_label["thickness"],
-        "width": fg_label["width"],
-        "diameter": fg_label["diameter"],
-        "net_weight": fg_label["net_weight"],
-        "gross_weight": fg_label["gross_weight"],
-        "mpl": fg_label["mpl"],
-        "station": fg_label["station"],
+        "coil_id": wo["coil_id"],
+        "customer": coil.get("customer") if coil else None,
+        "order_number": coil.get("order_number") if coil else None,
+        "thickness": float(coil.get("thickness")) if coil and coil.get("thickness") else None,
+        "width": float(coil.get("width")) if coil and coil.get("width") else None,
+        "diameter": float(coil.get("diameter")) if coil and coil.get("diameter") else None,
+        "net_weight": float(net_weight_record["weight_value"]) if net_weight_record else None,
+        "gross_weight": float(gross_weight_record["weight_value"]) if gross_weight_record else None,
+        "mpl": wo.get("assigned_mpl"),
+        "station": wo.get("assigned_station"),
         "timestamp": datetime.now(timezone.utc).isoformat()
     }
     
