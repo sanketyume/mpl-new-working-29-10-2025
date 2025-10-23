@@ -1847,6 +1847,23 @@ function StationWorkflow() {
                 <div style={{ textAlign: 'center', padding: '2rem' }}>
                   <CheckCircle size={64} color="#10B981" style={{ margin: '0 auto' }} />
                   <p style={{ marginTop: '1rem', color: '#64748B' }}>Click Next to confirm this step</p>
+                  
+                  {/* Show previous confirmation timestamp if available */}
+                  {stepData.step_executions && stepData.step_executions.length > 0 && (
+                    <div style={{ marginTop: '1.5rem', padding: '1rem', background: '#EBF5FF', borderRadius: '8px', fontSize: '0.875rem' }}>
+                      <div style={{ fontWeight: 600, color: '#1E40AF', marginBottom: '0.5rem' }}>
+                        ✓ Previously Confirmed
+                      </div>
+                      <div style={{ color: '#64748B' }}>
+                        {new Date(stepData.step_executions[0].completed_at || stepData.step_executions[0].timestamp).toLocaleString()}
+                      </div>
+                      {stepData.step_executions[0].operator_id && (
+                        <div style={{ color: '#64748B', marginTop: '0.25rem', fontSize: '0.75rem' }}>
+                          By: {stepData.step_executions[0].operator_id}
+                        </div>
+                      )}
+                    </div>
+                  )}
                 </div>
               )}
 
