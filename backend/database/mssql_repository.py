@@ -404,16 +404,19 @@ class MSSQLCollectionRepository(CollectionRepository):
                 
                 # Batch insert optimization - group by schema
                 if len(documents) > 1:
-                    # Assume all documents have same schema (common case)
-                    columns = list(documents[0].keys())
+                    # Filter out id and _id fields from first document to get schema
+                    filtered_first = {k: v for k, v in documents[0].items() if k not in ['id', '_id']}
+                    columns = list(filtered_first.keys())
                     placeholders = ', '.join(['%s' for _ in columns])
                     
                     # Build batch VALUES clause
                     values_clauses = []
                     all_values = []
                     for document in documents:
+                        # Filter out id and _id for each document
+                        filtered_doc = {k: v for k, v in document.items() if k not in ['id', '_id']}
                         values_clauses.append(f"({placeholders})")
-                        all_values.extend([document[col] for col in columns])
+                        all_values.extend([filtered_doc[col] for col in columns])
                         ids.append(document.get('id', ''))
                     
                     # Single INSERT with multiple VALUES
@@ -422,9 +425,11 @@ class MSSQLCollectionRepository(CollectionRepository):
                 else:
                     # Single document insert
                     document = documents[0]
-                    columns = list(document.keys())
+                    # Filter out id and _id fields
+                    filtered_doc = {k: v for k, v in document.items() if k not in ['id', '_id']}
+                    columns = list(filtered_doc.keys())
                     placeholders = ', '.join(['%s' for _ in columns])
-                    values = [document[col] for col in columns]
+                    values = [filtered_doc[col] for col in columns]
                     sql = f"INSERT INTO {self.table_name} ({', '.join(columns)}) VALUES ({placeholders})"
                     cursor.execute(sql, values)
                     ids.append(document.get('id', ''))
