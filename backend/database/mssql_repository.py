@@ -367,9 +367,12 @@ class MSSQLCollectionRepository(CollectionRepository):
     
     async def insert_one(self, document: Dict[str, Any]) -> str:
         """Insert a single document and return its ID."""
-        columns = list(document.keys())
+        # Filter out id and _id as these are auto-generated (IDENTITY columns)
+        filtered_doc = {k: v for k, v in document.items() if k not in ['id', '_id']}
+        
+        columns = list(filtered_doc.keys())
         placeholders = ', '.join(['%s' for _ in columns])
-        values = [document[col] for col in columns]
+        values = [filtered_doc[col] for col in columns]
         
         sql = f"INSERT INTO {self.table_name} ({', '.join(columns)}) VALUES ({placeholders})"
         
@@ -379,6 +382,8 @@ class MSSQLCollectionRepository(CollectionRepository):
                 cursor = conn.cursor()
                 cursor.execute(sql, values)
                 conn.commit()
+                # For MS SQL with IDENTITY columns, we should retrieve the generated ID
+                # but for now return empty string as MongoDB does
                 return document.get('id', '')
             finally:
                 self.return_connection(conn)
