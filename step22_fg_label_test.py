@@ -99,98 +99,33 @@ class Step22FGLabelTester:
         """Create a test work order and execute it to Step 21"""
         print("\n🏗️  Creating test work order and executing to Step 21...")
         
-        # Create a unique test coil
-        test_coil_id = f"FG{int(time.time()) % 100000}"
-        
-        # Step 1: Create manual coil
-        create_coil_success, _ = self.run_test(
-            "Create Test Coil for FG Label",
-            "POST",
-            "coils/create-manual",
-            200,
-            data={
-                "coil_id": test_coil_id,
-                "thickness": 3.6,
-                "width": 1250.0,
-                "diameter": 1500.0,
-                "net_weight": 23.6,
-                "packing_style": "DOM1",
-                "customer": "ACME Steel Corp",
-                "order_number": "ORD-2024-FG001"
-            },
-            user_role='admin'
-        )
-
-        if not create_coil_success:
-            print("❌ Failed to create test coil")
-            return None
-
-        # Step 2: Assign coil to MPL
-        assign_success, _ = self.run_test(
-            "Assign Test Coil to MPL1",
-            "POST",
-            "work-orders/assign",
-            200,
-            data={
-                "coil_ids": [test_coil_id],
-                "mpl": "MPL1"
-            },
-            user_role='admin'
-        )
-
-        if not assign_success:
-            print("❌ Failed to assign coil to MPL")
-            return None
-
-        # Step 3: Get the work order ID
-        wo_success, work_orders = self.run_test(
-            "Get Work Orders to Find Test WO",
-            "GET",
-            "work-orders",
-            200,
-            user_role='admin'
-        )
-
-        if not wo_success:
-            return None
-
-        # Find our test work order
-        test_wo = None
-        for wo in work_orders:
-            if wo.get('coil_id') == test_coil_id and wo.get('packing_status') == 'NOT_STARTED':
-                test_wo = wo
-                break
-
-        if not test_wo:
-            print("❌ Could not find assigned work order")
-            return None
-
-        work_order_id = test_wo['id']
-        print(f"   ✅ Created work order: {work_order_id}")
-
-        # Step 4: Start packing - try different stations if one is occupied
+        # Use direct start packing to avoid station occupation issues
+        # Try different stations until we find an available one
         stations_to_try = ["MPS15", "MPS16", "MPS17", "MPS18", "MPS19", "MPS20"]
-        start_success = False
+        work_order_id = None
+        test_coil_id = None
         
         for station in stations_to_try:
-            start_success, start_response = self.run_test(
-                f"Start Packing for FG Test (Station {station})",
+            direct_start_success, direct_start_response = self.run_test(
+                f"Direct Start Packing (Station {station})",
                 "POST",
-                "packing/start",
+                "packing/direct-start",
                 200,
                 data={
-                    "work_order_id": work_order_id,
                     "mpl": "MPL1",
                     "station": station
                 },
                 user_role='admin'
             )
-            if start_success:
-                print(f"   ✅ Successfully started packing on station {station}")
+            
+            if direct_start_success:
+                work_order_id = direct_start_response.get('work_order_id')
+                print(f"   ✅ Successfully started direct packing on station {station}")
+                print(f"   ✅ Created work order: {work_order_id}")
                 break
 
-        if not start_success:
-            print("❌ Failed to start packing")
+        if not work_order_id:
+            print("❌ Failed to start direct packing on any station")
             return None
 
         # Step 5: Execute minimal steps to reach Step 22
