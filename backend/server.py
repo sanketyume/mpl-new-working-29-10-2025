@@ -3030,7 +3030,10 @@ async def execute_step(step_data: StepExecution, current_user: Dict = Depends(ge
     import re
     
     # Mark old records as superseded (maintains audit trail while preventing duplicates in reports)
-    await mark_old_records_as_superseded(step_data.work_order_id, step_data.step_number)
+    # EXCEPT for photo-only steps (10, 17, 26) where photos are uploaded separately and should persist
+    photo_only_steps = [10, 17, 26]
+    if step_data.step_number not in photo_only_steps:
+        await mark_old_records_as_superseded(step_data.work_order_id, step_data.step_number)
     
     # Response warnings and messages
     warnings = []
