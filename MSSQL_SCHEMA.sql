@@ -224,16 +224,20 @@ CREATE TABLE Weights (
     step_number INT NOT NULL,
     weight_type VARCHAR(20) NOT NULL CHECK (weight_type IN ('NET', 'GROSS')),
     weight_value DECIMAL(12,3) NOT NULL,
+    weighing_station VARCHAR(50),  -- Weighing station identifier (e.g., WS-1, WS-2) - Added for FG Label and reporting
     tolerance_min DECIMAL(12,3),
     tolerance_max DECIMAL(12,3),
     within_tolerance BIT,
     supervisor_override BIT DEFAULT 0,
     recorded_at DATETIME2 DEFAULT GETUTCDATE(),
     recorded_by VARCHAR(50),
+    is_superseded BIT DEFAULT 0,  -- Flag to mark old records when step is re-executed
+    superseded_at DATETIME2,  -- Timestamp when record was superseded
     FOREIGN KEY (work_order_id) REFERENCES WorkOrders(id) ON DELETE CASCADE,
     FOREIGN KEY (recorded_by) REFERENCES Users(id),
     INDEX IX_Weights_WorkOrderId (work_order_id),
-    INDEX IX_Weights_WeightType (weight_type)
+    INDEX IX_Weights_WeightType (weight_type),
+    INDEX IX_Weights_WeighingStation (weighing_station)
 );
 
 -- ============================================
