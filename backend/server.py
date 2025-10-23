@@ -2810,6 +2810,7 @@ async def generate_fg_label(work_order_id: str, regenerate: bool = False, curren
     # Note: MS SQL FGLabels schema only has these 5 columns:
     # id, work_order_id, fg_code, generated_at, generated_by
     fg_label = {
+        "id": str(uuid.uuid4()),  # Generate UUID for id field
         "work_order_id": work_order_id,
         "fg_code": fg_code,
         "generated_at": datetime.now(timezone.utc).isoformat(),
