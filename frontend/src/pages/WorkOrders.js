@@ -832,8 +832,8 @@ function WorkOrders() {
             </div>
 
             <div style={{ display: 'flex', gap: '0.75rem', justifyContent: 'flex-end' }}>
-              <Button variant="outline" onClick={() => setShowCreateCoilModal(false)} data-testid="cancel-create-coil-btn">Cancel</Button>
-              <Button onClick={createManualCoil} disabled={loading} data-testid="confirm-create-coil-btn">Create Coil</Button>
+              <Button variant="outline" onClick={() => { setShowCreateCoilModal(false); setIsEditMode(false); }} data-testid="cancel-create-coil-btn">Cancel</Button>
+              <Button onClick={saveCoil} disabled={loading} data-testid="confirm-create-coil-btn">{isEditMode ? 'Update Coil' : 'Create Coil'}</Button>
             </div>
           </div>
         </div>
