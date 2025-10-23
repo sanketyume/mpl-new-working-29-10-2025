@@ -1617,6 +1617,9 @@ async def update_net_weight(work_order_id: str, weight_data: Dict[str, float], c
         if not coil:
             raise HTTPException(status_code=404, detail="Coil not found")
         
+        # Convert Decimal to float for JSON serialization
+        old_weight = float(coil.get("net_weight")) if coil.get("net_weight") else None
+        
         # Update coil net weight
         await db.coils.update_one(
             {"coil_id": coil_id},
@@ -1624,7 +1627,7 @@ async def update_net_weight(work_order_id: str, weight_data: Dict[str, float], c
         )
         
         await log_audit(current_user["sub"], "UPDATE_NET_WEIGHT", "COIL", coil_id, 
-                       old_value={"net_weight": coil.get("net_weight")},
+                       old_value={"net_weight": old_weight},
                        new_value={"net_weight": net_weight})
         
         return {"message": "Net weight updated", "net_weight": net_weight}
