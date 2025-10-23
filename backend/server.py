@@ -3032,8 +3032,48 @@ async def execute_step(step_data: StepExecution, current_user: Dict = Depends(ge
     warnings = []
     response_data = {}
     
+    # ===== STEP 1: Select/Update MPL =====
+    if step_data.step_number == 1:
+        if "mpl" not in step_data.data or not step_data.data["mpl"]:
+            raise HTTPException(status_code=400, detail="MPL selection required")
+        
+        new_mpl = step_data.data["mpl"]
+        old_mpl = wo.get("assigned_mpl")
+        
+        # Validate MPL exists
+        valid_mpls = ["MPL1", "MPL2", "MPL3"]
+        if new_mpl not in valid_mpls:
+            raise HTTPException(status_code=400, detail=f"Invalid MPL. Must be one of: {', '.join(valid_mpls)}")
+        
+        # Update work order with new MPL
+        if new_mpl != old_mpl:
+            await db.work_orders.update_one(
+                {"id": step_data.work_order_id},
+                {"$set": {
+                    "assigned_mpl": new_mpl,
+                    "updated_at": datetime.now(timezone.utc).isoformat()
+                }}
+            )
+            
+            # Log MPL change in audit
+            await log_audit(
+                current_user["sub"],
+                "MPL_CHANGE",
+                "WORK_ORDER",
+                step_data.work_order_id,
+                old_value=old_mpl,
+                new_value=new_mpl
+            )
+            
+            response_data["message"] = f"MPL changed from {old_mpl} to {new_mpl}"
+            warnings.append(f"⚠️ MPL changed from {old_mpl} to {new_mpl}. Please proceed to Step 2 to scan station barcode.")
+        else:
+            response_data["message"] = f"MPL confirmed: {new_mpl}"
+        
+        response_data["assigned_mpl"] = new_mpl
+    
     # ===== STEP 3: Identify Coil BEFORE Net Weighing =====
-    if step_data.step_number == 3:
+    elif step_data.step_number == 3:
         if "scan" not in step_data.data:
             raise HTTPException(status_code=400, detail="Coil barcode scan required")
         
