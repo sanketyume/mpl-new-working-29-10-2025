@@ -1494,21 +1494,25 @@ async def import_mes_coils(current_user: Dict = Depends(require_role([UserRole.A
 # Work Order Routes
 @api_router.get("/work-orders")
 async def get_work_orders(current_user: Dict = Depends(get_current_user)):
-    """Get all work orders (assigned coils) and available coils (unassigned)"""
+    """Get all work orders (assigned coils) and available coils (unassigned) - OPTIMIZED"""
     
-    # Get all assigned work orders
+    # OPTIMIZATION: Fetch all data in 2 queries instead of N+1
+    # Query 1: Get all work orders
     work_orders = await db.work_orders.find({}, {"_id": 0}).to_list(1000)
     
-    # Enrich with coil data
+    # Query 2: Get all coils in one query
+    all_coils = await db.coils.find({}, {"_id": 0}).to_list(1000)
+    
+    # Create coil lookup map for O(1) access
+    coil_map = {coil["coil_id"]: coil for coil in all_coils}
+    
+    # Enrich work orders with coil data from map (no additional queries!)
     assigned_coil_ids = set()
     for wo in work_orders:
-        coil = await db.coils.find_one({"coil_id": wo["coil_id"]}, {"_id": 0})
-        if coil:
-            wo["coil"] = coil
-        assigned_coil_ids.add(wo["coil_id"])
-    
-    # Get all available coils that are NOT assigned to active work orders
-    all_coils = await db.coils.find({}, {"_id": 0}).to_list(1000)
+        coil_id = wo.get("coil_id")
+        if coil_id and coil_id in coil_map:
+            wo["coil"] = coil_map[coil_id]
+        assigned_coil_ids.add(coil_id)
     
     # Create "unassigned" work order entries for display
     unassigned_work_orders = []
