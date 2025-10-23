@@ -114,7 +114,8 @@ function StationWorkflow() {
       setMultiScans([]);
       setCurrentScanIndex(0);
       setManualData({ coilNo: '', thickness: '', width: '' });
-      setUploadedPhotos([]);
+      // NOTE: Do NOT clear uploadedPhotos here - it's managed by fetchPhotosForStep()
+      // setUploadedPhotos([]); 
       setParsedBarcode(null);
       
       const response = await axios.get(`${API}/packing/step-data/${workOrderId}/${currentStep}`);
