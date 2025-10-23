@@ -3112,6 +3112,32 @@ async def execute_step(step_data: StepExecution, current_user: Dict = Depends(ge
         # Update work order with station assignment
         old_station = wo.get("assigned_station")
         if station_code != old_station:
+            # Release old station if it exists
+            if old_station:
+                await db.stations.update_one(
+                    {"mpl": mpl, "station_code": old_station},
+                    {"$set": {
+                        "state": "IDLE",
+                        "current_work_order_id": None,
+                        "current_coil_id": None,
+                        "updated_at": datetime.now(timezone.utc).isoformat()
+                    }}
+                )
+                print(f"[INFO] Released old station: {mpl} {old_station}")
+            
+            # Lock new station
+            await db.stations.update_one(
+                {"mpl": mpl, "station_code": station_code},
+                {"$set": {
+                    "state": "OCCUPIED",
+                    "current_work_order_id": step_data.work_order_id,
+                    "current_coil_id": wo.get("coil_id"),
+                    "updated_at": datetime.now(timezone.utc).isoformat()
+                }}
+            )
+            print(f"[INFO] Locked new station: {mpl} {station_code}")
+            
+            # Update work order
             await db.work_orders.update_one(
                 {"id": step_data.work_order_id},
                 {"$set": {
@@ -3133,6 +3159,16 @@ async def execute_step(step_data: StepExecution, current_user: Dict = Depends(ge
             response_data["message"] = f"Station changed from {mpl} {old_station} to {mpl} {station_code}"
             warnings.append(f"⚠️ Station changed from {old_station} to {station_code}")
         else:
+            # Confirm station is locked (in case it was released)
+            await db.stations.update_one(
+                {"mpl": mpl, "station_code": station_code},
+                {"$set": {
+                    "state": "OCCUPIED",
+                    "current_work_order_id": step_data.work_order_id,
+                    "current_coil_id": wo.get("coil_id"),
+                    "updated_at": datetime.now(timezone.utc).isoformat()
+                }}
+            )
             response_data["message"] = f"Station confirmed: {mpl} {station_code}"
         
         # Store the scan
