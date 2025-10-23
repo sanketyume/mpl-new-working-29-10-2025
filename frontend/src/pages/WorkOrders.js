@@ -109,7 +109,7 @@ function WorkOrders() {
     }
   };
 
-  const createManualCoil = async () => {
+  const saveCoil = async () => {
     // Validation
     if (!newCoil.coil_id || !newCoil.thickness || !newCoil.width || !newCoil.diameter || !newCoil.net_weight) {
       toast.error('Please fill all required fields');
@@ -118,7 +118,7 @@ function WorkOrders() {
 
     setLoading(true);
     try {
-      const response = await axios.post(`${API}/coils/create-manual`, {
+      const coilData = {
         coil_id: newCoil.coil_id,
         thickness: parseFloat(newCoil.thickness),
         width: parseFloat(newCoil.width),
@@ -127,9 +127,20 @@ function WorkOrders() {
         packing_style: newCoil.packing_style,
         customer: newCoil.customer || null,
         order_number: newCoil.order_number || null
-      });
-      toast.success(response.data.message);
+      };
+
+      if (isEditMode) {
+        // Update existing coil
+        const response = await axios.put(`${API}/coils/${newCoil.coil_id}`, coilData);
+        toast.success(response.data.message || 'Coil updated successfully');
+      } else {
+        // Create new coil
+        const response = await axios.post(`${API}/coils/create-manual`, coilData);
+        toast.success(response.data.message);
+      }
+
       setShowCreateCoilModal(false);
+      setIsEditMode(false);
       setNewCoil({
         coil_id: '',
         customer: '',
@@ -143,7 +154,7 @@ function WorkOrders() {
       // Fetch both in parallel for faster updates
       await Promise.all([fetchCoils(), fetchWorkOrders()]);
     } catch (error) {
-      toast.error(error.response?.data?.detail || 'Failed to create coil');
+      toast.error(error.response?.data?.detail || `Failed to ${isEditMode ? 'update' : 'create'} coil`);
     } finally {
       setLoading(false);
     }
