@@ -504,6 +504,12 @@ backend:
       - working: "NA"
         agent: "main"
         comment: "🔧 CRITICAL BUG FIX - SQL Parameter Mismatch: User testing revealed 500 Internal Server Error caused by 'IndexError: tuple index out of range' in pymssql parameter substitution. Root cause: Previous fix '(is_superseded != :param OR is_superseded IS NULL)' created SQL with 2 conditions but only 1 parameter, causing mismatch when converting to %s placeholders. CORRECTED FIX: Changed to 'COALESCE(is_superseded, 0) != :param' which uses COALESCE to treat NULL as 0 (FALSE), matching records where is_superseded is 0, NULL, or doesn't exist - all while using only 1 parameter. This approach is cleaner, more efficient, and matches SQL best practices. Backend restarted. Ready for validation testing."
+      - working: false
+        agent: "user"
+        comment: "User reported Step 24 validation failure: 'FG Label ↔ Jacket Coil ID Match' check shows 'FG: None ≠ Jacket: 24AC8901'. The FG label was generated in Step 22, and both FG and Jacket barcodes were scanned in Step 23. The validation should confirm both barcodes point to the same coil ID, but the FG label's coil_id is showing as None."
+      - working: "NA"
+        agent: "main"
+        comment: "🔧 STEP 24 VALIDATION FIX APPLIED: Root cause identified - Step 24 validation (both in validate_step endpoint and execute_step) was trying to get coil_id directly from fg_label record: 'fg_coil_id = fg_label.get(coil_id)'. However, the MS SQL FGLabels table only has 5 columns (id, work_order_id, fg_code, generated_at, generated_by) and does NOT store coil_id. FIX: Changed both validation locations (lines 2586 and 4803) to retrieve coil_id from the work order instead: 'fg_coil_id = wo.get(coil_id)'. Since the work order is already loaded at the beginning of both functions, this provides the correct coil_id for validation. The validation now correctly checks that the FG label (via work order's coil_id) and Jacket barcode (extracted coil_id from barcode string) both point to the same coil. Backend restarted successfully. Ready for Step 24 validation testing."
 
   - task: "Database Integrity - No NULL Values Verification"
     implemented: true
