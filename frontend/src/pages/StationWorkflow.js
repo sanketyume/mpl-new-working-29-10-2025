@@ -107,12 +107,23 @@ function StationWorkflow() {
       // Set step data
       setStepData(data);
       
-      // For multi-scan steps, populate multiScans array with type and barcode
       const step = PACKING_STEPS.find(s => s.num === currentStep);
+      
+      // For single scan steps (e.g., Step 2, Step 3), populate scanValue
+      if (step && step.type === 'scan' && data.scans.length > 0) {
+        const scan = data.scans.find(s => s.step_number === currentStep);
+        if (scan) {
+          setScanValue(scan.barcode);
+          toast.success('Previously saved barcode loaded');
+        }
+      }
+      
+      // For multi-scan steps, populate multiScans array with type and barcode
       if (step && (step.type === 'multi_scan' || step.type === 'multi_scan_weight') && data.scans.length > 0) {
         const scanObjects = data.scans.map(s => ({ type: s.scan_type, barcode: s.barcode }));
         setMultiScans(scanObjects);
         setCurrentScanIndex(scanObjects.length);
+        toast.success(`Previously saved scans loaded (${scanObjects.length}/${step.scanCount})`);
       }
       
       // For weight steps, populate weight value
@@ -120,12 +131,24 @@ function StationWorkflow() {
         const weightRecord = data.weights.find(w => w.weight_type === step.weightType);
         if (weightRecord) {
           setWeightValue(weightRecord.weight_value.toString());
+          toast.success('Previously saved weight loaded');
         }
       }
       
       // For photo steps, show uploaded photos count
       if (step && step.type === 'photo' && data.photos.length > 0) {
         setUploadedPhotos(data.photos);
+        toast.success(`Previously uploaded photos loaded (${data.photos.length})`);
+      }
+      
+      // For manual entry steps (Step 14), populate manual data
+      if (step && step.type === 'manual_entry' && data.manual_data) {
+        setManualData({
+          coilNo: data.manual_data.coilNo || '',
+          thickness: data.manual_data.thickness || '',
+          width: data.manual_data.width || ''
+        });
+        toast.success('Previously saved manual data loaded');
       }
       
     } catch (error) {
