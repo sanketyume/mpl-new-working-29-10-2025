@@ -2230,7 +2230,7 @@ async def validate_step_only(work_order_id: str, step_number: int, current_user:
                 "message": "Coil not in use elsewhere" if all_unique else f"Duplicate work order found: {', '.join(duplicate_info)}"
             })
         
-        # Check 8: Coil NOT previously FG-labeled
+        # Check 9: Coil NOT previously FG-labeled
         existing_fg = await db.work_orders.find_one({
             "coil_id": wo.get("coil_id"),
             "fg_code": {"$exists": True, "$ne": None},
