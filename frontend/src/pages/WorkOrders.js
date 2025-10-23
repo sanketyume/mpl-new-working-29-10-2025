@@ -280,19 +280,37 @@ function WorkOrders() {
     }
   };
 
-  const openEditCoilModal = (workOrder) => {
-    setIsEditMode(true);
-    setNewCoil({
-      coil_id: workOrder.coil_id,
-      thickness: workOrder.coil?.thickness || '',
-      width: workOrder.coil?.width || '',
-      diameter: workOrder.coil?.diameter || '',
-      net_weight: workOrder.coil?.net_weight || '',
-      packing_style: workOrder.coil?.packing_style || '',
-      customer: workOrder.coil?.customer || '',
-      order_number: workOrder.coil?.order_number || ''
-    });
-    setShowCreateCoilModal(true);
+  const openEditCoilModal = async (workOrder) => {
+    setOpenDropdownId(null); // Close dropdown
+    
+    // Ask for password confirmation
+    const password = window.prompt('⚠️ You are about to edit coil data.\n\nPlease enter your password to confirm:');
+    
+    if (!password) {
+      toast.error('Password required to edit coil');
+      return;
+    }
+
+    // Verify password
+    try {
+      await axios.post(`${API}/auth/verify-password`, { password });
+      
+      // Password verified, open modal
+      setIsEditMode(true);
+      setNewCoil({
+        coil_id: workOrder.coil_id,
+        thickness: workOrder.coil?.thickness || '',
+        width: workOrder.coil?.width || '',
+        diameter: workOrder.coil?.diameter || '',
+        net_weight: workOrder.coil?.net_weight || '',
+        packing_style: workOrder.coil?.packing_style || '',
+        customer: workOrder.coil?.customer || '',
+        order_number: workOrder.coil?.order_number || ''
+      });
+      setShowCreateCoilModal(true);
+    } catch (error) {
+      toast.error('Invalid password. Access denied.');
+    }
   };
 
   const getStatusBadge = (status) => {
