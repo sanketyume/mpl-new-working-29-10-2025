@@ -451,19 +451,7 @@ function WorkOrders() {
                 {paginatedWorkOrders.map((wo) => (
                   <tr key={wo.id} data-testid={`work-order-row-${wo.coil_id}`}>
                     <td><strong>{wo.coil_id}</strong></td>
-                    <td>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                        <span>{wo.coil?.customer || '-'}</span>
-                        <button 
-                          onClick={() => openCustomerModal(wo)}
-                          style={{ fontSize: '0.75rem', padding: '0.25rem 0.5rem', cursor: 'pointer', background: wo.coil?.customer ? '#10B981' : '#F59E0B', color: 'white', border: 'none', borderRadius: '4px' }}
-                          title={wo.coil?.customer ? 'Edit customer & order' : 'Add customer & order'}
-                          data-testid={`edit-customer-${wo.coil_id}`}
-                        >
-                          {wo.coil?.customer ? '✏️' : '➕'}
-                        </button>
-                      </div>
-                    </td>
+                    <td>{wo.coil?.customer || '-'}</td>
                     <td>
                       {wo.packing_status === 'UNASSIGNED' ? (
                         <span className="badge badge-secondary">-</span>
