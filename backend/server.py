@@ -3760,9 +3760,13 @@ async def execute_step(step_data: StepExecution, current_user: Dict = Depends(ge
             error_message = (
                 "🚨 MANUAL ENTRY VALIDATION FAILED\n\n"
                 "The details you entered DO NOT MATCH the coil scanned in Step 3.\n\n"
+                f"📋 Step 3 Barcode Scanned: {barcode}\n"
+                f"Format: CoilID ThicknessXWidthXDiameter Weight\n"
+                f"        {scanned_coil_id} {scanned_thickness}X{scanned_width}X{match.group(4)} {match.group(5)}\n\n"
                 + "\n\n".join(validation_errors) +
                 "\n\n⚠️ ACTION REQUIRED:\n"
-                "Please cross-check what you wrote on the Metal Jacket manually and fix the errors above."
+                "Please cross-check what you wrote on the Metal Jacket manually.\n"
+                "Note: Width is the MIDDLE value in the barcode (ThicknessXWidthXDiameter)."
             )
             raise HTTPException(status_code=400, detail=error_message)
         
