@@ -2532,10 +2532,10 @@ async def get_fg_label(work_order_id: str, current_user: Dict = Depends(get_curr
             "message": "FG Label already generated. You can reprint or regenerate."
         }
     
-    # Get coil data
-    coil = wo.get("coil")
+    # Get coil data from Coils table (MS SQL schema - normalized)
+    coil = await db.coils.find_one({"coil_id": wo["coil_id"]})
     if not coil:
-        raise HTTPException(status_code=400, detail="Coil data not found in work order")
+        raise HTTPException(status_code=400, detail=f"Coil data not found for coil_id: {wo['coil_id']}")
     
     # Get Step 3 scan for coil barcode
     step3_scan = await db.scans.find_one({
