@@ -2922,32 +2922,22 @@ async def print_fg_label(work_order_id: str, current_user: Dict = Depends(get_cu
             "message": "Label sent to printer successfully"
         }
         
-        # Update print count and timestamp
-        await db.fg_labels.update_one(
-            {"work_order_id": work_order_id},
-            {
-                "$set": {
-                    "last_printed_at": datetime.now(timezone.utc).isoformat(),
-                    "last_printed_by": current_user["sub"]
-                },
-                "$inc": {"print_count": 1}
-            }
-        )
+        # Note: FGLabels table doesn't have print_count or last_printed columns
+        # Print history is tracked via audit log instead
         
         # Log audit
         await log_audit(
             current_user["sub"],
             "PRINT_FG_LABEL",
             "FG_LABEL",
-            fg_label["id"],
+            work_order_id,
             new_value={"fg_code": fg_label["fg_code"], "printer_job": printer_response["job_id"]}
         )
         
         return {
             "message": "FG Label printed successfully",
             "printer_response": printer_response,
-            "fg_code": fg_label["fg_code"],
-            "print_count": fg_label["print_count"] + 1
+            "fg_code": fg_label["fg_code"]
         }
         
     except Exception as e:
