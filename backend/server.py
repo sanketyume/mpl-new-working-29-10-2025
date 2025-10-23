@@ -6002,6 +6002,9 @@ async def delete_packing_style(style_id: str, current_user: Dict = Depends(requi
     if not existing:
         raise HTTPException(status_code=404, detail="Packing style not found")
     
+    await db.packing_styles.delete_one({"id": style_id})
+    await log_audit(current_user["sub"], "DELETE", "PACKING_STYLE", style_id, old_value=existing)
+    return {"message": "Packing style deleted"}
 
 
 # ===== AUDIT LOG ENDPOINTS (ISO 27001:2022 - A.8.15) =====
