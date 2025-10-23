@@ -4191,11 +4191,27 @@ async def execute_step(step_data: StepExecution, current_user: Dict = Depends(ge
             })
         
         # Check 7: Step 14 Manual entry completed
-        step14_execution = await db.step_executions.find_one({
+        step14_executions_list = await db.step_executions.find({
             "work_order_id": step_data.work_order_id,
-            "step_number": 14
-        })
-        manual_entry_ok = step14_execution is not None and "step_data" in step14_execution and "manual_data" in step14_execution["step_data"]
+            "step_number": 14,
+            "$or": [
+                {"is_superseded": False},
+                {"is_superseded": None}
+            ]
+        }).sort([("completed_at", -1)]).to_list(1)
+        
+        step14_execution = step14_executions_list[0] if step14_executions_list else None
+        
+        # Parse the JSON data field to check for manual_data
+        manual_entry_ok = False
+        if step14_execution and "data" in step14_execution:
+            import json
+            try:
+                data_obj = json.loads(step14_execution["data"]) if isinstance(step14_execution["data"], str) else step14_execution["data"]
+                manual_entry_ok = "input" in data_obj and "manual_data" in data_obj["input"]
+            except:
+                manual_entry_ok = False
+        
         all_passed = all_passed and manual_entry_ok
         validation_results.append({
             "check": "Step 14: Manual Entry Completed",
