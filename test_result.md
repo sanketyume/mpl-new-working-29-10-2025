@@ -494,6 +494,30 @@ backend:
       - working: "NA"
         agent: "main"
         comment: "Verify complete audit trail for entire packing cycle: (1) Check log_audit() function called for all critical actions, (2) Verify audit logs include: START_PACKING, EXECUTE_STEP (for each step), PAUSE_PACKING, RESUME_PACKING, ABORT_PACKING, COMPLETE_PACKING, SUPERVISOR_OVERRIDE, (3) Verify audit log fields: user_id, action, entity_type, entity_id, timestamp, old_value, new_value, ip_address, user_agent, (4) Query AuditLogs table and verify chronological sequence of events, (5) Verify audit trail can reconstruct complete packing history."
+  
+  - task: "Weighing Station Field Implementation (Step 4 & Step 20)"
+    implemented: true
+    working: "NA"
+    file: "/app/backend/server.py, /app/MSSQL_SCHEMA.sql, /app/ALTER_WEIGHTS_TABLE.sql"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: true
+    status_history:
+      - working: "NA"
+        agent: "main"
+        comment: "Implemented weighing_station field for weight measurements. Database: (1) Added weighing_station VARCHAR(50) column to Weights table, (2) Created index IX_Weights_WeighingStation for performance, (3) Updated MSSQL_SCHEMA.sql documentation. Backend Step 4: (1) Added validation to require weighing_station parameter, (2) Store weighing_station in weight record alongside NET weight, (3) Return weighing_station in response for display. Backend Step 20: (1) Added validation to require weighing_station parameter, (2) Store weighing_station in weight record alongside GROSS weight, (3) Return weighing_station in response. Testing needed: (1) Execute Step 4 with weighing_station='WS-1', verify stored in database, (2) Execute Step 20 with weighing_station='WS-2', verify stored in database, (3) Navigate back to Step 4/20, verify weighing_station displayed, (4) Verify weighing_station available for FG Label generation (Step 22) and reports."
+  
+  - task: "Station Reassignment Logic (Step 9 Validation)"
+    implemented: true
+    working: "NA"
+    file: "/app/backend/server.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: true
+    status_history:
+      - working: "NA"
+        agent: "main"
+        comment: "Station reassignment logic already implemented in Step 9. When operator scans a different station in Step 8 compared to Step 2, Step 9 validation: (1) Compares Step 2 station barcode vs Step 8 station barcode, (2) If different: releases old station (set to IDLE, clear work_order_id), locks new station (set to OCCUPIED, assign work_order_id), updates work order assigned_station field, logs station reassignment in audit trail, (3) If same: no action needed (station already locked). Testing needed: (1) Start packing at Station A (Step 2), (2) In Step 8, scan different Station B barcode, (3) Execute Step 9 validation, verify Station A released and Station B locked, (4) Verify work_order.assigned_station updated to Station B, (5) Verify audit log shows STATION_REASSIGNMENT action."
 
   - task: "Role-Based Access Control for Packing Operations"
     implemented: true
