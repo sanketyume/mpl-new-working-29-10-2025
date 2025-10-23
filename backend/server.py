@@ -13,6 +13,7 @@ import jwt
 import bcrypt
 import hashlib
 import base64
+import json
 from enum import Enum
 from config import WEIGHT_TOLERANCE, BARCODE_UNIQUENESS, STATION_LOCKING, MULTI_SCAN_STEPS, SUPERVISOR_PIN
 from database import get_database, close_database
