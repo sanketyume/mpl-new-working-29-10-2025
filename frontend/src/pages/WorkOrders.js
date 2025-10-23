@@ -20,6 +20,7 @@ function WorkOrders() {
   const [showAssignModal, setShowAssignModal] = useState(false);
   const [showWeightModal, setShowWeightModal] = useState(false);
   const [showCreateCoilModal, setShowCreateCoilModal] = useState(false);
+  const [isEditMode, setIsEditMode] = useState(false);
   const [showCustomerModal, setShowCustomerModal] = useState(false);
   const [selectedMPL, setSelectedMPL] = useState('MPL1');
   const [currentPage, setCurrentPage] = useState(1);
