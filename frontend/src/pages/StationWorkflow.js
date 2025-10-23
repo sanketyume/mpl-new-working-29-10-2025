@@ -423,6 +423,18 @@ function StationWorkflow() {
         toast.error('Step 10 requires minimum 2 photos: (1) OD on coil + (2) ID on board');
         return;
       }
+      
+      // Step 17 requires minimum 2 photos (jacket label + OD on coil)
+      if (currentStep === 17 && uploadedPhotos.length < 2) {
+        toast.error('Step 17 requires minimum 2 photos: (1) Jacket label + (2) OD on coil');
+        return;
+      }
+      
+      // Step 26 requires minimum 1 photo (FG label on coil)
+      if (currentStep === 26 && uploadedPhotos.length < 1) {
+        toast.error('Step 26 requires minimum 1 photo of complete packaged coil with FG label visible');
+        return;
+      }
     }
 
     if (step.type === 'manual_entry') {
