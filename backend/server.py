@@ -3307,27 +3307,33 @@ async def execute_step(step_data: StepExecution, current_user: Dict = Depends(ge
                 "message": "Prerequisites missing (Step 3 scan or Step 8 tri-scan incomplete)"
             })
         
-        # Check 7: Barcode uniqueness (plant-wide)
+        # Check 7: Barcode uniqueness (plant-wide) - Check only COIL ID, not full barcodes
         if tri_scan_ok and step3_scan:
-            # Check if any of the LATEST scanned barcodes are duplicates (excluding this work order)
+            # Extract coil ID from scanned barcodes and check if it's being packed elsewhere
             all_unique = True
             duplicate_info = []
             
-            # Use only the latest scan of each type to avoid checking old/deleted scans
-            scans_to_check = step8_scans + [step3_scan]  # step8_scans already deduplicated
+            # Extract coil ID from Step 3 barcode (format: "CoilID ThicknessXWidthXDiameter Weight")
+            coil_id = wo.get("coil_id")
             
-            for scan in scans_to_check:
-                is_unique = await check_barcode_uniqueness(scan["barcode"], "COIL", step_data.work_order_id)
-                if not is_unique:
+            if coil_id:
+                # Check if this coil ID is being used in ANY OTHER work order (not this one)
+                other_active_wo = await db.work_orders.find_one({
+                    "coil_id": coil_id,
+                    "packing_status": {"$in": ["IN_PROGRESS", "PAUSED"]},
+                    "id": {"$ne": step_data.work_order_id}
+                })
+                
+                if other_active_wo:
                     all_unique = False
-                    duplicate_info.append(f"{scan['scan_type']}: {scan['barcode'][:20]}...")
+                    duplicate_info.append(f"Coil {coil_id} in use at {other_active_wo.get('assigned_mpl')}-{other_active_wo.get('assigned_station')}")
             
             uniqueness_ok = all_unique
             all_passed = all_passed and uniqueness_ok
             validation_results.append({
-                "check": "Barcode Uniqueness (Plant-Wide, 2-Day Window)",
+                "check": "Barcode Uniqueness (Plant-Wide)",
                 "passed": uniqueness_ok,
-                "message": "All barcodes unique" if uniqueness_ok else f"Duplicates found: {', '.join(duplicate_info)}"
+                "message": "Coil not in use elsewhere" if uniqueness_ok else f"Duplicates found: {', '.join(duplicate_info)}"
             })
         else:
             # Skip uniqueness check if prerequisites not met
