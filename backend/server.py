@@ -2645,9 +2645,23 @@ async def get_fg_label(work_order_id: str, current_user: Dict = Depends(get_curr
     existing_label = await db.fg_labels.find_one({"work_order_id": work_order_id}, {"_id": 0})
     
     if existing_label:
+        # Enrich with data from Coils table for display
+        coil = await db.coils.find_one({"coil_id": wo["coil_id"]})
+        enriched_label = {
+            **existing_label,
+            "fg_code": existing_label.get("fg_label_number"),  # Map to frontend expectation
+            "customer": coil.get("customer") if coil else None,
+            "order_number": coil.get("order_number") if coil else None,
+            "thickness": float(coil.get("thickness")) if coil and coil.get("thickness") else existing_label.get("id_value"),
+            "width": float(coil.get("width")) if coil and coil.get("width") else None,
+            "diameter": float(coil.get("diameter")) if coil and coil.get("diameter") else existing_label.get("od"),
+            "mpl": wo.get("assigned_mpl"),
+            "station": wo.get("assigned_station"),
+            "operator_id": wo.get("started_by")
+        }
         return {
             "exists": True,
-            "label": existing_label,
+            "label": enriched_label,
             "message": "FG Label already generated. You can reprint or regenerate."
         }
     
