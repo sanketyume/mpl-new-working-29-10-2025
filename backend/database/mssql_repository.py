@@ -221,12 +221,22 @@ class SQLCursorWrapper:
             try:
                 cursor = conn.cursor(as_dict=True)
                 
-                # Debug logging for Step 14 queries
-                if "StepExecutions" in self.sql_final and "step_number" in self.sql_final:
+                # Debug logging for SQL queries
+                if "is_superseded" in self.sql_final or ("StepExecutions" in self.sql_final and "step_number" in self.sql_final):
+                    print(f"[DEBUG MSSQL] Table query detected")
                     print(f"[DEBUG MSSQL] Final SQL: {self.sql_final}")
                     print(f"[DEBUG MSSQL] Final params: {tuple(self.param_values)}")
+                    print(f"[DEBUG MSSQL] Param count in SQL: {self.sql_final.count('%s')}")
+                    print(f"[DEBUG MSSQL] Param values count: {len(self.param_values)}")
                 
-                cursor.execute(self.sql_final, tuple(self.param_values))
+                try:
+                    cursor.execute(self.sql_final, tuple(self.param_values))
+                except Exception as e:
+                    print(f"[ERROR MSSQL] SQL execution failed!")
+                    print(f"[ERROR MSSQL] SQL: {self.sql_final}")
+                    print(f"[ERROR MSSQL] Params: {tuple(self.param_values)}")
+                    print(f"[ERROR MSSQL] Error: {e}")
+                    raise
                 rows = cursor.fetchall()
                 
                 # Debug logging for Step 14 results
