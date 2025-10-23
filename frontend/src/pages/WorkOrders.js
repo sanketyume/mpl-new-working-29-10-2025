@@ -246,6 +246,27 @@ function WorkOrders() {
     }
   };
 
+  const openCustomerModal = (workOrder) => {
+    setSelectedWorkOrder(workOrder);
+    setCustomerData({
+      customer: workOrder.coil?.customer || '',
+      order_number: workOrder.coil?.order_number || ''
+    });
+    setShowCustomerModal(true);
+  };
+
+  const updateCustomerData = async () => {
+    try {
+      await axios.put(`${API}/coils/${selectedWorkOrder.coil_id}/customer`, customerData);
+      toast.success('Customer & Order details updated');
+      setShowCustomerModal(false);
+      fetchWorkOrders();
+      fetchCoils();
+    } catch (error) {
+      toast.error(error.response?.data?.detail || 'Failed to update customer data');
+    }
+  };
+
   const getStatusBadge = (status) => {
     const badges = {
       UNASSIGNED: 'badge badge-secondary',
