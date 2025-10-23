@@ -1630,6 +1630,37 @@ function StationWorkflow() {
 
               {step?.type === 'weight' && (
                 <div>
+                  {/* NEW: Weighing Station Selector */}
+                  <div style={{ marginBottom: '1.5rem' }}>
+                    <Label htmlFor="weighing-station-select">Weighing Station *</Label>
+                    <select
+                      id="weighing-station-select"
+                      value={weighingStation}
+                      onChange={(e) => setWeighingStation(e.target.value)}
+                      data-testid="weighing-station-select"
+                      style={{
+                        width: '100%',
+                        padding: '0.625rem',
+                        borderRadius: '6px',
+                        border: '1px solid #D1D5DB',
+                        fontSize: '0.875rem',
+                        marginTop: '0.5rem',
+                        background: 'white',
+                        cursor: 'pointer'
+                      }}
+                    >
+                      <option value="">Select Weighing Station</option>
+                      {WEIGHING_STATIONS.map(ws => (
+                        <option key={ws} value={ws}>{ws}</option>
+                      ))}
+                    </select>
+                    {weighingStation && (
+                      <div style={{ marginTop: '0.5rem', fontSize: '0.75rem', color: '#10B981', fontWeight: 600 }}>
+                        ✓ Station selected: {weighingStation}
+                      </div>
+                    )}
+                  </div>
+                  
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.5rem' }}>
                     <Label htmlFor="weight-input">Enter Weight (tons)</Label>
                     {weightValue && stepData.weights.find(w => w.weight_type === step.weightType) && (
