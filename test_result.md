@@ -476,6 +476,9 @@ backend:
       - working: "NA"
         agent: "main"
         comment: "🔍 ROOT CAUSE IDENTIFIED: Step 16 validation query for Step 14 completion was using inconsistent pattern '$or: [is_superseded: False, is_superseded: None]' instead of standard pattern 'is_superseded: {$ne: True}' used everywhere else in codebase. This caused query to miss records in MS SQL database. APPLIED FIX: Updated Step 16 validation query at line 4195 to use standard pattern 'is_superseded: {$ne: True}' matching all other queries. This pattern correctly matches records where is_superseded is False, None/NULL, or doesn't exist. Backend restarted successfully. Ready for testing to verify Step 14 completion detection now works in Step 16 validation."
+      - working: "NA"
+        agent: "main"
+        comment: "🔍 DEEPER ROOT CAUSE IDENTIFIED: MS SQL query translator was not handling NULL values correctly for $ne operator. In SQL, 'NULL != value' returns NULL (not TRUE), so records with is_superseded=NULL were not being matched. Database inspection showed Step 14 record exists with is_superseded=0 (FALSE) and correct manual_data structure. APPLIED COMPREHENSIVE FIX: Updated mssql_repository.py QueryTranslator line 58-60 to handle $ne True specially: changed from 'is_superseded != 1' to '(is_superseded != 1 OR is_superseded IS NULL)'. This ensures query matches records where is_superseded is 0 (FALSE), 1 (TRUE when negated), or NULL. Backend restarted successfully. Ready for final testing."
 
   - task: "Database Integrity - No NULL Values Verification"
     implemented: true
