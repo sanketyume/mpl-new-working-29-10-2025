@@ -1,10 +1,10 @@
 {
-  "timestamp": "2025-10-23T13:29:32.374215",
+  "timestamp": "2025-10-23T13:30:48.727285",
   "test_type": "FG_Label_Generation_MS_SQL_Schema_Fix",
   "summary": {
-    "tests_run": 5,
-    "tests_passed": 4,
-    "success_rate": 80.0,
+    "tests_run": 26,
+    "tests_passed": 10,
+    "success_rate": 38.46153846153847,
     "overall_success": false
   },
   "detailed_results": [
@@ -17,7 +17,7 @@
       "success": true,
       "user_role": null,
       "response_data": {
-        "access_token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJhZG1pbi0wMDEiLCJ1c2VybmFtZSI6ImFkbWluIiwicm9sZSI6IkFETUlOIiwiZXhwIjoxNzYxMzEyNTY1fQ.kFmFLlJu4dFwhQb6n3rCm-sqlbDZbllJG2LUWI-PsMs",
+        "access_token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJhZG1pbi0wMDEiLCJ1c2VybmFtZSI6ImFkbWluIiwicm9sZSI6IkFETUlOIiwiZXhwIjoxNzYxMzEyNTg4fQ.e8McSJ-fcDi8aImh7XeMPQ-AjxsLCfJs65zMx7-W7r8",
         "token_type": "bearer",
         "user": {
           "id": "admin-001",
@@ -25,7 +25,7 @@
           "role": "ADMIN",
           "full_name": "System Administrator",
           "status": "ACTIVE",
-          "created_at": "2025-10-23T13:29:25.779016Z",
+          "created_at": "2025-10-23T13:29:48.041323Z",
           "last_login": null
         }
       }
@@ -39,8 +39,8 @@
       "success": true,
       "user_role": "admin",
       "response_data": {
-        "message": "Coil FG26165 created successfully",
-        "coil_id": "FG26165"
+        "message": "Coil FG26188 created successfully",
+        "coil_id": "FG26188"
       }
     },
     {
@@ -740,6 +740,39 @@
             "order_number": "ORD-2024-1005",
             "created_at": "2025-10-22T13:24:53.838836",
             "updated_at": "2025-10-22T15:03:39.540741"
+          }
+        },
+        {
+          "id": "4fbe1cf3-b661-40d5-b90f-d374facdfa64",
+          "coil_id": "FG26188",
+          "assigned_mpl": "MPL1",
+          "assigned_station": null,
+          "packing_status": "NOT_STARTED",
+          "current_step": 0,
+          "assigned_by": "admin-001",
+          "assigned_at": "2025-10-23T13:29:50.981059",
+          "started_at": null,
+          "completed_at": null,
+          "operator_id": null,
+          "shift_name": null,
+          "shift_id": null,
+          "fg_code": null,
+          "created_at": "2025-10-23T13:29:50.981113",
+          "updated_at": "2025-10-23T13:29:50.981115",
+          "coil": {
+            "id": "aaa15d17-b72e-4eba-b5fa-2e3d53f5bf66",
+            "coil_id": "FG26188",
+            "mes_status": "ZA",
+            "thickness": 3.6,
+            "width": 1250.0,
+            "diameter": 1500.0,
+            "net_weight": 23.6,
+            "gross_weight": null,
+            "packing_style": "DOM1",
+            "customer": "ACME Steel Corp",
+            "order_number": "ORD-2024-FG001",
+            "created_at": "2025-10-23T13:29:48.367847",
+            "updated_at": "2025-10-23T13:29:48.367850"
           }
         },
         {
@@ -1537,9 +1570,251 @@
       ]
     },
     {
-      "name": "Start Packing",
+      "name": "Start Packing at MPS5",
       "method": "POST",
       "endpoint": "packing/start",
+      "expected_status": 200,
+      "actual_status": 400,
+      "success": false,
+      "user_role": "admin",
+      "response_data": null
+    },
+    {
+      "name": "Start Packing at MPS6",
+      "method": "POST",
+      "endpoint": "packing/start",
+      "expected_status": 200,
+      "actual_status": 200,
+      "success": true,
+      "user_role": "admin",
+      "response_data": {
+        "message": "Packing started",
+        "current_step": 3,
+        "mpl": "MPL1",
+        "station": "MPS6"
+      }
+    },
+    {
+      "name": "Execute Step 3 - Scan Coil",
+      "method": "POST",
+      "endpoint": "packing/execute-step",
+      "expected_status": 200,
+      "actual_status": 200,
+      "success": true,
+      "user_role": "admin",
+      "response_data": {
+        "message": "Step 3 completed",
+        "next_step": 4,
+        "completed": false,
+        "warnings": null
+      }
+    },
+    {
+      "name": "Execute Step 4 - Net Weight",
+      "method": "POST",
+      "endpoint": "packing/execute-step",
+      "expected_status": 200,
+      "actual_status": 200,
+      "success": true,
+      "user_role": "admin",
+      "response_data": {
+        "weighing_station": "WS-1",
+        "net_weight": 23.6,
+        "message": "Step 4 completed",
+        "next_step": 5,
+        "completed": false,
+        "warnings": null
+      }
+    },
+    {
+      "name": "Execute Step 5",
+      "method": "POST",
+      "endpoint": "packing/execute-step",
+      "expected_status": 200,
+      "actual_status": 200,
+      "success": true,
+      "user_role": "admin",
+      "response_data": {
+        "message": "Step 5 completed",
+        "next_step": 6,
+        "completed": false,
+        "warnings": null
+      }
+    },
+    {
+      "name": "Execute Step 6",
+      "method": "POST",
+      "endpoint": "packing/execute-step",
+      "expected_status": 200,
+      "actual_status": 200,
+      "success": true,
+      "user_role": "admin",
+      "response_data": {
+        "message": "Step 6 completed",
+        "next_step": 7,
+        "completed": false,
+        "warnings": null
+      }
+    },
+    {
+      "name": "Execute Step 7",
+      "method": "POST",
+      "endpoint": "packing/execute-step",
+      "expected_status": 200,
+      "actual_status": 200,
+      "success": true,
+      "user_role": "admin",
+      "response_data": {
+        "message": "Step 7 completed",
+        "next_step": 8,
+        "completed": false,
+        "warnings": null
+      }
+    },
+    {
+      "name": "Execute Step 9",
+      "method": "POST",
+      "endpoint": "packing/execute-step",
+      "expected_status": 200,
+      "actual_status": 400,
+      "success": false,
+      "user_role": "admin",
+      "response_data": null
+    },
+    {
+      "name": "Execute Step 10",
+      "method": "POST",
+      "endpoint": "packing/execute-step",
+      "expected_status": 200,
+      "actual_status": 400,
+      "success": false,
+      "user_role": "admin",
+      "response_data": null
+    },
+    {
+      "name": "Execute Step 11",
+      "method": "POST",
+      "endpoint": "packing/execute-step",
+      "expected_status": 200,
+      "actual_status": 400,
+      "success": false,
+      "user_role": "admin",
+      "response_data": null
+    },
+    {
+      "name": "Execute Step 12",
+      "method": "POST",
+      "endpoint": "packing/execute-step",
+      "expected_status": 200,
+      "actual_status": 400,
+      "success": false,
+      "user_role": "admin",
+      "response_data": null
+    },
+    {
+      "name": "Execute Step 13",
+      "method": "POST",
+      "endpoint": "packing/execute-step",
+      "expected_status": 200,
+      "actual_status": 400,
+      "success": false,
+      "user_role": "admin",
+      "response_data": null
+    },
+    {
+      "name": "Execute Step 14 - Manual Data Entry",
+      "method": "POST",
+      "endpoint": "packing/execute-step",
+      "expected_status": 200,
+      "actual_status": 400,
+      "success": false,
+      "user_role": "admin",
+      "response_data": null
+    },
+    {
+      "name": "Execute Step 16",
+      "method": "POST",
+      "endpoint": "packing/execute-step",
+      "expected_status": 200,
+      "actual_status": 400,
+      "success": false,
+      "user_role": "admin",
+      "response_data": null
+    },
+    {
+      "name": "Execute Step 17",
+      "method": "POST",
+      "endpoint": "packing/execute-step",
+      "expected_status": 200,
+      "actual_status": 400,
+      "success": false,
+      "user_role": "admin",
+      "response_data": null
+    },
+    {
+      "name": "Execute Step 18",
+      "method": "POST",
+      "endpoint": "packing/execute-step",
+      "expected_status": 200,
+      "actual_status": 400,
+      "success": false,
+      "user_role": "admin",
+      "response_data": null
+    },
+    {
+      "name": "Execute Step 19",
+      "method": "POST",
+      "endpoint": "packing/execute-step",
+      "expected_status": 200,
+      "actual_status": 400,
+      "success": false,
+      "user_role": "admin",
+      "response_data": null
+    },
+    {
+      "name": "Execute Step 21",
+      "method": "POST",
+      "endpoint": "packing/execute-step",
+      "expected_status": 200,
+      "actual_status": 400,
+      "success": false,
+      "user_role": "admin",
+      "response_data": null
+    },
+    {
+      "name": "FG Label Preview",
+      "method": "GET",
+      "endpoint": "packing/fg-label/4fbe1cf3-b661-40d5-b90f-d374facdfa64",
+      "expected_status": 200,
+      "actual_status": 400,
+      "success": false,
+      "user_role": "admin",
+      "response_data": null
+    },
+    {
+      "name": "FG Label Generation",
+      "method": "POST",
+      "endpoint": "packing/fg-label/generate/4fbe1cf3-b661-40d5-b90f-d374facdfa64",
+      "expected_status": 200,
+      "actual_status": 400,
+      "success": false,
+      "user_role": "admin",
+      "response_data": null
+    },
+    {
+      "name": "FG Label Retrieval",
+      "method": "GET",
+      "endpoint": "fg-labels/work-order/4fbe1cf3-b661-40d5-b90f-d374facdfa64",
+      "expected_status": 200,
+      "actual_status": 404,
+      "success": false,
+      "user_role": "admin",
+      "response_data": null
+    },
+    {
+      "name": "Execute Step 22 - Generate FG Label",
+      "method": "POST",
+      "endpoint": "packing/execute-step",
       "expected_status": 200,
       "actual_status": 400,
       "success": false,
