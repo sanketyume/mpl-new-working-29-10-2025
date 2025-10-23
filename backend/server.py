@@ -2761,27 +2761,37 @@ async def generate_fg_label(work_order_id: str, regenerate: bool = False, curren
         is_unique = await check_barcode_uniqueness(fg_code, "FG", work_order_id)
     
     # Create FG label record
+    # Note: MS SQL FGLabels schema only has specific columns
+    # Additional data (customer, order, thickness, etc.) comes from Coils/WorkOrders tables
     fg_label = {
-        "id": str(uuid.uuid4()),
         "work_order_id": work_order_id,
-        "fg_code": fg_code,
+        "fg_label_number": fg_code,  # MS SQL column name is fg_label_number not fg_code
         "coil_id": label_data["coil_id"],
+        "net_weight": float(label_data["net_weight"]),
+        "gross_weight": float(label_data["gross_weight"]),
+        "od": float(label_data["diameter"]) if label_data.get("diameter") else None,  # OD = Outer Diameter
+        "id_value": float(label_data["thickness"]) if label_data.get("thickness") else None,  # ID = Inner Diameter/Thickness
+        "packing_style_code": label_data.get("packing_style"),
+        "generated_by": current_user["sub"],
+        "printed": False
+    }
+    
+    # For display purposes, keep the full label data (not saved to FGLabels table)
+    fg_label_display = {
+        **fg_label,
+        "fg_code": fg_code,  # For frontend compatibility
         "customer": label_data.get("customer"),
         "order_number": label_data.get("order_number"),
         "thickness": label_data["thickness"],
         "width": label_data["width"],
         "diameter": label_data["diameter"],
-        "net_weight": label_data["net_weight"],
-        "gross_weight": label_data["gross_weight"],
-        "net_weighing_station": label_data.get("net_weighing_station"),  # NEW: Weighing station for NET weight
-        "gross_weighing_station": label_data.get("gross_weighing_station"),  # NEW: Weighing station for GROSS weight
+        "net_weighing_station": label_data.get("net_weighing_station"),
+        "gross_weighing_station": label_data.get("gross_weighing_station"),
         "coil_barcode": label_data["coil_barcode"],
         "jacket_barcode": label_data.get("jacket_barcode"),
         "mpl": label_data["mpl"],
         "station": label_data["station"],
-        "packing_style": label_data["packing_style"],
         "operator_id": label_data["operator_id"],
-        "created_by": current_user["sub"],
         "created_at": datetime.now(timezone.utc).isoformat(),
         "print_count": 0,
         "last_printed_at": None
