@@ -514,20 +514,7 @@ function WorkOrders() {
                     <td>{wo.coil?.thickness}mm</td>
                     <td>{wo.coil?.width}mm</td>
                     <td>{wo.coil?.diameter}mm</td>
-                    <td>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                        {wo.coil?.net_weight}t
-                        {(wo.packing_status === 'NOT_STARTED' || wo.packing_status === 'UNASSIGNED' || wo.packing_status === 'PAUSED') && (
-                          <button 
-                            onClick={() => openWeightModal(wo)}
-                            style={{ fontSize: '0.75rem', padding: '0.25rem 0.5rem', cursor: 'pointer', background: '#4A90E2', color: 'white', border: 'none', borderRadius: '4px' }}
-                            data-testid={`update-weight-${wo.coil_id}`}
-                          >
-                            Update
-                          </button>
-                        )}
-                      </div>
-                    </td>
+                    <td>{wo.coil?.net_weight}t</td>
                     <td>
                       {fgLabels[wo.id] ? (
                         <span style={{ 
