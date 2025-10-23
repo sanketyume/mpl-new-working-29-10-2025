@@ -5206,15 +5206,60 @@ async def abort_packing(work_order_id: str, reason: str, current_user: Dict = De
 
 @api_router.post("/packing/upload-photo/{work_order_id}")
 async def upload_photo(work_order_id: str, step_number: int, file: UploadFile = File(...), current_user: Dict = Depends(get_current_user)):
+    from PIL import Image
+    import io
+    
     # Create uploads directory
     upload_dir = Path("/app/uploads")
     upload_dir.mkdir(exist_ok=True)
     
-    # Read file and calculate hash
+    # Read file contents
     contents = await file.read()
+    
+    # Compress image using Pillow for near-lossless quality with smaller size
+    try:
+        # Open image from bytes
+        image = Image.open(io.BytesIO(contents))
+        
+        # Convert to RGB if necessary (handle PNG with transparency, etc.)
+        if image.mode in ('RGBA', 'LA', 'P'):
+            # Create white background for transparency
+            background = Image.new('RGB', image.size, (255, 255, 255))
+            if image.mode == 'P':
+                image = image.convert('RGBA')
+            background.paste(image, mask=image.split()[-1] if image.mode in ('RGBA', 'LA') else None)
+            image = background
+        elif image.mode != 'RGB':
+            image = image.convert('RGB')
+        
+        # Compress and save to bytes
+        compressed_io = io.BytesIO()
+        image.save(
+            compressed_io,
+            format='JPEG',
+            quality=90,  # High quality, near-lossless
+            optimize=True,  # Enable optimization for smaller size
+            progressive=True  # Progressive JPEG for faster loading
+        )
+        compressed_contents = compressed_io.getvalue()
+        
+        # Calculate size reduction
+        original_size = len(contents)
+        compressed_size = len(compressed_contents)
+        reduction_percent = ((original_size - compressed_size) / original_size) * 100
+        print(f"[INFO] Image compressed: {original_size} bytes → {compressed_size} bytes ({reduction_percent:.1f}% reduction)")
+        
+        # Use compressed image
+        contents = compressed_contents
+        
+    except Exception as e:
+        print(f"[WARNING] Image compression failed: {e}, using original")
+        # Fall back to original if compression fails
+    
+    # Calculate hash of final (compressed) image
     file_hash = hashlib.sha256(contents).hexdigest()
     
-    # Save file
+    # Save compressed file
     filename = f"{work_order_id}_step{step_number}_{datetime.now(timezone.utc).timestamp()}.jpg"
     file_path = upload_dir / filename
     with open(file_path, "wb") as f:
