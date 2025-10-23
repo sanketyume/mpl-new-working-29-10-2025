@@ -536,6 +536,7 @@ function StationWorkflow() {
       // Clear inputs
       setScanValue('');
       setWeightValue('');
+      setWeighingStation(''); // NEW: Clear weighing station
       setPhotoFiles([]);
       setMultiScans([]);
       setCurrentScanIndex(0);
