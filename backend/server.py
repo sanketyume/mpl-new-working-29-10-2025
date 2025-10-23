@@ -2801,7 +2801,7 @@ async def generate_fg_label(work_order_id: str, regenerate: bool = False, curren
     if regenerate and existing_label:
         await db.fg_labels.delete_one({"work_order_id": work_order_id})
     
-    # Save new label
+    # Save new label (only MS SQL schema fields)
     await db.fg_labels.insert_one(fg_label)
     
     # Update work order with FG code
@@ -2815,13 +2815,13 @@ async def generate_fg_label(work_order_id: str, regenerate: bool = False, curren
         current_user["sub"],
         "GENERATE_FG_LABEL" if not regenerate else "REGENERATE_FG_LABEL",
         "FG_LABEL",
-        fg_label["id"],
+        work_order_id,
         new_value={"fg_code": fg_code, "coil_id": label_data["coil_id"]}
     )
     
     return {
         "message": "FG Label generated successfully",
-        "fg_label": fg_label
+        "fg_label": fg_label_display  # Return full display version for frontend
     }
 
 @api_router.post("/packing/fg-label/print/{work_order_id}")
