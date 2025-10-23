@@ -479,6 +479,9 @@ backend:
       - working: "NA"
         agent: "main"
         comment: "🔍 DEEPER ROOT CAUSE IDENTIFIED: MS SQL query translator was not handling NULL values correctly for $ne operator. In SQL, 'NULL != value' returns NULL (not TRUE), so records with is_superseded=NULL were not being matched. Database inspection showed Step 14 record exists with is_superseded=0 (FALSE) and correct manual_data structure. APPLIED COMPREHENSIVE FIX: Updated mssql_repository.py QueryTranslator line 58-60 to handle $ne True specially: changed from 'is_superseded != 1' to '(is_superseded != 1 OR is_superseded IS NULL)'. This ensures query matches records where is_superseded is 0 (FALSE), 1 (TRUE when negated), or NULL. Backend restarted successfully. Ready for final testing."
+      - working: "NA"
+        agent: "main"
+        comment: "🔧 CRITICAL BUG FIX - SQL Parameter Mismatch: User testing revealed 500 Internal Server Error caused by 'IndexError: tuple index out of range' in pymssql parameter substitution. Root cause: Previous fix '(is_superseded != :param OR is_superseded IS NULL)' created SQL with 2 conditions but only 1 parameter, causing mismatch when converting to %s placeholders. CORRECTED FIX: Changed to 'COALESCE(is_superseded, 0) != :param' which uses COALESCE to treat NULL as 0 (FALSE), matching records where is_superseded is 0, NULL, or doesn't exist - all while using only 1 parameter. This approach is cleaner, more efficient, and matches SQL best practices. Backend restarted. Ready for validation testing."
 
   - task: "Database Integrity - No NULL Values Verification"
     implemented: true
