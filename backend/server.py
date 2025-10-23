@@ -4130,6 +4130,11 @@ async def execute_step(step_data: StepExecution, current_user: Dict = Depends(ge
         if gross_weight <= 0:
             raise HTTPException(status_code=400, detail="Gross weight must be > 0")
         
+        if "weighing_station" not in step_data.data or not step_data.data["weighing_station"]:
+            raise HTTPException(status_code=400, detail="Weighing station is required. Please select a weighing station.")
+        
+        weighing_station = step_data.data["weighing_station"]
+        
         # Get net weight from Step 4
         net_weight_record = await db.weights.find_one({
             "work_order_id": step_data.work_order_id,
@@ -4162,12 +4167,13 @@ async def execute_step(step_data: StepExecution, current_user: Dict = Depends(ge
             "weight_type": "GROSS"
         })
         
-        # Store gross weight (MS SQL schema: id, work_order_id, weight_type, weight_value, captured_at, operator_id)
+        # Store gross weight (MS SQL schema: id, work_order_id, weight_type, weight_value, weighing_station, captured_at, operator_id)
         weight_doc = {
             "id": str(uuid.uuid4()),
             "work_order_id": step_data.work_order_id,
             "weight_type": "GROSS",
             "weight_value": gross_weight,
+            "weighing_station": weighing_station,  # NEW: Track which station was used for weighing
             "captured_at": datetime.now(timezone.utc).isoformat(),
             "operator_id": current_user["sub"]  # Use authenticated user
         }
@@ -4188,6 +4194,7 @@ async def execute_step(step_data: StepExecution, current_user: Dict = Depends(ge
         response_data["gross_weight"] = gross_weight
         response_data["net_weight"] = net_weight
         response_data["weight_difference"] = gross_weight - net_weight
+        response_data["weighing_station"] = weighing_station
     
     # ===== STEP 21-22: Manual operations and FG generation =====
     elif step_data.step_number in [21, 22]:
