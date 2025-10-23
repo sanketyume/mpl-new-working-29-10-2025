@@ -167,11 +167,9 @@ function StationWorkflow() {
         }
       }
       
-      // For photo steps (Steps 10, 17, 26), show uploaded photos
-      if (step && step.type === 'photo' && data.photos && data.photos.length > 0) {
-        setUploadedPhotos(data.photos);
-        toast.info(`Previously uploaded photos loaded (${data.photos.length})`, { autoClose: 2000 });
-      }
+      // For photo steps (Steps 10, 17, 26), photos are loaded by fetchPhotosForStep()
+      // which is called in a separate useEffect (line 272-276)
+      // No action needed here to prevent race conditions
       
       // For manual entry step (Step 14), populate manual data
       if (step && step.type === 'manual_entry' && data.manual_data) {
