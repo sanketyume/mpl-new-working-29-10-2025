@@ -172,13 +172,19 @@ function StationWorkflow() {
       // No action needed here to prevent race conditions
       
       // For manual entry step (Step 14), populate manual data
-      if (step && step.type === 'manual_entry' && data.manual_data) {
-        setManualData({
-          coilNo: data.manual_data.coilNo || '',
-          thickness: data.manual_data.thickness || '',
-          width: data.manual_data.width || ''
-        });
-        toast.info('Previously saved manual data loaded', { autoClose: 2000 });
+      if (step && step.type === 'manual_entry') {
+        console.log('[DEBUG] Step 14 - data.manual_data:', data.manual_data);
+        if (data.manual_data) {
+          setManualData({
+            coilNo: data.manual_data.coilNo || '',
+            thickness: data.manual_data.thickness || '',
+            width: data.manual_data.width || ''
+          });
+          toast.info('Previously saved manual data loaded', { autoClose: 2000 });
+        } else {
+          console.log('[WARNING] Step 14 - No manual_data found in response');
+          // Keep empty state (already cleared at the beginning)
+        }
       }
       
       // For validation steps (Steps 9, 16, 24), no data to load but can re-validate
