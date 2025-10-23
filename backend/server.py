@@ -3175,17 +3175,22 @@ async def execute_step(step_data: StepExecution, current_user: Dict = Depends(ge
                 # Add warning to response (will be shown to user as info)
                 warnings.append(station_change_message)
         
-        # VALIDATE: Station is locked to this session
-        station = await db.stations.find_one({
-            "mpl": wo.get("assigned_mpl"),
-            "station_code": wo.get("assigned_station")
-        })
-        
-        if not station or station.get("current_work_order_id") != step_data.work_order_id:
-            raise HTTPException(
-                status_code=400,
-                detail=f"🚨 STATION NOT LOCKED\n\nStation {wo.get('assigned_mpl')}-{wo.get('assigned_station')} is not locked to this session.\n\nConflicting session detected."
-            )
+        # CHECK: Current assigned station lock status (informational only if station changed)
+        if not station_change_detected:
+            # Only validate lock if station hasn't changed
+            station = await db.stations.find_one({
+                "mpl": wo.get("assigned_mpl"),
+                "station_code": wo.get("assigned_station")
+            })
+            
+            if not station or station.get("current_work_order_id") != step_data.work_order_id:
+                raise HTTPException(
+                    status_code=400,
+                    detail=f"🚨 STATION NOT LOCKED\n\nStation {wo.get('assigned_mpl')}-{wo.get('assigned_station')} is not locked to this session.\n\nConflicting session detected."
+                )
+        else:
+            # Station changed - skip lock validation, will be handled in Step 9
+            pass
         
         # Delete any existing scans for Step 8 to prevent duplicates
         await db.scans.delete_many({
