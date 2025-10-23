@@ -2647,17 +2647,49 @@ async def get_fg_label(work_order_id: str, current_user: Dict = Depends(get_curr
     if existing_label:
         # Enrich with data from Coils table for display
         coil = await db.coils.find_one({"coil_id": wo["coil_id"]})
+        
+        # Get net and gross weight records for display
+        net_weight_record = await db.weights.find_one({
+            "work_order_id": work_order_id,
+            "weight_type": "NET"
+        })
+        gross_weight_record = await db.weights.find_one({
+            "work_order_id": work_order_id,
+            "weight_type": "GROSS"
+        })
+        
+        # Get Step 3 scan for coil barcode
+        step3_scan = await db.scans.find_one({
+            "work_order_id": work_order_id,
+            "step_number": 3
+        })
+        
+        # Get Step 15 jacket scan
+        step15_jacket = await db.scans.find_one({
+            "work_order_id": work_order_id,
+            "step_number": 15,
+            "scan_type": "JACKET"
+        })
+        
         enriched_label = {
-            **existing_label,
-            "fg_code": existing_label.get("fg_label_number"),  # Map to frontend expectation
+            "fg_code": existing_label.get("fg_code"),
             "customer": coil.get("customer") if coil else None,
             "order_number": coil.get("order_number") if coil else None,
-            "thickness": float(coil.get("thickness")) if coil and coil.get("thickness") else existing_label.get("id_value"),
+            "thickness": float(coil.get("thickness")) if coil and coil.get("thickness") else None,
             "width": float(coil.get("width")) if coil and coil.get("width") else None,
-            "diameter": float(coil.get("diameter")) if coil and coil.get("diameter") else existing_label.get("od"),
+            "diameter": float(coil.get("diameter")) if coil and coil.get("diameter") else None,
+            "net_weight": float(net_weight_record["weight_value"]) if net_weight_record else None,
+            "gross_weight": float(gross_weight_record["weight_value"]) if gross_weight_record else None,
+            "net_weighing_station": net_weight_record.get("weighing_station") if net_weight_record else None,
+            "gross_weighing_station": gross_weight_record.get("weighing_station") if gross_weight_record else None,
+            "coil_barcode": step3_scan["barcode"] if step3_scan else None,
+            "jacket_barcode": step15_jacket["barcode"] if step15_jacket else None,
             "mpl": wo.get("assigned_mpl"),
             "station": wo.get("assigned_station"),
-            "operator_id": wo.get("started_by")
+            "operator_id": wo.get("started_by"),
+            "packing_style": coil.get("packing_style") if coil else None,
+            "generated_at": existing_label.get("generated_at"),
+            "generated_by": existing_label.get("generated_by")
         }
         return {
             "exists": True,
