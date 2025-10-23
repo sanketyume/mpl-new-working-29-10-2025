@@ -313,6 +313,13 @@ class MSSQLCollectionRepository(CollectionRepository):
         columns = QueryTranslator.translate_projection(projection, self.table_name)
         order_by = QueryTranslator.translate_sort(sort)
         
+        # Debug logging for Step 14 queries
+        if self.table_name == "StepExecutions" and "step_number" in query and query.get("step_number") == 14:
+            print(f"[DEBUG MSSQL] Step 14 Query - Table: {self.table_name}")
+            print(f"[DEBUG MSSQL] Original query: {query}")
+            print(f"[DEBUG MSSQL] WHERE clause: {where_clause}")
+            print(f"[DEBUG MSSQL] Parameters: {parameters}")
+        
         column_str = ', '.join(columns)
         sql = f"SELECT {column_str} FROM {self.table_name} WHERE {where_clause}"
         
