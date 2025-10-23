@@ -56,8 +56,14 @@ class QueryTranslator:
                             conditions.append(f"{key} = :{param_name}")
                             parameters[param_name] = op_value
                         elif op == '$ne':
-                            conditions.append(f"{key} != :{param_name}")
-                            parameters[param_name] = op_value
+                            # Special handling for $ne with True - need to handle NULL values
+                            # In SQL, NULL != value returns NULL (not TRUE), so we need OR IS NULL
+                            if op_value is True:
+                                conditions.append(f"({key} != :{param_name} OR {key} IS NULL)")
+                                parameters[param_name] = 1  # Convert Python True to SQL 1
+                            else:
+                                conditions.append(f"{key} != :{param_name}")
+                                parameters[param_name] = op_value
                         elif op == '$gt':
                             conditions.append(f"{key} > :{param_name}")
                             parameters[param_name] = op_value
