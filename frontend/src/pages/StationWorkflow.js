@@ -61,7 +61,7 @@ function StationWorkflow() {
   const [validationStatus, setValidationStatus] = useState(null);
   const [validationRunning, setValidationRunning] = useState(false);
   const [materials, setMaterials] = useState(null);
-  const [stepData, setStepData] = useState({ scans: [], photos: [], weights: [] });
+  const [stepData, setStepData] = useState({ scans: [], photos: [], weights: [], step_executions: [] }); // Added step_executions
   const [parsedBarcode, setParsedBarcode] = useState(null);
   const [multiScans, setMultiScans] = useState([]); // Array of {type, barcode}
   const [currentScanIndex, setCurrentScanIndex] = useState(0);
