@@ -2115,20 +2115,31 @@ async def validate_step_only(work_order_id: str, step_number: int, current_user:
                 "message": "Prerequisites missing"
             })
         
-        # Check 7: Barcode uniqueness
-        if tri_scan_ok and step3_scan:
+        # Check 7: Barcode uniqueness (plant-wide) - Check only COIL ID, not full barcodes
+        if step3_scan:
             all_unique = True
-            for scan in step8_scans + [step3_scan]:
-                is_unique = await check_barcode_uniqueness(scan["barcode"], "COIL", work_order_id)
-                if not is_unique:
+            duplicate_info = []
+            
+            coil_id = wo.get("coil_id")
+            
+            if coil_id:
+                # Check if this coil ID is being used in ANY OTHER work order (not this one)
+                other_active_wo = await db.work_orders.find_one({
+                    "coil_id": coil_id,
+                    "packing_status": {"$in": ["IN_PROGRESS", "PAUSED"]},
+                    "id": {"$ne": work_order_id}  # Critical: exclude current WO
+                })
+                
+                if other_active_wo:
                     all_unique = False
-                    break
+                    other_wo_id = other_active_wo.get('id', 'unknown')
+                    duplicate_info.append(f"Coil {coil_id} in use at {other_active_wo.get('assigned_mpl')}-{other_active_wo.get('assigned_station')} (WO: {other_wo_id[:8]}...)")
             
             all_passed = all_passed and all_unique
             validation_results.append({
                 "check": "Barcode Uniqueness (Plant-Wide)",
                 "passed": all_unique,
-                "message": "All barcodes unique" if all_unique else "Duplicates found"
+                "message": "Coil not in use elsewhere" if all_unique else f"Duplicate work order found: {', '.join(duplicate_info)}"
             })
         
         # Check 8: Coil NOT previously FG-labeled
