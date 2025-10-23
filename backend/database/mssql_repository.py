@@ -59,7 +59,9 @@ class QueryTranslator:
                             # Special handling for $ne with True - need to handle NULL values
                             # In SQL, NULL != value returns NULL (not TRUE), so we need OR IS NULL
                             if op_value is True:
-                                conditions.append(f"({key} != :{param_name} OR {key} IS NULL)")
+                                # For boolean True, check if field is not 1 OR is NULL
+                                # Using COALESCE to treat NULL as 0 (FALSE)
+                                conditions.append(f"COALESCE({key}, 0) != :{param_name}")
                                 parameters[param_name] = 1  # Convert Python True to SQL 1
                             else:
                                 conditions.append(f"{key} != :{param_name}")
