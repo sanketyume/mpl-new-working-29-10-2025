@@ -5,7 +5,7 @@ import time
 from datetime import datetime
 
 class Steps8To27Tester:
-    def __init__(self, base_url="https://mssql-packing-app.preview.emergentagent.com/api"):
+    def __init__(self, base_url="https://packscan-1.preview.emergentagent.com/api"):
         self.base_url = base_url
         self.tokens = {}
         self.tests_run = 0

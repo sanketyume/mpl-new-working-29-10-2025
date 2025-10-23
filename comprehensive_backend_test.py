@@ -5,7 +5,7 @@ from datetime import datetime
 
 class ComprehensiveBackendTester:
     def __init__(self):
-        self.base_url = "https://mssql-packing-app.preview.emergentagent.com/api"
+        self.base_url = "https://packscan-1.preview.emergentagent.com/api"
         self.tokens = {}
         self.test_results = []
         self.tests_run = 0

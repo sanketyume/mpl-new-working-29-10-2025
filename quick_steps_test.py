@@ -4,7 +4,7 @@ from datetime import datetime
 
 def test_steps_8_27():
     """Quick test of Steps 8-27 functionality"""
-    base_url = "https://mssql-packing-app.preview.emergentagent.com/api"
+    base_url = "https://packscan-1.preview.emergentagent.com/api"
     
     # Authenticate
     print("🔐 Authenticating...")
