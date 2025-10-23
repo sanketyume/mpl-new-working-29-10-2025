@@ -715,11 +715,11 @@ function WorkOrders() {
         </div>
       )}
 
-      {/* Create Manual Coil Modal */}
+      {/* Create/Edit Manual Coil Modal */}
       {showCreateCoilModal && (
-        <div className="modal-overlay" onClick={() => setShowCreateCoilModal(false)} data-testid="create-coil-modal">
+        <div className="modal-overlay" onClick={() => { setShowCreateCoilModal(false); setIsEditMode(false); }} data-testid="create-coil-modal">
           <div className="modal-content" onClick={(e) => e.stopPropagation()}>
-            <h2 style={{ marginBottom: '1.5rem' }}>Create Manual Coil</h2>
+            <h2 style={{ marginBottom: '1.5rem' }}>{isEditMode ? 'Edit Coil' : 'Create Manual Coil'}</h2>
             
             <div style={{ marginBottom: '1rem' }}>
               <Label htmlFor="coil-id">Coil ID *</Label>
