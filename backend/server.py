@@ -2562,53 +2562,33 @@ async def get_fg_label(work_order_id: str, current_user: Dict = Depends(get_curr
         "weight_type": "GROSS"
     })
     
-    # Get Step 14 manual data for thickness and width
-    step14_executions_list = await db.step_executions.find({
-        "work_order_id": work_order_id,
-        "step_number": 14,
-        "is_superseded": {"$ne": True}
-    }).sort([("completed_at", -1)]).to_list(1)
-    
-    step14_execution = step14_executions_list[0] if step14_executions_list else None
-    thickness = None
-    width = None
-    
-    if step14_execution and "data" in step14_execution:
-        import json
-        try:
-            data_obj = json.loads(step14_execution["data"]) if isinstance(step14_execution["data"], str) else step14_execution["data"]
-            if "input" in data_obj and "manual_data" in data_obj["input"]:
-                manual_data = data_obj["input"]["manual_data"]
-                thickness = manual_data.get("thickness")
-                width = manual_data.get("width")
-        except Exception as e:
-            print(f"[ERROR] Failed to parse Step 14 manual data: {e}")
-    
-    if not all([step3_scan, net_weight_record, gross_weight_record, step14_execution]):
+    if not all([step3_scan, net_weight_record, gross_weight_record]):
         raise HTTPException(
             status_code=400,
-            detail="Missing required data. Ensure Steps 3, 4, 14, and 20 are completed."
+            detail="Missing required data. Ensure Steps 3, 4, and 20 are completed."
         )
     
     # Get packing style details
     packing_style_code = wo.get("packing_style_code")
-    packing_style_name = packing_style_code  # Use code as name for now
+    packing_style_name = coil.get("packing_style", packing_style_code)  # Use packing_style from Coils table
     
     if packing_style_code:
         packing_style_rec = await db.packing_styles.find_one({"code": packing_style_code})
         if packing_style_rec:
             packing_style_name = packing_style_rec.get("name", packing_style_code)
     
-    # Prepare FG label data
+    # Prepare FG label data with all fields from Coils table
     label_data = {
         "coil_id": wo["coil_id"],
-        "customer": None,  # Not in MS SQL schema
-        "order_number": None,  # Not in MS SQL schema
-        "thickness": float(thickness) if thickness else None,
-        "width": float(width) if width else None,
-        "diameter": float(coil.get("od")) if coil.get("od") else None,  # OD from Coils table
+        "customer": coil.get("customer"),  # From Coils table
+        "order_number": coil.get("order_number"),  # From Coils table
+        "thickness": float(coil.get("thickness")) if coil.get("thickness") else None,  # From Coils table
+        "width": float(coil.get("width")) if coil.get("width") else None,  # From Coils table
+        "diameter": float(coil.get("diameter")) if coil.get("diameter") else None,  # From Coils table
         "net_weight": float(net_weight_record["weight_value"]),
         "gross_weight": float(gross_weight_record["weight_value"]),
+        "net_weighing_station": net_weight_record.get("weighing_station"),  # Weighing station for NET weight (Step 4)
+        "gross_weighing_station": gross_weight_record.get("weighing_station"),  # Weighing station for GROSS weight (Step 20)
         "coil_barcode": step3_scan["barcode"],
         "jacket_barcode": step15_jacket["barcode"] if step15_jacket else None,
         "mpl": wo.get("assigned_mpl"),
