@@ -824,8 +824,9 @@ function StationWorkflow() {
   };
 
   const goBack = async () => {
-    if (currentStep <= 3) {
-      // If at Step 3, go back to wizard
+    // FIX: Allow going back to Step 2 from Step 3, only go to wizard from Step 2
+    if (currentStep <= 2) {
+      // If at Step 2 or 1, go back to wizard
       toast.info('Going back to MPL/Station selection');
       navigate('/start-packing', { state: { workOrder } });
       return;
