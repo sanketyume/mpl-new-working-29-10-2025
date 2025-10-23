@@ -105,6 +105,17 @@ function StationWorkflow() {
 
   const loadStepData = async () => {
     try {
+      // ✅ CRITICAL: Clear all local state FIRST before loading from database
+      // This ensures what you see is ALWAYS what's in the database
+      setScanValue('');
+      setWeightValue('');
+      setWeighingStation('');
+      setMultiScans([]);
+      setCurrentScanIndex(0);
+      setManualData({ coilNo: '', thickness: '', width: '' });
+      setUploadedPhotos([]);
+      setParsedBarcode(null);
+      
       const response = await axios.get(`${API}/packing/step-data/${workOrderId}/${currentStep}`);
       const data = response.data;
       
