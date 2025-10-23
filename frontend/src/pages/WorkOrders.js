@@ -627,6 +627,44 @@ function WorkOrders() {
         </div>
       )}
 
+      {/* Customer & Order Update Modal */}
+      {showCustomerModal && (
+        <div className="modal-overlay" onClick={() => setShowCustomerModal(false)} data-testid="customer-modal">
+          <div className="modal-content" onClick={(e) => e.stopPropagation()} style={{ maxWidth: '500px' }}>
+            <h2 style={{ marginBottom: '1.5rem' }}>Update Customer & Order Details</h2>
+            <div style={{ marginBottom: '0.5rem', fontSize: '0.875rem', color: '#64748B' }}>
+              Coil: <strong>{selectedWorkOrder?.coil_id}</strong>
+            </div>
+            <div style={{ marginBottom: '1rem' }}>
+              <Label htmlFor="customer-name">Customer Name</Label>
+              <Input
+                id="customer-name"
+                type="text"
+                value={customerData.customer}
+                onChange={(e) => setCustomerData({ ...customerData, customer: e.target.value })}
+                placeholder="Enter customer name"
+                data-testid="customer-name-input"
+              />
+            </div>
+            <div style={{ marginBottom: '1.5rem' }}>
+              <Label htmlFor="order-number">Order Number</Label>
+              <Input
+                id="order-number"
+                type="text"
+                value={customerData.order_number}
+                onChange={(e) => setCustomerData({ ...customerData, order_number: e.target.value })}
+                placeholder="Enter order number"
+                data-testid="order-number-input"
+              />
+            </div>
+            <div style={{ display: 'flex', gap: '0.75rem', justifyContent: 'flex-end' }}>
+              <Button variant="outline" onClick={() => setShowCustomerModal(false)}>Cancel</Button>
+              <Button onClick={updateCustomerData}>Update</Button>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Create Manual Coil Modal */}
       {showCreateCoilModal && (
         <div className="modal-overlay" onClick={() => setShowCreateCoilModal(false)} data-testid="create-coil-modal">
