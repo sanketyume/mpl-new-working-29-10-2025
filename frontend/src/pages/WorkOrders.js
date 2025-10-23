@@ -60,6 +60,18 @@ function WorkOrders() {
     };
   }, []);
 
+  // Close dropdown when clicking outside
+  useEffect(() => {
+    const handleClickOutside = (event) => {
+      if (openDropdownId && !event.target.closest('[data-testid^="actions-"]')) {
+        setOpenDropdownId(null);
+      }
+    };
+    
+    document.addEventListener('click', handleClickOutside);
+    return () => document.removeEventListener('click', handleClickOutside);
+  }, [openDropdownId]);
+
   const fetchWorkOrders = async () => {
     try {
       const response = await axios.get(`${API}/work-orders`);
