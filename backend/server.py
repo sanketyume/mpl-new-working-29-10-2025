@@ -1645,6 +1645,9 @@ async def update_net_weight(work_order_id: str, weight_data: Dict[str, float], c
     if not net_weight or net_weight <= 0:
         raise HTTPException(status_code=400, detail="Invalid weight value")
     
+    # Convert Decimal to float for JSON serialization (MS SQL returns Decimal)
+    old_weight = float(wo.get("coil", {}).get("net_weight")) if wo.get("coil", {}).get("net_weight") else None
+    
     # Update coil net weight
     await db.coils.update_one(
         {"coil_id": wo["coil_id"]},
@@ -1652,7 +1655,7 @@ async def update_net_weight(work_order_id: str, weight_data: Dict[str, float], c
     )
     
     await log_audit(current_user["sub"], "UPDATE_NET_WEIGHT", "COIL", wo["coil_id"], 
-                   old_value={"net_weight": wo.get("coil", {}).get("net_weight")},
+                   old_value={"net_weight": old_weight},
                    new_value={"net_weight": net_weight})
     
     return {"message": "Net weight updated", "net_weight": net_weight}
