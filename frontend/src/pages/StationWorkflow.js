@@ -199,8 +199,9 @@ function StationWorkflow() {
         }
       }
       
-      // For MPL select step (Step 1), show current MPL
+      // For MPL select step (Step 1), populate and show current MPL
       if (step && step.type === 'mpl_select' && workOrder.assigned_mpl) {
+        setSelectedMpl(workOrder.assigned_mpl); // Auto-populate with saved MPL
         toast.info(`Current MPL: ${workOrder.assigned_mpl}`, { autoClose: 2000 });
       }
       
