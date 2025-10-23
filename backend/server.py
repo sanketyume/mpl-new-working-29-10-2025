@@ -163,6 +163,10 @@ async def validate_weight_tolerance(net_weight: float, gross_weight: float) -> D
         "error_message": str (if invalid)
     }
     """
+    # Ensure weights are float (MS SQL might return Decimal)
+    net_weight = float(net_weight)
+    gross_weight = float(gross_weight)
+    
     # Convert tons to kg
     net_kg = net_weight * 1000
     gross_kg = gross_weight * 1000
