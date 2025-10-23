@@ -4188,6 +4188,7 @@ async def execute_step(step_data: StepExecution, current_user: Dict = Depends(ge
             })
         
         # Check 7: Step 14 Manual entry completed
+        print(f"[DEBUG] Step 16 - Checking Step 14 completion...")
         step14_executions_list = await db.step_executions.find({
             "work_order_id": step_data.work_order_id,
             "step_number": 14,
@@ -4197,17 +4198,36 @@ async def execute_step(step_data: StepExecution, current_user: Dict = Depends(ge
             ]
         }).sort([("completed_at", -1)]).to_list(1)
         
+        print(f"[DEBUG] Step 16 - Found {len(step14_executions_list)} Step 14 executions")
+        
         step14_execution = step14_executions_list[0] if step14_executions_list else None
         
         # Parse the JSON data field to check for manual_data
         manual_entry_ok = False
-        if step14_execution and "data" in step14_execution:
-            import json
-            try:
-                data_obj = json.loads(step14_execution["data"]) if isinstance(step14_execution["data"], str) else step14_execution["data"]
-                manual_entry_ok = "input" in data_obj and "manual_data" in data_obj["input"]
-            except:
-                manual_entry_ok = False
+        if step14_execution:
+            print(f"[DEBUG] Step 16 - Step 14 execution found, has 'data' field: {'data' in step14_execution}")
+            if "data" in step14_execution:
+                import json
+                try:
+                    data_obj = json.loads(step14_execution["data"]) if isinstance(step14_execution["data"], str) else step14_execution["data"]
+                    print(f"[DEBUG] Step 16 - Parsed data_obj keys: {list(data_obj.keys())}")
+                    has_input = "input" in data_obj
+                    print(f"[DEBUG] Step 16 - Has 'input': {has_input}")
+                    if has_input:
+                        has_manual_data = "manual_data" in data_obj["input"]
+                        print(f"[DEBUG] Step 16 - Has 'manual_data' in input: {has_manual_data}")
+                        if has_manual_data:
+                            print(f"[DEBUG] Step 16 - Manual data: {data_obj['input']['manual_data']}")
+                        manual_entry_ok = has_input and has_manual_data
+                except Exception as e:
+                    print(f"[ERROR] Step 16 - Failed to parse Step 14 data: {e}")
+                    import traceback
+                    traceback.print_exc()
+                    manual_entry_ok = False
+        else:
+            print(f"[WARNING] Step 16 - No Step 14 execution found!")
+        
+        print(f"[DEBUG] Step 16 - Manual entry check result: {manual_entry_ok}")
         
         all_passed = all_passed and manual_entry_ok
         validation_results.append({
