@@ -483,6 +483,7 @@ backend:
   - task: "Validation Steps (Steps 9, 16, 24, 27)"
     implemented: true
     working: "NA"
+    stuck_count: 1
     file: "/app/backend/server.py"
     stuck_count: 1
     priority: "critical"
