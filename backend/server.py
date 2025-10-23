@@ -5976,6 +5976,11 @@ async def create_packing_style(style_data: PackingStyleCreate, current_user: Dic
     doc = style.model_dump()
     doc['created_at'] = doc['created_at'].isoformat()
     doc['updated_at'] = doc['updated_at'].isoformat()
+    
+    # Convert materials list to JSON string for MS SQL
+    if isinstance(doc.get('materials'), list):
+        doc['materials'] = json.dumps(doc['materials'])
+    
     await db.packing_styles.insert_one(doc)
     
     await log_audit(current_user["sub"], "CREATE", "PACKING_STYLE", style.id, new_value=doc)
