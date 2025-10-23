@@ -531,6 +531,9 @@ class MSSQLDatabase(BaseDatabase):
         self._connection_pool = []
         self._max_pool_size = 20  # Increased from 5 to 20 for better concurrency
         self._connection_check_interval = 100  # Only check connection health every 100 uses
+        
+        print(f"[MS SQL] Initialized with pool size: {self._max_pool_size}")
+        print(f"[MS SQL] Target: {server}:{port}/{database}")
     
     def _get_connection(self):
         """Get a connection from pool or create new one with optimized validation."""
