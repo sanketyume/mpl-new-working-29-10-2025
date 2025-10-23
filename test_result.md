@@ -658,6 +658,18 @@ frontend:
       - working: "NA"
         agent: "main"
         comment: "Created CustomerPackingReport.js component for customer-facing report. Features: (1) Search by Coil ID, (2) Display coil details, FG label, packing summary, (3) Step-wise details with actions performed, barcodes scanned, photos captured, and timestamps, (4) Professional layout with print/download PDF functionality, (5) A4 B/W format with high-resolution images. Added route in App.js. Updated Reports.js link to point to new component."
+  
+  - task: "Weighing Station UI (Steps 4 & 20)"
+    implemented: true
+    working: "NA"
+    file: "/app/frontend/src/pages/StationWorkflow.js"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: true
+    status_history:
+      - working: "NA"
+        agent: "main"
+        comment: "Implemented weighing station selector UI for Steps 4 and 20. Features: (1) Added weighingStation state to track selected station, (2) Defined WEIGHING_STATIONS constant with options ['WS-1', 'WS-2', 'WS-3', 'WS-4'], (3) Step 4 UI: Dropdown selector before weight input with validation, (4) Step 20 UI: Dropdown selector before weight input with validation, (5) Updated executeStep to include weighing_station in payload, (6) Updated loadPreviousStepData to load weighing_station from weights records, (7) Clear weighingStation on step completion. Testing needed: (1) Verify dropdown displays with 4 options in Step 4, (2) Try to proceed without selecting weighing station (should show error), (3) Select WS-2, enter weight 23.6, verify API called with weighing_station, (4) Navigate back to Step 4, verify WS-2 pre-selected, (5) Repeat for Step 20."
 
 metadata:
   created_by: "main_agent"
