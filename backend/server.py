@@ -4192,10 +4192,7 @@ async def execute_step(step_data: StepExecution, current_user: Dict = Depends(ge
         step14_executions_list = await db.step_executions.find({
             "work_order_id": step_data.work_order_id,
             "step_number": 14,
-            "$or": [
-                {"is_superseded": False},
-                {"is_superseded": None}
-            ]
+            "is_superseded": {"$ne": True}
         }).sort([("completed_at", -1)]).to_list(1)
         
         print(f"[DEBUG] Step 16 - Found {len(step14_executions_list)} Step 14 executions")
