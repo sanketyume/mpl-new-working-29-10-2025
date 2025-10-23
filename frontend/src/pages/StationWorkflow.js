@@ -371,10 +371,8 @@ function StationWorkflow() {
         toast.error(`Please complete all ${step.scanCount} scans`);
         return;
       }
-      stepDataPayload.data.scans = multiScans.map((scan, idx) => ({
-        type: step.scanTypes[idx],
-        barcode: scan
-      }));
+      // multiScans already contains {type, barcode} objects
+      stepDataPayload.data.scans = multiScans;
     }
 
     if (step.type === 'weight' || step.type === 'multi_scan_weight') {
