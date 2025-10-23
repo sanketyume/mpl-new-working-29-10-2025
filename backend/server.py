@@ -6012,6 +6012,14 @@ async def update_packing_style(style_id: str, style_data: PackingStyleCreate, cu
     await log_audit(current_user["sub"], "UPDATE", "PACKING_STYLE", style_id, old_value=existing, new_value=update_data)
     
     updated = await db.packing_styles.find_one({"id": style_id}, {"_id": 0})
+    
+    # Decode materials JSON string to list for MS SQL
+    if isinstance(updated.get('materials'), str):
+        try:
+            updated['materials'] = json.loads(updated['materials'])
+        except:
+            updated['materials'] = []
+    
     return PackingStyleConfig(**updated)
 
 @api_router.delete("/packing-styles/{style_id}")
