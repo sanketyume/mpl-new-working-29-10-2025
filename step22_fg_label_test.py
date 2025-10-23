@@ -168,19 +168,26 @@ class Step22FGLabelTester:
         work_order_id = test_wo['id']
         print(f"   ✅ Created work order: {work_order_id}")
 
-        # Step 4: Start packing
-        start_success, _ = self.run_test(
-            "Start Packing for FG Test",
-            "POST",
-            "packing/start",
-            200,
-            data={
-                "work_order_id": work_order_id,
-                "mpl": "MPL1",
-                "station": "MPS5"
-            },
-            user_role='admin'
-        )
+        # Step 4: Start packing - try different stations if one is occupied
+        stations_to_try = ["MPS15", "MPS16", "MPS17", "MPS18", "MPS19", "MPS20"]
+        start_success = False
+        
+        for station in stations_to_try:
+            start_success, start_response = self.run_test(
+                f"Start Packing for FG Test (Station {station})",
+                "POST",
+                "packing/start",
+                200,
+                data={
+                    "work_order_id": work_order_id,
+                    "mpl": "MPL1",
+                    "station": station
+                },
+                user_role='admin'
+            )
+            if start_success:
+                print(f"   ✅ Successfully started packing on station {station}")
+                break
 
         if not start_success:
             print("❌ Failed to start packing")
