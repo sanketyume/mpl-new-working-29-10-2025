@@ -1616,8 +1616,14 @@ function StationWorkflow() {
                               <div><strong>Thickness:</strong> {fgLabelData.thickness}mm</div>
                               <div><strong>Width:</strong> {fgLabelData.width}mm</div>
                               <div><strong>Diameter:</strong> {fgLabelData.diameter}mm</div>
-                              <div><strong>Net Weight:</strong> {fgLabelData.net_weight}t</div>
-                              <div><strong>Gross Weight:</strong> {fgLabelData.gross_weight}t</div>
+                              <div>
+                                <strong>Net Weight:</strong> {fgLabelData.net_weight}t
+                                {fgLabelData.net_weighing_station && <span style={{ color: '#059669', marginLeft: '0.25rem' }}>({fgLabelData.net_weighing_station})</span>}
+                              </div>
+                              <div>
+                                <strong>Gross Weight:</strong> {fgLabelData.gross_weight}t
+                                {fgLabelData.gross_weighing_station && <span style={{ color: '#059669', marginLeft: '0.25rem' }}>({fgLabelData.gross_weighing_station})</span>}
+                              </div>
                             </div>
                             <div style={{ marginTop: '0.75rem', padding: '0.5rem', background: '#FEF3C7', borderRadius: '4px', fontSize: '0.75rem', color: '#92400E' }}>
                               <strong>Coil Barcode:</strong> {fgLabelData.coil_barcode}
