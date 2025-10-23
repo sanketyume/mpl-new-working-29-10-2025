@@ -2583,7 +2583,9 @@ async def validate_step_only(work_order_id: str, step_number: int, current_user:
             pattern = r'^(\S+)'
             jacket_match = re.match(pattern, step23_jacket_scan["barcode"])
             jacket_coil_id = jacket_match.group(1) if jacket_match else step23_jacket_scan["barcode"]
-            fg_coil_id = fg_label.get("coil_id")
+            
+            # FGLabels table doesn't store coil_id, retrieve it from work order
+            fg_coil_id = wo.get("coil_id")
             
             coil_id_match = fg_coil_id and jacket_coil_id.upper() == fg_coil_id.upper()
             all_passed = all_passed and coil_id_match
