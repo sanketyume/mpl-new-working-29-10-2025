@@ -22,6 +22,7 @@ function WorkOrders() {
   const [showCreateCoilModal, setShowCreateCoilModal] = useState(false);
   const [isEditMode, setIsEditMode] = useState(false);
   const [showCustomerModal, setShowCustomerModal] = useState(false);
+  const [openDropdownId, setOpenDropdownId] = useState(null);
   const [selectedMPL, setSelectedMPL] = useState('MPL1');
   const [currentPage, setCurrentPage] = useState(1);
   const [filters, setFilters] = useState({
