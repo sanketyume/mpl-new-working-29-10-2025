@@ -609,10 +609,20 @@ function StationWorkflow() {
       return;
     }
 
-    setMultiScans([...multiScans, scanValue.trim()]);
+    // Determine which scan type is needed next based on what's already scanned
+    const scannedTypes = multiScans.map(s => s.type);
+    const nextType = step.scanTypes.find(t => !scannedTypes.includes(t));
+    
+    if (!nextType) {
+      toast.error('All required scan types already completed');
+      return;
+    }
+
+    const newScan = { type: nextType, barcode: scanValue.trim() };
+    setMultiScans([...multiScans, newScan]);
     setScanValue('');
     setCurrentScanIndex(multiScans.length + 1);
-    toast.success(`Scan ${multiScans.length + 1}/${step.scanCount} added`);
+    toast.success(`Scan ${multiScans.length + 1}/${step.scanCount} added: ${nextType}`);
   };
 
   const removeMultiScan = async (index) => {
