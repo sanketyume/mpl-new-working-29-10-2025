@@ -1244,12 +1244,20 @@ function StationWorkflow() {
                     <div style={{ display: 'flex', gap: '0.75rem', alignItems: 'flex-end' }}>
                       <div style={{ flex: 1 }}>
                         <Label htmlFor="multi-scan-input">
-                          Scan #{currentScanIndex + 1}/{step.scanCount} - {step.scanTypes[currentScanIndex] || 'Next Scan'}
+                          Scan #{multiScans.length + 1}/{step.scanCount} - {(() => {
+                            const scannedTypes = multiScans.map(s => s.type);
+                            const nextType = step.scanTypes.find(t => !scannedTypes.includes(t));
+                            return nextType || 'Complete';
+                          })()}
                         </Label>
                         <div style={{ display: 'flex', gap: '0.5rem' }}>
                           <Input
                             id="multi-scan-input"
-                            placeholder={`Scan ${step.scanTypes[currentScanIndex] || 'barcode'}`}
+                            placeholder={`Scan ${(() => {
+                              const scannedTypes = multiScans.map(s => s.type);
+                              const nextType = step.scanTypes.find(t => !scannedTypes.includes(t));
+                              return nextType || 'barcode';
+                            })()}`}
                             value={scanValue}
                             onChange={(e) => setScanValue(e.target.value)}
                             onKeyPress={(e) => e.key === 'Enter' && addMultiScan()}
