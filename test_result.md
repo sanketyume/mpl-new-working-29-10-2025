@@ -463,13 +463,19 @@ backend:
     implemented: true
     working: "NA"
     file: "/app/backend/server.py"
-    stuck_count: 0
-    priority: "high"
+    stuck_count: 1
+    priority: "critical"
     needs_retesting: true
     status_history:
       - working: "NA"
         agent: "main"
         comment: "Test system validation steps: (1) Step 9: Validate labels, link, identity chain after tri-scan, verify validation_results returned, (2) Step 16: Sequence & consistency validation after jacket stage, (3) Step 24: Final FG & Jacket validation, (4) Step 27: Final audit + auto-unlock station, verify station.state = IDLE, verify work_order.packing_status = COMPLETED, verify all data complete. Test validation error detection and proper error messages."
+      - working: false
+        agent: "user"
+        comment: "User reported critical bug: Step 16 validation incorrectly reports 'Step 14: Manual Entry Completed - Not completed' even though Step 14 data exists in MS SQL database. All other validation checks pass (Step 2, 3, 8, 15, and matching checks). Step 14 manual entry is confirmed saved in database but validation check fails to detect it."
+      - working: "NA"
+        agent: "main"
+        comment: "🔍 ROOT CAUSE IDENTIFIED: Step 16 validation query for Step 14 completion was using inconsistent pattern '$or: [is_superseded: False, is_superseded: None]' instead of standard pattern 'is_superseded: {$ne: True}' used everywhere else in codebase. This caused query to miss records in MS SQL database. APPLIED FIX: Updated Step 16 validation query at line 4195 to use standard pattern 'is_superseded: {$ne: True}' matching all other queries. This pattern correctly matches records where is_superseded is False, None/NULL, or doesn't exist. Backend restarted successfully. Ready for testing to verify Step 14 completion detection now works in Step 16 validation."
 
   - task: "Database Integrity - No NULL Values Verification"
     implemented: true
