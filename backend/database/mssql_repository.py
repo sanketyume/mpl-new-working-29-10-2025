@@ -344,7 +344,7 @@ class MSSQLCollectionRepository(CollectionRepository):
         return await loop.run_in_executor(None, _execute)
     
     async def insert_many(self, documents: List[Dict[str, Any]]) -> List[str]:
-        """Insert multiple documents and return their IDs."""
+        """Insert multiple documents and return their IDs (optimized batch insert)."""
         if not documents:
             return []
         
@@ -354,7 +354,26 @@ class MSSQLCollectionRepository(CollectionRepository):
                 cursor = conn.cursor()
                 ids = []
                 
-                for document in documents:
+                # Batch insert optimization - group by schema
+                if len(documents) > 1:
+                    # Assume all documents have same schema (common case)
+                    columns = list(documents[0].keys())
+                    placeholders = ', '.join(['%s' for _ in columns])
+                    
+                    # Build batch VALUES clause
+                    values_clauses = []
+                    all_values = []
+                    for document in documents:
+                        values_clauses.append(f"({placeholders})")
+                        all_values.extend([document[col] for col in columns])
+                        ids.append(document.get('id', ''))
+                    
+                    # Single INSERT with multiple VALUES
+                    sql = f"INSERT INTO {self.table_name} ({', '.join(columns)}) VALUES {', '.join(values_clauses)}"
+                    cursor.execute(sql, all_values)
+                else:
+                    # Single document insert
+                    document = documents[0]
                     columns = list(document.keys())
                     placeholders = ', '.join(['%s' for _ in columns])
                     values = [document[col] for col in columns]
