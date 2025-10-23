@@ -125,11 +125,23 @@ function StationWorkflow() {
       const step = PACKING_STEPS.find(s => s.num === currentStep);
       
       // For single scan steps (Steps 2, 3), populate scanValue
-      if (step && step.type === 'scan' && data.scans && data.scans.length > 0) {
-        const scan = data.scans.find(s => s.step_number === currentStep);
-        if (scan) {
-          setScanValue(scan.barcode);
-          toast.info(`Previously saved data loaded: ${scan.barcode}`, { autoClose: 2000 });
+      if (step && step.type === 'scan') {
+        if (data.scans && data.scans.length > 0) {
+          const scan = data.scans.find(s => s.step_number === currentStep);
+          if (scan) {
+            setScanValue(scan.barcode);
+            // Parse barcode if it's Step 3 or 8
+            if (currentStep === 3 || currentStep === 8) {
+              parseCoilBarcode(scan.barcode);
+            }
+            toast.info(`Previously saved data loaded: ${scan.barcode}`, { autoClose: 2000 });
+          } else {
+            // No scan found for this step - already cleared above
+            setScanValue('');
+          }
+        } else {
+          // No scans at all - already cleared above
+          setScanValue('');
         }
       }
       
