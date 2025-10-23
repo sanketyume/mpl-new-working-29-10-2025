@@ -281,84 +281,9 @@ function StationWorkflow() {
     // We removed duplicate loadPreviousStepData call to prevent race conditions
   }, [currentStep]);
 
-  const loadPreviousStepData = async (stepNumber) => {
-    const step = PACKING_STEPS.find(s => s.num === stepNumber);
-    if (!step) return;
-
-    try {
-      const response = await axios.get(`${API}/packing/step-data/${workOrderId}`);
-      const { scans, weights, photos, manual_data } = response.data;
-
-      // Load scan data
-      if (step.type === 'scan') {
-        const scan = scans.find(s => s.step_number === stepNumber);
-        if (scan) {
-          setScanValue(scan.barcode);
-          // If it's step 8, also parse the barcode
-          if (stepNumber === 8) {
-            parseCoilBarcode(scan.barcode);
-          }
-        } else {
-          setScanValue('');
-          if (stepNumber === 8) {
-            setParsedBarcode(null);
-          }
-        }
-      }
-
-      // Load weight data
-      if (step.type === 'weight') {
-        // For Step 4 (NET weight), use the coil's current net_weight (most up-to-date)
-        // This ensures we show the latest value even if updated from Work Orders page
-        if (stepNumber === 4 && step.weightType === 'NET' && workOrder?.coil?.net_weight) {
-          setWeightValue(workOrder.coil.net_weight.toString());
-          // Load weighing station for Step 4
-          const stepWeight = weights.find(w => w.weight_type === 'NET');
-          if (stepWeight && stepWeight.weighing_station) {
-            setWeighingStation(stepWeight.weighing_station);
-          } else {
-            setWeighingStation('');
-          }
-        } else {
-          // For other weight types, check the weights collection
-          const stepWeight = weights.find(w => w.weight_type === step.weightType);
-          if (stepWeight) {
-            setWeightValue(stepWeight.weight_value.toString());
-            // Load weighing station if available
-            if (stepWeight.weighing_station) {
-              setWeighingStation(stepWeight.weighing_station);
-            } else {
-              setWeighingStation('');
-            }
-          } else {
-            setWeightValue('');
-            setWeighingStation('');
-          }
-        }
-      }
-
-      // Load manual_entry data (Step 14)
-      if (step.type === 'manual_entry' && stepNumber === 14 && manual_data) {
-        setManualData({
-          coilNo: manual_data.coilNo || '',
-          thickness: manual_data.thickness || '',
-          width: manual_data.width || ''
-        });
-      } else if (step.type === 'manual_entry') {
-        // Reset if no data
-        setManualData({ coilNo: '', thickness: '', width: '' });
-      }
-
-      // Photos are already loaded by fetchPhotosForStep
-    } catch (error) {
-      console.error('Failed to load previous step data', error);
-      // Reset fields on error
-      setScanValue('');
-      setWeightValue('');
-      setParsedBarcode(null);
-      setManualData({ coilNo: '', thickness: '', width: '' });
-    }
-  };
+  // ✅ NOTE: loadPreviousStepData has been removed as it's now redundant
+  // All data loading is handled by loadStepData() which loads directly from database
+  // This ensures what you see is always what's saved in the database
 
   const fetchPhotosForStep = async (stepNumber) => {
     try {
