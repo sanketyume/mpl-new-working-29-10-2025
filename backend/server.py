@@ -3153,19 +3153,27 @@ async def execute_step(step_data: StepExecution, current_user: Dict = Depends(ge
                 detail=f"🚨 IDENTITY CHAIN BROKEN\n\nStep 3 Coil: {identity_check.get('step3_coil_id')}\nStep 8 Scans: {od_coil_id}\n\n{identity_check['error_message']}"
             )
         
-        # VALIDATE: Station barcode matches Step 2 station scan
+        # CHECK: Station barcode change detection (allow but warn)
         step2_scan = await db.scans.find_one({
             "work_order_id": step_data.work_order_id,
             "step_number": 2,
             "scan_type": "STATION"
         })
         
+        station_change_detected = False
+        station_change_message = ""
+        
         if step2_scan:
             if station_scan["barcode"] != step2_scan["barcode"]:
-                raise HTTPException(
-                    status_code=400,
-                    detail=f"🚨 STATION MISMATCH\n\nStep 2: {step2_scan['barcode']}\nStep 8: {station_scan['barcode']}\n\nStation barcode must match Step 2 scan."
-                )
+                station_change_detected = True
+                station_change_message = f"⚠️ STATION CHANGE DETECTED\n\n" \
+                                       f"Original Station (Step 2): {step2_scan['barcode']}\n" \
+                                       f"New Station (Step 8): {station_scan['barcode']}\n\n" \
+                                       f"✅ Station will be reassigned in Step 9 validation.\n" \
+                                       f"The old station will be released and the new station will be locked."
+                
+                # Add warning to response (will be shown to user as info)
+                warnings.append(station_change_message)
         
         # VALIDATE: Station is locked to this session
         station = await db.stations.find_one({
