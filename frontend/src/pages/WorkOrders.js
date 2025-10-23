@@ -728,8 +728,11 @@ function WorkOrders() {
                 placeholder="e.g., 24AC40001"
                 value={newCoil.coil_id}
                 onChange={(e) => setNewCoil({...newCoil, coil_id: e.target.value})}
+                disabled={isEditMode}
+                style={isEditMode ? { background: '#F3F4F6', cursor: 'not-allowed' } : {}}
                 data-testid="new-coil-id"
               />
+              {isEditMode && <div style={{ fontSize: '0.75rem', color: '#6B7280', marginTop: '0.25rem' }}>Coil ID cannot be changed</div>}
             </div>
 
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem', marginBottom: '1rem' }}>
