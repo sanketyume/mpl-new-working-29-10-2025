@@ -4282,11 +4282,8 @@ async def execute_step(step_data: StepExecution, current_user: Dict = Depends(ge
         if tolerance_result.get("warning"):
             warnings.append(tolerance_result["warning"])
         
-        # Delete existing gross weight to prevent duplicates
-        await db.weights.delete_many({
-            "work_order_id": step_data.work_order_id,
-            "weight_type": "GROSS"
-        })
+        # NOTE: Old GROSS weights will be marked as superseded by mark_old_records_as_superseded()
+        # which is called AFTER step execution. This maintains audit trail instead of deleting.
         
         # Store gross weight (MS SQL schema: id, work_order_id, weight_type, weight_value, weighing_station, captured_at, operator_id)
         weight_doc = {
