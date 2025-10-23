@@ -2115,7 +2115,95 @@ async def validate_step_only(work_order_id: str, step_number: int, current_user:
                 "message": "Prerequisites missing"
             })
         
-        # Check 7: Barcode uniqueness (plant-wide) - Check only COIL ID, not full barcodes
+        # Check 7: Station Assignment & Reassignment (Flexible)
+        station_reassignment_performed = False
+        
+        if station_ok and tri_scan_ok:
+            step8_station = await db.scans.find_one({"work_order_id": work_order_id, "step_number": 8, "scan_type": "STATION"})
+            
+            if step8_station and step2_scan:
+                step2_station = step2_scan["barcode"]
+                step8_station_barcode = step8_station["barcode"]
+                
+                if step2_station != step8_station_barcode:
+                    # REASSIGNMENT LOGIC
+                    parts = step8_station_barcode.split()
+                    if len(parts) == 2:
+                        new_mpl = parts[0]
+                        new_station_code = parts[1]
+                        
+                        new_station = await db.stations.find_one({"mpl": new_mpl, "station_code": new_station_code})
+                        
+                        if new_station:
+                            if new_station.get("state") == "IDLE" or new_station.get("current_work_order_id") == work_order_id:
+                                # Release old station
+                                old_parts = step2_station.split()
+                                if len(old_parts) == 2:
+                                    old_mpl = old_parts[0]
+                                    old_station_code = old_parts[1]
+                                    
+                                    await db.stations.update_one(
+                                        {"mpl": old_mpl, "station_code": old_station_code},
+                                        {"$set": {"state": "IDLE", "current_work_order_id": None, "current_coil_id": None, "updated_at": datetime.now(timezone.utc).isoformat()}}
+                                    )
+                                
+                                # Lock new station
+                                await db.stations.update_one(
+                                    {"mpl": new_mpl, "station_code": new_station_code},
+                                    {"$set": {"state": "OCCUPIED", "current_work_order_id": work_order_id, "current_coil_id": wo.get("coil_id"), "updated_at": datetime.now(timezone.utc).isoformat()}}
+                                )
+                                
+                                # Update work order
+                                await db.work_orders.update_one(
+                                    {"id": work_order_id},
+                                    {"$set": {"assigned_mpl": new_mpl, "assigned_station": new_station_code, "updated_at": datetime.now(timezone.utc).isoformat()}}
+                                )
+                                
+                                # Refresh work order
+                                wo = await db.work_orders.find_one({"id": work_order_id})
+                                
+                                # Update Step 2 scan
+                                await db.scans.update_one(
+                                    {"work_order_id": work_order_id, "step_number": 2},
+                                    {"$set": {"barcode": step8_station_barcode}}
+                                )
+                                
+                                station_reassignment_performed = True
+                                
+                                validation_results.append({
+                                    "check": "Station Assignment (Flexible Reassignment)",
+                                    "passed": True,
+                                    "message": f"✅ Station reassigned: {step2_station} → {step8_station_barcode} (Old station released, new station locked)"
+                                })
+                            else:
+                                all_passed = False
+                                validation_results.append({
+                                    "check": "Station Assignment (Flexible Reassignment)",
+                                    "passed": False,
+                                    "message": f"❌ Cannot reassign: New station {step8_station_barcode} is occupied by another work order"
+                                })
+                        else:
+                            all_passed = False
+                            validation_results.append({
+                                "check": "Station Assignment (Flexible Reassignment)",
+                                "passed": False,
+                                "message": f"❌ Station {step8_station_barcode} not found in system"
+                            })
+                    else:
+                        all_passed = False
+                        validation_results.append({
+                            "check": "Station Assignment (Flexible Reassignment)",
+                            "passed": False,
+                            "message": f"❌ Invalid station barcode format: {step8_station_barcode}"
+                        })
+                else:
+                    validation_results.append({
+                        "check": "Station Assignment (Flexible Reassignment)",
+                        "passed": True,
+                        "message": f"Station consistent: {step2_station}"
+                    })
+        
+        # Check 8: Barcode uniqueness (plant-wide) - Check only COIL ID, not full barcodes
         if step3_scan:
             all_unique = True
             duplicate_info = []
