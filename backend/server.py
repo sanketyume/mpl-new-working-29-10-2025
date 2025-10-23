@@ -3264,47 +3264,96 @@ async def execute_step(step_data: StepExecution, current_user: Dict = Depends(ge
                 "message": "Tri-scan incomplete"
             })
         
-        # Check 6: Identity chain validation (Step 3 ↔ Step 8)
-        identity_ok = False
-        if step3_scan and tri_scan_ok:
+        # Check 6: ID == OD Exact Match (both barcodes must be identical)
+        id_od_exact_match = False
+        if tri_scan_ok:
             step8_od = await db.scans.find_one({"work_order_id": step_data.work_order_id, "step_number": 8, "scan_type": "OD"})
             step8_id = await db.scans.find_one({"work_order_id": step_data.work_order_id, "step_number": 8, "scan_type": "ID"})
             
             if step8_od and step8_id:
-                identity_check = await validate_identity_chain(step_data.work_order_id, step8_od["barcode"], 9)
-                
-                # Also verify ID == OD
-                pattern = r'^(\S+)\s+'
-                od_match = re.match(pattern, step8_od["barcode"])
-                id_match = re.match(pattern, step8_id["barcode"])
-                
-                if od_match and id_match:
-                    od_coil_id = od_match.group(1)
-                    id_coil_id = id_match.group(1)
-                    id_od_match = od_coil_id == id_coil_id
-                else:
-                    id_od_match = False
-                
-                identity_ok = identity_check["valid"] and id_od_match
-                all_passed = all_passed and identity_ok
+                # Exact barcode match (not just coil ID)
+                id_od_exact_match = step8_id["barcode"] == step8_od["barcode"]
+                all_passed = all_passed and id_od_exact_match
                 validation_results.append({
-                    "check": "Identity Chain: Step 3 ↔ Step 8 Match (ID == OD)",
-                    "passed": identity_ok,
-                    "message": f"Coil {wo['coil_id']} consistent across all scans" if identity_ok else "Mismatch detected in identity chain"
+                    "check": "Step 8: ID Barcode == OD Barcode (Exact Match)",
+                    "passed": id_od_exact_match,
+                    "message": f"ID and OD barcodes match: {step8_id['barcode']}" if id_od_exact_match else f"Mismatch: ID='{step8_id['barcode'][:30]}...' vs OD='{step8_od['barcode'][:30]}...'"
                 })
             else:
                 all_passed = False
                 validation_results.append({
-                    "check": "Identity Chain: Step 3 ↔ Step 8 Match (ID == OD)",
+                    "check": "Step 8: ID Barcode == OD Barcode (Exact Match)",
                     "passed": False,
-                    "message": "Step 8 OD or ID scan not found"
+                    "message": "Step 8 ID or OD scan not found"
                 })
         else:
             all_passed = False
             validation_results.append({
-                "check": "Identity Chain: Step 3 ↔ Step 8 Match (ID == OD)",
+                "check": "Step 8: ID Barcode == OD Barcode (Exact Match)",
                 "passed": False,
-                "message": "Prerequisites missing (Step 3 scan or Step 8 tri-scan incomplete)"
+                "message": "Tri-scan incomplete"
+            })
+        
+        # Check 7: Station Barcode Consistency (Step 2 == Step 8)
+        station_consistency = False
+        if station_ok and tri_scan_ok:
+            step8_station = await db.scans.find_one({"work_order_id": step_data.work_order_id, "step_number": 8, "scan_type": "STATION"})
+            
+            if step8_station and step2_scan:
+                # Compare station barcodes from Step 2 and Step 8
+                station_consistency = step2_scan["barcode"] == step8_station["barcode"]
+                all_passed = all_passed and station_consistency
+                validation_results.append({
+                    "check": "Station Consistency: Step 2 == Step 8",
+                    "passed": station_consistency,
+                    "message": f"Station barcode consistent: {step2_scan['barcode']}" if station_consistency else f"Mismatch: Step 2='{step2_scan['barcode']}' vs Step 8='{step8_station['barcode']}'"
+                })
+            else:
+                all_passed = False
+                validation_results.append({
+                    "check": "Station Consistency: Step 2 == Step 8",
+                    "passed": False,
+                    "message": "Step 2 or Step 8 station scan not found"
+                })
+        else:
+            all_passed = False
+            validation_results.append({
+                "check": "Station Consistency: Step 2 == Step 8",
+                "passed": False,
+                "message": "Prerequisites missing (Step 2 or Step 8 scan incomplete)"
+            })
+        
+        # Check 8: Station Barcode Matches Assigned MPL-MPS
+        station_assignment_ok = False
+        if tri_scan_ok:
+            step8_station = await db.scans.find_one({"work_order_id": step_data.work_order_id, "step_number": 8, "scan_type": "STATION"})
+            
+            if step8_station:
+                # Extract MPL and MPS from station barcode (format: "MPL2 MPS1")
+                station_barcode = step8_station["barcode"]
+                # Expected format from work order
+                expected_station = f"{wo.get('assigned_mpl')} {wo.get('assigned_station')}"
+                
+                station_assignment_ok = station_barcode == expected_station
+                all_passed = all_passed and station_assignment_ok
+                validation_results.append({
+                    "check": "Station Barcode Matches Assigned MPL-MPS",
+                    "passed": station_assignment_ok,
+                    "message": f"Station barcode matches assignment: {expected_station}" if station_assignment_ok else f"Mismatch: Scanned='{station_barcode}' vs Assigned='{expected_station}'"
+                })
+            else:
+                all_passed = False
+                validation_results.append({
+                    "check": "Station Barcode Matches Assigned MPL-MPS",
+                    "passed": False,
+                    "message": "Step 8 station scan not found"
+                })
+        else:
+            all_passed = False
+            validation_results.append({
+                "check": "Station Barcode Matches Assigned MPL-MPS",
+                "passed": False,
+                "message": "Tri-scan incomplete"
             })
         
         # Check 7: Barcode uniqueness (plant-wide) - Check only COIL ID, not full barcodes
