@@ -3294,66 +3294,142 @@ async def execute_step(step_data: StepExecution, current_user: Dict = Depends(ge
                 "message": "Tri-scan incomplete"
             })
         
-        # Check 7: Station Barcode Consistency (Step 2 == Step 8)
-        station_consistency = False
+        # Check 7: Station Assignment & Reassignment (Flexible)
+        station_reassignment_performed = False
+        reassignment_message = ""
+        
         if station_ok and tri_scan_ok:
             step8_station = await db.scans.find_one({"work_order_id": step_data.work_order_id, "step_number": 8, "scan_type": "STATION"})
             
             if step8_station and step2_scan:
-                # Compare station barcodes from Step 2 and Step 8
-                station_consistency = step2_scan["barcode"] == step8_station["barcode"]
-                all_passed = all_passed and station_consistency
-                validation_results.append({
-                    "check": "Station Consistency: Step 2 == Step 8",
-                    "passed": station_consistency,
-                    "message": f"Station barcode consistent: {step2_scan['barcode']}" if station_consistency else f"Mismatch: Step 2='{step2_scan['barcode']}' vs Step 8='{step8_station['barcode']}'"
-                })
+                step2_station = step2_scan["barcode"]  # e.g., "MPL1 MPS1"
+                step8_station_barcode = step8_station["barcode"]  # e.g., "MPL2 MPS5"
+                
+                # Check if operator scanned a different station in Step 8
+                if step2_station != step8_station_barcode:
+                    # REASSIGNMENT LOGIC: Allow operator to change station before actual packing starts
+                    # Parse new station barcode (format: "MPL2 MPS5")
+                    parts = step8_station_barcode.split()
+                    if len(parts) == 2:
+                        new_mpl = parts[0]
+                        new_station_code = parts[1]
+                        
+                        # Verify new station exists and is available
+                        new_station = await db.stations.find_one({
+                            "mpl": new_mpl,
+                            "station_code": new_station_code
+                        })
+                        
+                        if new_station:
+                            # Check if new station is IDLE or already occupied by this work order
+                            if new_station.get("state") == "IDLE" or new_station.get("current_work_order_id") == step_data.work_order_id:
+                                # Release old station (from Step 2)
+                                old_parts = step2_station.split()
+                                if len(old_parts) == 2:
+                                    old_mpl = old_parts[0]
+                                    old_station_code = old_parts[1]
+                                    
+                                    await db.stations.update_one(
+                                        {"mpl": old_mpl, "station_code": old_station_code},
+                                        {"$set": {
+                                            "state": "IDLE",
+                                            "current_work_order_id": None,
+                                            "current_coil_id": None,
+                                            "updated_at": datetime.now(timezone.utc).isoformat()
+                                        }}
+                                    )
+                                
+                                # Lock new station
+                                await db.stations.update_one(
+                                    {"mpl": new_mpl, "station_code": new_station_code},
+                                    {"$set": {
+                                        "state": "OCCUPIED",
+                                        "current_work_order_id": step_data.work_order_id,
+                                        "current_coil_id": wo.get("coil_id"),
+                                        "updated_at": datetime.now(timezone.utc).isoformat()
+                                    }}
+                                )
+                                
+                                # Update work order with new MPL and MPS assignment
+                                await db.work_orders.update_one(
+                                    {"id": step_data.work_order_id},
+                                    {"$set": {
+                                        "assigned_mpl": new_mpl,
+                                        "assigned_station": new_station_code,
+                                        "updated_at": datetime.now(timezone.utc).isoformat()
+                                    }}
+                                )
+                                
+                                # Refresh work order data
+                                wo = await db.work_orders.find_one({"id": step_data.work_order_id})
+                                
+                                # Update Step 2 scan to reflect new station
+                                await db.scans.update_one(
+                                    {"work_order_id": step_data.work_order_id, "step_number": 2},
+                                    {"$set": {"barcode": step8_station_barcode}}
+                                )
+                                
+                                # Log station reassignment in audit
+                                await log_audit(
+                                    current_user["sub"], 
+                                    "STATION_REASSIGNMENT", 
+                                    "WORK_ORDER", 
+                                    step_data.work_order_id,
+                                    old_value={"mpl": old_mpl, "station": old_station_code},
+                                    new_value={"mpl": new_mpl, "station": new_station_code}
+                                )
+                                
+                                station_reassignment_performed = True
+                                reassignment_message = f"Station reassigned: {step2_station} → {step8_station_barcode}"
+                                
+                                # Station is now consistent after reassignment
+                                validation_results.append({
+                                    "check": "Station Assignment (Flexible Reassignment)",
+                                    "passed": True,
+                                    "message": f"✅ {reassignment_message} (Old station released, new station locked)"
+                                })
+                            else:
+                                # New station is occupied by another work order
+                                all_passed = False
+                                validation_results.append({
+                                    "check": "Station Assignment (Flexible Reassignment)",
+                                    "passed": False,
+                                    "message": f"❌ Cannot reassign: New station {step8_station_barcode} is occupied by another work order"
+                                })
+                        else:
+                            all_passed = False
+                            validation_results.append({
+                                "check": "Station Assignment (Flexible Reassignment)",
+                                "passed": False,
+                                "message": f"❌ Station {step8_station_barcode} not found in system"
+                            })
+                    else:
+                        all_passed = False
+                        validation_results.append({
+                            "check": "Station Assignment (Flexible Reassignment)",
+                            "passed": False,
+                            "message": f"❌ Invalid station barcode format: {step8_station_barcode}"
+                        })
+                else:
+                    # Station consistent - no reassignment needed
+                    validation_results.append({
+                        "check": "Station Assignment (Flexible Reassignment)",
+                        "passed": True,
+                        "message": f"Station consistent: {step2_station}"
+                    })
             else:
                 all_passed = False
                 validation_results.append({
-                    "check": "Station Consistency: Step 2 == Step 8",
+                    "check": "Station Assignment (Flexible Reassignment)",
                     "passed": False,
                     "message": "Step 2 or Step 8 station scan not found"
                 })
         else:
             all_passed = False
             validation_results.append({
-                "check": "Station Consistency: Step 2 == Step 8",
+                "check": "Station Assignment (Flexible Reassignment)",
                 "passed": False,
                 "message": "Prerequisites missing (Step 2 or Step 8 scan incomplete)"
-            })
-        
-        # Check 8: Station Barcode Matches Assigned MPL-MPS
-        station_assignment_ok = False
-        if tri_scan_ok:
-            step8_station = await db.scans.find_one({"work_order_id": step_data.work_order_id, "step_number": 8, "scan_type": "STATION"})
-            
-            if step8_station:
-                # Extract MPL and MPS from station barcode (format: "MPL2 MPS1")
-                station_barcode = step8_station["barcode"]
-                # Expected format from work order
-                expected_station = f"{wo.get('assigned_mpl')} {wo.get('assigned_station')}"
-                
-                station_assignment_ok = station_barcode == expected_station
-                all_passed = all_passed and station_assignment_ok
-                validation_results.append({
-                    "check": "Station Barcode Matches Assigned MPL-MPS",
-                    "passed": station_assignment_ok,
-                    "message": f"Station barcode matches assignment: {expected_station}" if station_assignment_ok else f"Mismatch: Scanned='{station_barcode}' vs Assigned='{expected_station}'"
-                })
-            else:
-                all_passed = False
-                validation_results.append({
-                    "check": "Station Barcode Matches Assigned MPL-MPS",
-                    "passed": False,
-                    "message": "Step 8 station scan not found"
-                })
-        else:
-            all_passed = False
-            validation_results.append({
-                "check": "Station Barcode Matches Assigned MPL-MPS",
-                "passed": False,
-                "message": "Tri-scan incomplete"
             })
         
         # Check 9: Identity Chain: Step 3 → Step 8 (Coil ID consistency)
