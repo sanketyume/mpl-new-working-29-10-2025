@@ -59,7 +59,7 @@ function StationWorkflow() {
   const [materials, setMaterials] = useState(null);
   const [stepData, setStepData] = useState({ scans: [], photos: [], weights: [] });
   const [parsedBarcode, setParsedBarcode] = useState(null);
-  const [multiScans, setMultiScans] = useState([]);
+  const [multiScans, setMultiScans] = useState([]); // Array of {type, barcode}
   const [currentScanIndex, setCurrentScanIndex] = useState(0);
   const [showSupervisorModal, setShowSupervisorModal] = useState(false);
   const [supervisorPin, setSupervisorPin] = useState('');
