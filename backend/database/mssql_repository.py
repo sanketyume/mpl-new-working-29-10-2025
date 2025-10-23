@@ -15,17 +15,22 @@ class QueryTranslator:
     """Translates MongoDB-style queries to SQL WHERE clauses."""
     
     @staticmethod
-    def translate_query(query: Dict[str, Any], table_name: str) -> tuple:
+    def translate_query(query: Dict[str, Any], table_name: str, param_counter: Optional[List[int]] = None) -> tuple:
         """
         Translate MongoDB query to SQL WHERE clause.
         Returns (where_clause_string, parameters_dict)
+        
+        param_counter: Mutable list [counter] to maintain state across recursive calls
         """
         if not query:
             return ("1=1", {})
         
+        # Use mutable list to maintain counter across recursive calls
+        if param_counter is None:
+            param_counter = [0]
+        
         conditions = []
         parameters = {}
-        param_counter = 0
         
         for key, value in query.items():
             if key.startswith('$'):
