@@ -3471,22 +3471,24 @@ async def execute_step(step_data: StepExecution, current_user: Dict = Depends(ge
             
             if coil_id:
                 # Check if this coil ID is being used in ANY OTHER work order (not this one)
+                # Explicitly exclude current work order to avoid false positive
                 other_active_wo = await db.work_orders.find_one({
                     "coil_id": coil_id,
                     "packing_status": {"$in": ["IN_PROGRESS", "PAUSED"]},
-                    "id": {"$ne": step_data.work_order_id}
+                    "id": {"$ne": step_data.work_order_id}  # Critical: exclude current WO
                 })
                 
                 if other_active_wo:
                     all_unique = False
-                    duplicate_info.append(f"Coil {coil_id} in use at {other_active_wo.get('assigned_mpl')}-{other_active_wo.get('assigned_station')}")
+                    other_wo_id = other_active_wo.get('id', 'unknown')
+                    duplicate_info.append(f"Coil {coil_id} in use at {other_active_wo.get('assigned_mpl')}-{other_active_wo.get('assigned_station')} (WO: {other_wo_id[:8]}...)")
             
             uniqueness_ok = all_unique
             all_passed = all_passed and uniqueness_ok
             validation_results.append({
                 "check": "Barcode Uniqueness (Plant-Wide)",
                 "passed": uniqueness_ok,
-                "message": "Coil not in use elsewhere" if uniqueness_ok else f"Duplicates found: {', '.join(duplicate_info)}"
+                "message": "Coil not in use elsewhere" if uniqueness_ok else f"Duplicate work order found: {', '.join(duplicate_info)}"
             })
         else:
             # Skip uniqueness check if prerequisites not met
