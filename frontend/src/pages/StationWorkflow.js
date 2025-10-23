@@ -107,12 +107,12 @@ function StationWorkflow() {
       // Set step data
       setStepData(data);
       
-      // For multi-scan steps, populate multiScans array
+      // For multi-scan steps, populate multiScans array with type and barcode
       const step = PACKING_STEPS.find(s => s.num === currentStep);
       if (step && (step.type === 'multi_scan' || step.type === 'multi_scan_weight') && data.scans.length > 0) {
-        const scanBarcodes = data.scans.map(s => s.barcode);
-        setMultiScans(scanBarcodes);
-        setCurrentScanIndex(scanBarcodes.length);
+        const scanObjects = data.scans.map(s => ({ type: s.scan_type, barcode: s.barcode }));
+        setMultiScans(scanObjects);
+        setCurrentScanIndex(scanObjects.length);
       }
       
       // For weight steps, populate weight value
