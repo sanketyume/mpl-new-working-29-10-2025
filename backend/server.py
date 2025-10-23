@@ -3432,7 +3432,7 @@ async def execute_step(step_data: StepExecution, current_user: Dict = Depends(ge
             "message": f"Coil {wo.get('coil_id')} is fresh (no prior FG)" if not_fg_labeled else f"⚠️ Coil already has FG code: {existing_fg.get('fg_code')}"
         })
         
-        # Check 9: MPL & Station Linked to Coil
+        # Check 12: MPL & Station Linked to Coil
         mpl_ok = wo.get("assigned_mpl") is not None and wo.get("assigned_station") is not None
         all_passed = all_passed and mpl_ok
         validation_results.append({
@@ -3441,7 +3441,7 @@ async def execute_step(step_data: StepExecution, current_user: Dict = Depends(ge
             "message": f"{wo.get('assigned_mpl')}-{wo.get('assigned_station')} linked to Coil {wo.get('coil_id')}" if mpl_ok else "Not linked"
         })
         
-        # Check 10: Station lock active
+        # Check 13: Station lock active
         station_ok = False
         if mpl_ok:
             station = await db.stations.find_one({
