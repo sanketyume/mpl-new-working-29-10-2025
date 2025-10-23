@@ -4464,11 +4464,8 @@ async def execute_step(step_data: StepExecution, current_user: Dict = Depends(ge
             {"$set": {"gross_weight": gross_weight, "updated_at": datetime.now(timezone.utc).isoformat()}}
         )
         
-        # Update work_order with gross_weight
-        await db.work_orders.update_one(
-            {"id": step_data.work_order_id},
-            {"$set": {"gross_weight": gross_weight, "updated_at": datetime.now(timezone.utc).isoformat()}}
-        )
+        # Note: WorkOrders table doesn't have gross_weight column in MS SQL schema
+        # Weight is tracked in Weights table instead
         
         response_data["gross_weight"] = gross_weight
         response_data["net_weight"] = net_weight
