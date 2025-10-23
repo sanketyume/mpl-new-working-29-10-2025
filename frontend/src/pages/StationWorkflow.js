@@ -446,8 +446,13 @@ function StationWorkflow() {
         toast.error('Please enter weight value');
         return;
       }
+      if (!weighingStation) {
+        toast.error('Please select a weighing station');
+        return;
+      }
       stepDataPayload.data.weight = parseFloat(weightValue);
       stepDataPayload.data.weight_type = step.weightType;
+      stepDataPayload.data.weighing_station = weighingStation; // NEW: Include weighing station
     }
 
     if (step.type === 'photo') {
