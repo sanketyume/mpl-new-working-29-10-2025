@@ -5866,7 +5866,10 @@ async def get_step_data(work_order_id: str, current_user: Dict = Depends(get_cur
         {
             "work_order_id": work_order_id, 
             "step_number": 14,
-            "is_superseded": False  # Use False directly instead of {"$ne": True}
+            "$or": [
+                {"is_superseded": False},
+                {"is_superseded": None}
+            ]
         }, 
         {"_id": 0}, 
         sort=[("completed_at", -1)]
