@@ -1031,18 +1031,33 @@ function StationWorkflow() {
                   <Label htmlFor="mpl-select">Select Manual Packing Line</Label>
                   <select
                     id="mpl-select"
-                    value={workOrder.assigned_mpl}
-                    disabled
-                    style={{ width: '100%', padding: '0.75rem', borderRadius: '8px', border: '2px solid #E2E8F0', fontSize: '1rem', background: '#F8FAFC' }}
+                    value={selectedMpl}
+                    onChange={(e) => setSelectedMpl(e.target.value)}
+                    style={{ 
+                      width: '100%', 
+                      padding: '0.75rem', 
+                      borderRadius: '8px', 
+                      border: selectedMpl === workOrder.assigned_mpl ? '2px solid #E2E8F0' : '2px solid #3B82F6', 
+                      fontSize: '1rem', 
+                      background: 'white',
+                      cursor: 'pointer'
+                    }}
                     data-testid="mpl-select-input"
                   >
+                    <option value="">-- Select MPL --</option>
                     <option value="MPL1">MPL1 - Manual Packing Line 1</option>
                     <option value="MPL2">MPL2 - Manual Packing Line 2</option>
                     <option value="MPL3">MPL3 - Manual Packing Line 3</option>
                   </select>
+                  
                   <div style={{ marginTop: '0.75rem', padding: '0.75rem', background: '#EBF5FF', borderRadius: '8px', fontSize: '0.875rem', color: '#1E40AF' }}>
-                    <strong>Assigned MPL:</strong> {workOrder.assigned_mpl}<br/>
+                    <strong>Currently Assigned MPL:</strong> {workOrder.assigned_mpl}<br/>
                     <strong>Station:</strong> {workOrder.assigned_station}
+                    {selectedMpl && selectedMpl !== workOrder.assigned_mpl && (
+                      <div style={{ marginTop: '0.5rem', padding: '0.5rem', background: '#FEF3C7', color: '#92400E', borderRadius: '6px' }}>
+                        ⚠️ You are changing MPL from <strong>{workOrder.assigned_mpl}</strong> to <strong>{selectedMpl}</strong>
+                      </div>
+                    )}
                   </div>
                 </div>
               )}
