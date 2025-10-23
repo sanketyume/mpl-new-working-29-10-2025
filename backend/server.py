@@ -5625,8 +5625,18 @@ async def get_step_data(work_order_id: str, current_user: Dict = Depends(get_cur
         {"_id": 0}, 
         sort=[("completed_at", -1)]
     )
-    if step_execution and "step_data" in step_execution and "manual_data" in step_execution["step_data"]:
-        manual_data = step_execution["step_data"]["manual_data"]
+    if step_execution and "data" in step_execution:
+        # Parse the JSON data field
+        import json
+        try:
+            data_obj = json.loads(step_execution["data"]) if isinstance(step_execution["data"], str) else step_execution["data"]
+            if "input" in data_obj and "manual_data" in data_obj["input"]:
+                manual_data = data_obj["input"]["manual_data"]
+        except (json.JSONDecodeError, KeyError, TypeError) as e:
+            print(f"[ERROR] Failed to parse manual_data from step_execution: {e}")
+            # Fallback: try old structure for backward compatibility
+            if "step_data" in step_execution and "manual_data" in step_execution["step_data"]:
+                manual_data = step_execution["step_data"]["manual_data"]
     
     # ✅ NEW: Get all step_executions (exclude superseded) for timestamp tracking
     step_executions = await db.step_executions.find({
