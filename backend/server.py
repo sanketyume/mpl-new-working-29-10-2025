@@ -4835,20 +4835,30 @@ async def get_step_data(work_order_id: str, step_number: int, current_user: Dict
     
     # Get manual_data from step_executions for Step 14 (exclude superseded)
     if step_number == 14:
-        # Query for non-superseded records (is_superseded = False or NULL)
-        step_execution = await db.step_executions.find_one(
+        # Query for latest Step 14 execution, regardless of is_superseded to debug
+        # Sort by completed_at descending to get the most recent
+        all_executions = await db.step_executions.find(
             {
                 "work_order_id": work_order_id, 
-                "step_number": 14,
-                "$or": [
-                    {"is_superseded": False},
-                    {"is_superseded": None}
-                ]
+                "step_number": 14
             }, 
-            {"_id": 0}, 
-            sort=[("completed_at", -1)]
-        )
-        print(f"[DEBUG] Step 14 data load - Found step_execution: {step_execution is not None}")
+            {"_id": 0}
+        ).sort([("completed_at", -1)]).to_list(10)
+        
+        print(f"[DEBUG] Step 14 - Found {len(all_executions)} total executions")
+        
+        # Find first non-superseded one
+        step_execution = None
+        for exec in all_executions:
+            is_sup = exec.get("is_superseded")
+            print(f"[DEBUG] Execution: is_superseded={is_sup}, completed_at={exec.get('completed_at')}")
+            if is_sup is False or is_sup is None or is_sup == 0:
+                step_execution = exec
+                print(f"[DEBUG] ✅ Using this execution (non-superseded)")
+                break
+        
+        print(f"[DEBUG] Step 14 data load - Found non-superseded execution: {step_execution is not None}")
+        
         if step_execution and "data" in step_execution:
             # Parse the JSON data field
             import json
@@ -4857,17 +4867,15 @@ async def get_step_data(work_order_id: str, step_number: int, current_user: Dict
                 print(f"[DEBUG] Parsed data_obj keys: {list(data_obj.keys())}")
                 if "input" in data_obj and "manual_data" in data_obj["input"]:
                     step_data["manual_data"] = data_obj["input"]["manual_data"]
-                    print(f"[DEBUG] Manual data found: {step_data['manual_data']}")
+                    print(f"[DEBUG] ✅ Manual data found and set: {step_data['manual_data']}")
                 else:
-                    print(f"[WARNING] No manual_data in input. Keys: {list(data_obj.get('input', {}).keys())}")
+                    print(f"[WARNING] No manual_data in input. Input keys: {list(data_obj.get('input', {}).keys())}")
             except (json.JSONDecodeError, KeyError, TypeError) as e:
                 print(f"[ERROR] Failed to parse manual_data from step_execution: {e}")
-                # Fallback: try old structure for backward compatibility
-                if "step_data" in step_execution and "manual_data" in step_execution["step_data"]:
-                    step_data["manual_data"] = step_execution["step_data"]["manual_data"]
-                    print(f"[DEBUG] Manual data from fallback: {step_data['manual_data']}")
+                import traceback
+                traceback.print_exc()
         else:
-            print(f"[WARNING] No step_execution found for Step 14 or no data field")
+            print(f"[WARNING] No non-superseded step_execution found for Step 14 or no data field")
     
     return step_data
 
