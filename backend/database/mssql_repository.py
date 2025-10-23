@@ -544,13 +544,39 @@ class MSSQLDatabase(BaseDatabase):
                 pass
     
     async def connect(self):
-        """Establish MS SQL connection (test connectivity)."""
-        def _test():
-            conn = self._get_connection()
-            self._return_connection(conn)
+        """Establish MS SQL connection and pre-warm connection pool."""
+        def _prewarm_pool():
+            # Pre-create connections to avoid cold start latency
+            print(f"[MS SQL] Pre-warming connection pool (target: {self._max_pool_size} connections)...")
+            initial_pool_size = min(5, self._max_pool_size)  # Create 5 initial connections
+            
+            for i in range(initial_pool_size):
+                try:
+                    conn = pymssql.connect(
+                        server=self.server,
+                        port=self.port,
+                        database=self.database,
+                        user=self.username,
+                        password=self.password,
+                        timeout=30,
+                        login_timeout=30,
+                        appname='MPL_Packing_System'
+                    )
+                    # Test connection
+                    cursor = conn.cursor()
+                    cursor.execute("SELECT 1")
+                    cursor.fetchone()
+                    cursor.close()
+                    
+                    self._connection_pool.append(conn)
+                    print(f"[MS SQL] Connection {i+1}/{initial_pool_size} ready")
+                except Exception as e:
+                    print(f"[MS SQL] Warning: Failed to pre-create connection {i+1}: {e}")
+            
+            print(f"[MS SQL] Connection pool ready with {len(self._connection_pool)} connections")
         
         loop = asyncio.get_event_loop()
-        await loop.run_in_executor(None, _test)
+        await loop.run_in_executor(None, _prewarm_pool)
     
     async def disconnect(self):
         """Close MS SQL connection."""
