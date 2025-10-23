@@ -815,6 +815,8 @@ class PhotoRecord(BaseModel):
     file_hash: str
     operator_id: str
     timestamp: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    is_superseded: bool = False  # Track if photo was superseded when step re-executed
+    superseded_at: Optional[datetime] = None
 
 class WeightRecord(BaseModel):
     model_config = ConfigDict(extra="ignore")
