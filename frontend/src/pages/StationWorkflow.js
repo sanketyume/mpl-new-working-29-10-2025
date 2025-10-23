@@ -41,6 +41,9 @@ const PACKING_STEPS = [
   { num: 27, name: 'Close Session & Release Station', type: 'confirm', description: 'Final audit, unlock station, proceed to next coil' }
 ];
 
+// Weighing station options for Steps 4 and 20
+const WEIGHING_STATIONS = ['WS-1', 'WS-2', 'WS-3', 'WS-4'];
+
 function StationWorkflow() {
   const { workOrderId } = useParams();
   const { user, logout } = useContext(AuthContext);
