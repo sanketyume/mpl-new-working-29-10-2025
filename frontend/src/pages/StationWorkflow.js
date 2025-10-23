@@ -254,8 +254,8 @@ function StationWorkflow() {
       setValidationStatus(null);
     }
     
-    // Load previous data for this step
-    loadPreviousStepData(currentStep);
+    // NOTE: Data loading is handled by loadStepData() in the useEffect above (line 100-104)
+    // We removed duplicate loadPreviousStepData call to prevent race conditions
   }, [currentStep]);
 
   const loadPreviousStepData = async (stepNumber) => {
