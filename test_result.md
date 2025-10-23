@@ -719,6 +719,7 @@ metadata:
 
 test_plan:
   current_focus:
+    - "Step 24 Validation - FG Label ↔ Jacket Coil ID Match FIX APPLIED"
     - "Complete 27-Step Packing Workflow (POST /api/packing/execute-step)"
     - "Pause/Resume Packing Operations"
     - "Database Integrity - No NULL Values Verification"
