@@ -5235,10 +5235,11 @@ async def upload_photo(work_order_id: str, step_number: int, file: UploadFile = 
 
 @api_router.get("/packing/photos/{work_order_id}/{step_number}")
 async def get_photos(work_order_id: str, step_number: int, current_user: Dict = Depends(get_current_user)):
-    """Get all photos for a specific step"""
+    """Get all photos for a specific step (excluding superseded)"""
     photos = await db.photos.find({
         "work_order_id": work_order_id,
-        "step_number": step_number
+        "step_number": step_number,
+        "is_superseded": {"$ne": True}  # Only return active photos
     }, {"_id": 0}).to_list(100)
     return photos
 
