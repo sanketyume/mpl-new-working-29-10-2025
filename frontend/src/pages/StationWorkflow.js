@@ -49,6 +49,7 @@ function StationWorkflow() {
   const [currentStep, setCurrentStep] = useState(1);
   const [scanValue, setScanValue] = useState('');
   const [weightValue, setWeightValue] = useState('');
+  const [weighingStation, setWeighingStation] = useState(''); // NEW: Track weighing station for Steps 4 & 20
   const [photoFiles, setPhotoFiles] = useState([]);
   const [uploadedPhotos, setUploadedPhotos] = useState([]);
   const [selectedPhotoPreview, setSelectedPhotoPreview] = useState(null);
