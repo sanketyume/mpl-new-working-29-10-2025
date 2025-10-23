@@ -4844,18 +4844,26 @@ async def get_step_data(work_order_id: str, step_number: int, current_user: Dict
             {"_id": 0}, 
             sort=[("completed_at", -1)]
         )
+        print(f"[DEBUG] Step 14 data load - Found step_execution: {step_execution is not None}")
         if step_execution and "data" in step_execution:
             # Parse the JSON data field
             import json
             try:
                 data_obj = json.loads(step_execution["data"]) if isinstance(step_execution["data"], str) else step_execution["data"]
+                print(f"[DEBUG] Parsed data_obj keys: {list(data_obj.keys())}")
                 if "input" in data_obj and "manual_data" in data_obj["input"]:
                     step_data["manual_data"] = data_obj["input"]["manual_data"]
+                    print(f"[DEBUG] Manual data found: {step_data['manual_data']}")
+                else:
+                    print(f"[WARNING] No manual_data in input. Keys: {list(data_obj.get('input', {}).keys())}")
             except (json.JSONDecodeError, KeyError, TypeError) as e:
                 print(f"[ERROR] Failed to parse manual_data from step_execution: {e}")
                 # Fallback: try old structure for backward compatibility
                 if "step_data" in step_execution and "manual_data" in step_execution["step_data"]:
                     step_data["manual_data"] = step_execution["step_data"]["manual_data"]
+                    print(f"[DEBUG] Manual data from fallback: {step_data['manual_data']}")
+        else:
+            print(f"[WARNING] No step_execution found for Step 14 or no data field")
     
     return step_data
 
