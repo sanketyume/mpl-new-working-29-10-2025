@@ -4835,11 +4835,15 @@ async def get_step_data(work_order_id: str, step_number: int, current_user: Dict
     
     # Get manual_data from step_executions for Step 14 (exclude superseded)
     if step_number == 14:
+        # Query for non-superseded records (is_superseded = False or NULL)
         step_execution = await db.step_executions.find_one(
             {
                 "work_order_id": work_order_id, 
                 "step_number": 14,
-                "is_superseded": False  # Use False directly instead of {"$ne": True}
+                "$or": [
+                    {"is_superseded": False},
+                    {"is_superseded": None}
+                ]
             }, 
             {"_id": 0}, 
             sort=[("completed_at", -1)]
