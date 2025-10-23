@@ -5295,22 +5295,30 @@ async def get_photos(work_order_id: str, step_number: int, current_user: Dict = 
 
 @api_router.delete("/packing/photo/{photo_id}")
 async def delete_photo(photo_id: str, current_user: Dict = Depends(get_current_user)):
-    """Delete a photo"""
+    """
+    Permanently delete a photo to save disk space.
+    Note: Photos are NOT marked as superseded - they are completely removed from disk and database.
+    This helps conserve storage space as photos can be large files.
+    """
     photo = await db.photos.find_one({"id": photo_id})
     if not photo:
         raise HTTPException(status_code=404, detail="Photo not found")
     
-    # Delete file from disk
+    # Permanently delete file from disk (saves disk space)
     file_path = Path(photo["file_path"])
     if file_path.exists():
         file_path.unlink()
+        print(f"[INFO] Permanently deleted photo file: {file_path}")
+    else:
+        print(f"[WARNING] Photo file not found on disk: {file_path}")
     
-    # Delete from database
+    # Permanently delete from database (no superseding for photos)
     await db.photos.delete_one({"id": photo_id})
     
-    await log_audit(current_user["sub"], "DELETE_PHOTO", "PHOTO", photo_id)
+    await log_audit(current_user["sub"], "DELETE_PHOTO", "PHOTO", photo_id, 
+                   old_value={"filename": photo.get("filename"), "step": photo.get("step_number")})
     
-    return {"message": "Photo deleted"}
+    return {"message": "Photo permanently deleted"}
 
 @api_router.get("/packing/photo-file/{photo_id}")
 async def get_photo_file(photo_id: str):
