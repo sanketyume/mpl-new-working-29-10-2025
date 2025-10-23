@@ -5,7 +5,7 @@ from datetime import datetime
 import time
 
 class SimpleSupersededTester:
-    def __init__(self, base_url="https://packscan-1.preview.emergentagent.com/api"):
+    def __init__(self, base_url="https://mssql-migrate.preview.emergentagent.com/api"):
         self.base_url = base_url
         self.tokens = {}
         self.tests_run = 0
