@@ -681,14 +681,19 @@ function StationWorkflow() {
     
     const scanType = scanToRemove.type;
     
+    // Confirm deletion
+    if (!window.confirm(`Delete ${scanType} scan? You will need to rescan it.`)) {
+      return;
+    }
+    
     try {
       // Try to delete from database (might not exist if not yet saved)
       await axios.delete(`${API}/packing/delete-scan/${workOrderId}/${currentStep}/${scanType}`);
-      toast.success(`${scanType} scan removed. You can rescan now.`);
+      toast.success(`${scanType} scan removed. You can rescan ${scanType} now.`);
     } catch (error) {
       console.error('Error deleting scan:', error);
-      // Even if deletion fails (scan not in DB yet), remove from UI
-      toast.info(`${scanType} scan removed from UI. You can rescan now.`);
+      // Even if deletion fails (scan not in DB yet), still show success since we're removing from UI
+      toast.success(`${scanType} scan removed from current session. You can rescan ${scanType} now.`);
     }
     
     // Remove from UI state by filtering out the specific scan
