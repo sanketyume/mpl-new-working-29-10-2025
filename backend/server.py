@@ -4614,7 +4614,8 @@ async def get_step_data(work_order_id: str, step_number: int, current_user: Dict
         "scans": [],
         "weights": [],
         "photos": [],
-        "manual_data": None
+        "manual_data": None,
+        "step_executions": []  # NEW: For showing previous confirmations
     }
     
     # Get scans for this step (exclude superseded)
@@ -4639,6 +4640,14 @@ async def get_step_data(work_order_id: str, step_number: int, current_user: Dict
         "is_superseded": {"$ne": True}
     }, {"_id": 0}).to_list(None)
     step_data["photos"] = photos
+    
+    # Get step_executions for this step (exclude superseded) - for confirm steps timestamps
+    step_executions = await db.step_executions.find({
+        "work_order_id": work_order_id,
+        "step_number": step_number,
+        "is_superseded": {"$ne": True}
+    }, {"_id": 0}).sort([("completed_at", -1)]).to_list(None)
+    step_data["step_executions"] = step_executions
     
     # Get manual_data from step_executions for Step 14 (exclude superseded)
     if step_number == 14:
