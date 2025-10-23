@@ -420,11 +420,13 @@ async def mark_old_records_as_superseded(work_order_id: str, step_number: int):
     - weights for this step
     """
     # Mark old step executions as superseded
+    # Note: For MS SQL, use {"$ne": True} instead of {"$exists": False}
+    # because is_superseded has a default value of 0/FALSE, so it's never NULL
     await db.step_executions.update_many(
         {
             "work_order_id": work_order_id,
             "step_number": step_number,
-            "is_superseded": {"$exists": False}
+            "is_superseded": {"$ne": True}  # Mark all non-superseded records
         },
         {"$set": {"is_superseded": True, "superseded_at": datetime.now(timezone.utc).isoformat()}}
     )
@@ -434,7 +436,7 @@ async def mark_old_records_as_superseded(work_order_id: str, step_number: int):
         {
             "work_order_id": work_order_id,
             "step_number": step_number,
-            "is_superseded": {"$exists": False}
+            "is_superseded": {"$ne": True}
         },
         {"$set": {"is_superseded": True, "superseded_at": datetime.now(timezone.utc).isoformat()}}
     )
@@ -444,7 +446,7 @@ async def mark_old_records_as_superseded(work_order_id: str, step_number: int):
         {
             "work_order_id": work_order_id,
             "step_number": step_number,
-            "is_superseded": {"$exists": False}
+            "is_superseded": {"$ne": True}
         },
         {"$set": {"is_superseded": True, "superseded_at": datetime.now(timezone.utc).isoformat()}}
     )
@@ -463,7 +465,7 @@ async def mark_old_records_as_superseded(work_order_id: str, step_number: int):
             {
                 "work_order_id": work_order_id,
                 "weight_type": weight_type,
-                "is_superseded": {"$exists": False}
+                "is_superseded": {"$ne": True}  # Mark all non-superseded records
             },
             {"$set": {"is_superseded": True, "superseded_at": datetime.now(timezone.utc).isoformat()}}
         )
