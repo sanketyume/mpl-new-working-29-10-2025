@@ -268,6 +268,21 @@ function WorkOrders() {
     }
   };
 
+  const openEditCoilModal = (workOrder) => {
+    setIsEditMode(true);
+    setNewCoil({
+      coil_id: workOrder.coil_id,
+      thickness: workOrder.coil?.thickness || '',
+      width: workOrder.coil?.width || '',
+      diameter: workOrder.coil?.diameter || '',
+      net_weight: workOrder.coil?.net_weight || '',
+      packing_style: workOrder.coil?.packing_style || '',
+      customer: workOrder.coil?.customer || '',
+      order_number: workOrder.coil?.order_number || ''
+    });
+    setShowCreateCoilModal(true);
+  };
+
   const getStatusBadge = (status) => {
     const badges = {
       UNASSIGNED: 'badge badge-secondary',
