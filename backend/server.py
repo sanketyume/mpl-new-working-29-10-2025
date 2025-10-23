@@ -3049,13 +3049,38 @@ async def execute_step(step_data: StepExecution, current_user: Dict = Depends(ge
         
         # Update work order with new MPL
         if new_mpl != old_mpl:
-            await db.work_orders.update_one(
-                {"id": step_data.work_order_id},
-                {"$set": {
-                    "assigned_mpl": new_mpl,
-                    "updated_at": datetime.now(timezone.utc).isoformat()
-                }}
-            )
+            # If MPL changed, release old station (if assigned) since it's from wrong MPL
+            old_station = wo.get("assigned_station")
+            if old_station and old_mpl:
+                await db.stations.update_one(
+                    {"mpl": old_mpl, "station_code": old_station},
+                    {"$set": {
+                        "state": "IDLE",
+                        "current_work_order_id": None,
+                        "current_coil_id": None,
+                        "updated_at": datetime.now(timezone.utc).isoformat()
+                    }}
+                )
+                print(f"[INFO] Released station from old MPL: {old_mpl} {old_station}")
+                
+                # Clear station assignment from work order (will be reassigned in Step 2)
+                await db.work_orders.update_one(
+                    {"id": step_data.work_order_id},
+                    {"$set": {
+                        "assigned_mpl": new_mpl,
+                        "assigned_station": None,  # Clear old station
+                        "updated_at": datetime.now(timezone.utc).isoformat()
+                    }}
+                )
+            else:
+                # Just update MPL
+                await db.work_orders.update_one(
+                    {"id": step_data.work_order_id},
+                    {"$set": {
+                        "assigned_mpl": new_mpl,
+                        "updated_at": datetime.now(timezone.utc).isoformat()
+                    }}
+                )
             
             # Log MPL change in audit
             await log_audit(
@@ -3068,7 +3093,7 @@ async def execute_step(step_data: StepExecution, current_user: Dict = Depends(ge
             )
             
             response_data["message"] = f"MPL changed from {old_mpl} to {new_mpl}"
-            warnings.append(f"⚠️ MPL changed from {old_mpl} to {new_mpl}. Please proceed to Step 2 to scan station barcode.")
+            warnings.append(f"⚠️ MPL changed from {old_mpl} to {new_mpl}. Previous station released. Please proceed to Step 2 to scan new station barcode.")
         else:
             response_data["message"] = f"MPL confirmed: {new_mpl}"
         
