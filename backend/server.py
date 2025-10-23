@@ -5995,6 +5995,10 @@ async def update_packing_style(style_id: str, style_data: PackingStyleCreate, cu
     update_data = style_data.model_dump()
     update_data['updated_at'] = datetime.now(timezone.utc).isoformat()
     
+    # Convert materials list to JSON string for MS SQL
+    if isinstance(update_data.get('materials'), list):
+        update_data['materials'] = json.dumps(update_data['materials'])
+    
     await db.packing_styles.update_one({"id": style_id}, {"$set": update_data})
     await log_audit(current_user["sub"], "UPDATE", "PACKING_STYLE", style_id, old_value=existing, new_value=update_data)
     
