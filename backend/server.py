@@ -4056,11 +4056,8 @@ async def execute_step(step_data: StepExecution, current_user: Dict = Depends(ge
         if not identity_check["valid"] and not has_override:
             raise HTTPException(status_code=400, detail=f"Identity chain broken at Step 15: {identity_check['error_message']}")
         
-        # Delete any existing scans for Step 15 to prevent duplicates
-        await db.scans.delete_many({
-            "work_order_id": step_data.work_order_id,
-            "step_number": 15
-        })
+        # NOTE: Old scans are marked as superseded by mark_old_records_as_superseded() at line 3036
+        # No need to delete here - maintains audit trail
         
         # Store scans
         for scan in scans:
