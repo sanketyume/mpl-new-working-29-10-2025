@@ -4877,6 +4877,14 @@ async def get_step_data(work_order_id: str, step_number: int, current_user: Dict
         else:
             print(f"[WARNING] No non-superseded step_execution found for Step 14 or no data field")
     
+    # Final debug: show what we're returning
+    if step_number == 14:
+        print(f"[DEBUG] Step 14 - Returning step_data with keys: {list(step_data.keys())}")
+        if 'manual_data' in step_data:
+            print(f"[DEBUG] Step 14 - manual_data in response: {step_data['manual_data']}")
+        else:
+            print(f"[DEBUG] Step 14 - ❌ manual_data NOT in response!")
+    
     return step_data
 
 @api_router.post("/packing/go-back/{work_order_id}")
