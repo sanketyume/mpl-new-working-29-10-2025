@@ -1233,7 +1233,7 @@ function StationWorkflow() {
                               fontWeight: 500
                             }}
                           >
-                            <span>{step.scanTypes[index]}: {scan}</span>
+                            <span>{scan.type}: {scan.barcode}</span>
                             <button
                               onClick={() => removeMultiScan(index)}
                               style={{ 
