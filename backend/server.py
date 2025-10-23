@@ -5963,6 +5963,15 @@ async def get_coil_report(coil_id: str, current_user: Dict = Depends(get_current
 @api_router.get("/packing-styles", response_model=List[PackingStyleConfig])
 async def get_packing_styles(current_user: Dict = Depends(get_current_user)):
     styles = await db.packing_styles.find({}, {"_id": 0}).to_list(100)
+    
+    # Decode materials JSON string to list for MS SQL
+    for style in styles:
+        if isinstance(style.get('materials'), str):
+            try:
+                style['materials'] = json.loads(style['materials'])
+            except:
+                style['materials'] = []
+    
     return styles
 
 @api_router.post("/packing-styles", response_model=PackingStyleConfig)
