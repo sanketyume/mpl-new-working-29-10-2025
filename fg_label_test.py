@@ -241,10 +241,27 @@ class FGLabelTester:
             print("❌ Failed Step 4")
             return None
 
-        # Progress through steps 5-21 (confirmation steps and other required steps)
+        # Progress through steps 5-21 (handle multi-scan and special steps)
         for step in range(5, 22):
-            if step in [8, 15, 20]:  # Multi-scan steps - skip for now
-                continue
+            if step == 8:  # Tri-scan step (OD + ID + STATION)
+                step_success, _ = self.run_test(
+                    f"Execute Step {step} - Tri-Scan",
+                    "POST",
+                    "packing/execute-step",
+                    200,
+                    data={
+                        "work_order_id": work_order_id,
+                        "step_number": step,
+                        "data": {
+                            "scans": [
+                                {"type": "OD", "barcode": test_coil_id},
+                                {"type": "ID", "barcode": test_coil_id},
+                                {"type": "STATION", "barcode": "MPS6"}
+                            ]
+                        }
+                    },
+                    user_role='admin'
+                )
             elif step == 14:  # Manual data entry
                 step_success, _ = self.run_test(
                     f"Execute Step {step} - Manual Data Entry",
@@ -260,6 +277,44 @@ class FGLabelTester:
                                 "thickness": "3.6",
                                 "width": "1250"
                             }
+                        }
+                    },
+                    user_role='admin'
+                )
+            elif step == 15:  # Duo-scan step (JACKET + OD)
+                step_success, _ = self.run_test(
+                    f"Execute Step {step} - Duo-Scan Jacket+OD",
+                    "POST",
+                    "packing/execute-step",
+                    200,
+                    data={
+                        "work_order_id": work_order_id,
+                        "step_number": step,
+                        "data": {
+                            "scans": [
+                                {"type": "JACKET", "barcode": test_coil_id},
+                                {"type": "OD", "barcode": test_coil_id}
+                            ]
+                        }
+                    },
+                    user_role='admin'
+                )
+            elif step == 20:  # Duo-scan + weight step (JACKET + GROSS weight)
+                step_success, _ = self.run_test(
+                    f"Execute Step {step} - Duo-Scan+Weight",
+                    "POST",
+                    "packing/execute-step",
+                    200,
+                    data={
+                        "work_order_id": work_order_id,
+                        "step_number": step,
+                        "data": {
+                            "scans": [
+                                {"type": "JACKET", "barcode": test_coil_id}
+                            ],
+                            "weight": 27.8,
+                            "weighing_station": "WS-2",
+                            "device": "Scale-002"
                         }
                     },
                     user_role='admin'
