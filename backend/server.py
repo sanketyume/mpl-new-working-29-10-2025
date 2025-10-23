@@ -2370,11 +2370,40 @@ async def validate_step_only(work_order_id: str, step_number: int, current_user:
             })
         
         # Check 7: Step 14 Manual entry completed
-        step14_execution = await db.step_executions.find_one({
+        print(f"[DEBUG] validate-step - Checking Step 14 for work_order: {work_order_id}")
+        
+        # Query for non-superseded Step 14 execution
+        step14_executions_list = await db.step_executions.find({
             "work_order_id": work_order_id,
-            "step_number": 14
-        })
-        manual_entry_ok = step14_execution is not None and "step_data" in step14_execution and "manual_data" in step14_execution["step_data"]
+            "step_number": 14,
+            "is_superseded": {"$ne": True}
+        }).sort([("completed_at", -1)]).to_list(1)
+        
+        step14_execution = step14_executions_list[0] if step14_executions_list else None
+        print(f"[DEBUG] validate-step - Found {len(step14_executions_list)} non-superseded Step 14 executions")
+        
+        # Parse the JSON data field to check for manual_data
+        manual_entry_ok = False
+        if step14_execution:
+            print(f"[DEBUG] validate-step - Step 14 execution found, checking data structure")
+            if "data" in step14_execution:
+                import json
+                raw_data = step14_execution["data"]
+                try:
+                    data_obj = json.loads(raw_data) if isinstance(raw_data, str) else raw_data
+                    print(f"[DEBUG] validate-step - Parsed data_obj keys: {list(data_obj.keys())}")
+                    
+                    # Check for input.manual_data structure
+                    if "input" in data_obj and "manual_data" in data_obj["input"]:
+                        manual_entry_ok = True
+                        print(f"[DEBUG] validate-step - Found manual_data: {data_obj['input']['manual_data']}")
+                    else:
+                        print(f"[DEBUG] validate-step - manual_data not found in expected structure")
+                except Exception as e:
+                    print(f"[ERROR] validate-step - Failed to parse Step 14 data: {e}")
+        else:
+            print(f"[WARNING] validate-step - No Step 14 execution found!")
+        
         all_passed = all_passed and manual_entry_ok
         validation_results.append({
             "check": "Step 14: Manual Entry Completed",
