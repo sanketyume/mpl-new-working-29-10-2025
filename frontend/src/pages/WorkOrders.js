@@ -416,6 +416,7 @@ function WorkOrders() {
                   <th>Diameter</th>
                   <th>Net Weight</th>
                   <th>FG Barcode</th>
+                  <th>Assignments</th>
                   <th>Actions</th>
                 </tr>
               </thead>
