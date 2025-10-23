@@ -101,7 +101,7 @@ class Step22FGLabelTester:
         
         # Use direct start packing to avoid station occupation issues
         # Try different stations until we find an available one
-        stations_to_try = ["MPS15", "MPS16", "MPS17", "MPS18", "MPS19", "MPS20"]
+        stations_to_try = ["MPS13", "MPS14", "MPS15", "MPS16", "MPS17", "MPS18"]
         work_order_id = None
         test_coil_id = None
         
