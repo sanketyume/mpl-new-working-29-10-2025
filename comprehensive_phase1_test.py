@@ -10,7 +10,7 @@ import sys
 from datetime import datetime
 
 class ComprehensivePhase1Tester:
-    def __init__(self, base_url="https://mssql-migrate.preview.emergentagent.com/api"):
+    def __init__(self, base_url="https://packing-workflow.preview.emergentagent.com/api"):
         self.base_url = base_url
         self.operator_token = None
         self.planner_token = None
