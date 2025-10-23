@@ -1780,9 +1780,10 @@ async def update_coil(coil_id: str, coil_data: Dict[str, Any], current_user: Dic
         {"$set": update_data}
     )
     
+    # Log with password verification indicator
     await log_audit(current_user["sub"], "UPDATE_COIL", "COIL", coil_id, 
                    old_value=old_values,
-                   new_value=update_data)
+                   new_value={**update_data, "password_verified": True, "updated_by": current_user["sub"]})
     
     return {"message": "Coil updated successfully", "coil": update_data}
 
