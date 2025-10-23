@@ -6154,6 +6154,14 @@ async def get_audit_stats(current_user: Dict = Depends(require_role([UserRole.AD
 async def get_packing_materials(code: str, current_user: Dict = Depends(get_current_user)):
     """Get materials requirement for a packing style"""
     style = await db.packing_styles.find_one({"code": code}, {"_id": 0})
+    
+    # Decode materials JSON string to list for MS SQL
+    if style and isinstance(style.get('materials'), str):
+        try:
+            style['materials'] = json.loads(style['materials'])
+        except:
+            style['materials'] = []
+    
     if not style:
         # Return default materials if style not configured
         return {
