@@ -6132,10 +6132,6 @@ async def get_audit_stats(current_user: Dict = Depends(require_role([UserRole.AD
         "recent_logs": recent_logs
     }
 
-    await db.packing_styles.delete_one({"id": style_id})
-    await log_audit(current_user["sub"], "DELETE", "PACKING_STYLE", style_id, old_value=existing)
-    return {"message": "Packing style deleted"}
-
 @api_router.get("/packing-styles/{code}/materials")
 async def get_packing_materials(code: str, current_user: Dict = Depends(get_current_user)):
     """Get materials requirement for a packing style"""
