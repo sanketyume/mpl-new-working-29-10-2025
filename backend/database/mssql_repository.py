@@ -218,8 +218,21 @@ class SQLCursorWrapper:
             conn = self.get_connection()
             try:
                 cursor = conn.cursor(as_dict=True)
+                
+                # Debug logging for Step 14 queries
+                if "StepExecutions" in self.sql_final and "step_number" in self.sql_final:
+                    print(f"[DEBUG MSSQL] Final SQL: {self.sql_final}")
+                    print(f"[DEBUG MSSQL] Final params: {tuple(self.param_values)}")
+                
                 cursor.execute(self.sql_final, tuple(self.param_values))
                 rows = cursor.fetchall()
+                
+                # Debug logging for Step 14 results
+                if "StepExecutions" in self.sql_final and "step_number" in self.sql_final:
+                    print(f"[DEBUG MSSQL] Rows returned: {len(rows)}")
+                    if rows:
+                        print(f"[DEBUG MSSQL] First row keys: {list(rows[0].keys())}")
+                        print(f"[DEBUG MSSQL] First row is_superseded: {rows[0].get('is_superseded')}")
                 
                 # Convert SQL data types to JSON-compatible types
                 converted_rows = []
