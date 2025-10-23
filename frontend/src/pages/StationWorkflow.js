@@ -1332,6 +1332,37 @@ function StationWorkflow() {
                   {/* Weight Input for Step 20 */}
                   {step?.type === 'multi_scan_weight' && (
                     <div style={{ marginTop: '1.5rem' }}>
+                      {/* NEW: Weighing Station Selector */}
+                      <div style={{ marginBottom: '1.5rem' }}>
+                        <Label htmlFor="weighing-station-select-step20">Weighing Station *</Label>
+                        <select
+                          id="weighing-station-select-step20"
+                          value={weighingStation}
+                          onChange={(e) => setWeighingStation(e.target.value)}
+                          data-testid="weighing-station-select-step20"
+                          style={{
+                            width: '100%',
+                            padding: '0.625rem',
+                            borderRadius: '6px',
+                            border: '1px solid #D1D5DB',
+                            fontSize: '0.875rem',
+                            marginTop: '0.5rem',
+                            background: 'white',
+                            cursor: 'pointer'
+                          }}
+                        >
+                          <option value="">Select Weighing Station</option>
+                          {WEIGHING_STATIONS.map(ws => (
+                            <option key={ws} value={ws}>{ws}</option>
+                          ))}
+                        </select>
+                        {weighingStation && (
+                          <div style={{ marginTop: '0.5rem', fontSize: '0.75rem', color: '#10B981', fontWeight: 600 }}>
+                            ✓ Station selected: {weighingStation}
+                          </div>
+                        )}
+                      </div>
+                      
                       <Label htmlFor="gross-weight-input">Gross Weight (tons)</Label>
                       <div style={{ display: 'flex', gap: '0.75rem', alignItems: 'flex-end', marginTop: '0.5rem' }}>
                         <div style={{ flex: 1 }}>
