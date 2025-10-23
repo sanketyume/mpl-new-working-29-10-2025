@@ -508,9 +508,10 @@ class MSSQLDatabase(BaseDatabase):
         self.username = username
         self.password = password
         self._collections: Dict[str, MSSQLCollectionRepository] = {}
-        # Connection pool for reuse (simple implementation)
+        # Enhanced connection pool for better performance
         self._connection_pool = []
-        self._max_pool_size = 5
+        self._max_pool_size = 20  # Increased from 5 to 20 for better concurrency
+        self._connection_check_interval = 100  # Only check connection health every 100 uses
     
     def _get_connection(self):
         """Get a connection from pool or create new one."""
