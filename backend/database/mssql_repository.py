@@ -110,8 +110,8 @@ class QueryTranslator:
                                 conditions.append(f"{key} IS NULL")
                 else:
                     # Simple equality
-                    param_name = f"param_{param_counter}"
-                    param_counter += 1
+                    param_name = f"param_{param_counter[0]}"
+                    param_counter[0] += 1
                     conditions.append(f"{key} = :{param_name}")
                     parameters[param_name] = value
         
