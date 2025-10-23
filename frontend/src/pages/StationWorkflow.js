@@ -234,6 +234,34 @@ function StationWorkflow() {
   };
 
   const generateFgLabel = async (regenerate = false) => {
+    // Check if customer and order_number are present before generating
+    if (!fgLabelData?.customer || !fgLabelData?.order_number) {
+      const missingFields = [];
+      if (!fgLabelData?.customer) missingFields.push('Customer Name');
+      if (!fgLabelData?.order_number) missingFields.push('Order Number');
+      
+      toast.error(
+        `⚠️ Cannot generate FG Label!\n\nMissing required fields: ${missingFields.join(', ')}\n\nPlease update coil details in Work Orders page (3-dot menu → Edit Coil) and retry.`,
+        { duration: 6000 }
+      );
+      
+      // Show detailed alert
+      alert(
+        `⚠️ FG LABEL GENERATION BLOCKED\n\n` +
+        `Missing Required Information:\n` +
+        `${missingFields.map(f => `• ${f}`).join('\n')}\n\n` +
+        `Action Required:\n` +
+        `1. Go to Work Orders page\n` +
+        `2. Find coil ${fgLabelData?.coil_id || 'in the list'}\n` +
+        `3. Click 3-dot menu (⋮) → Edit Coil\n` +
+        `4. Enter Customer Name and Order Number\n` +
+        `5. Save and return to this step\n` +
+        `6. Retry FG Label generation\n\n` +
+        `Note: Customer and Order information is mandatory for FG labels.`
+      );
+      return;
+    }
+
     setFgGenerating(true);
     try {
       const response = await axios.post(
