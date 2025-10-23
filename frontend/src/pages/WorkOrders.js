@@ -117,6 +117,23 @@ function WorkOrders() {
       return;
     }
 
+    // If editing, ask for password confirmation again before saving
+    if (isEditMode) {
+      const password = window.prompt('⚠️ Confirm coil update.\n\nPlease re-enter your password to save changes:');
+      
+      if (!password) {
+        toast.error('Password required to save changes');
+        return;
+      }
+
+      try {
+        await axios.post(`${API}/auth/verify-password`, { password });
+      } catch (error) {
+        toast.error('Invalid password. Changes not saved.');
+        return;
+      }
+    }
+
     setLoading(true);
     try {
       const coilData = {
@@ -131,11 +148,11 @@ function WorkOrders() {
       };
 
       if (isEditMode) {
-        // Update existing coil
+        // Update existing coil - password verified above
         const response = await axios.put(`${API}/coils/${newCoil.coil_id}`, coilData);
         toast.success(response.data.message || 'Coil updated successfully');
       } else {
-        // Create new coil
+        // Create new coil - no password needed
         const response = await axios.post(`${API}/coils/create-manual`, coilData);
         toast.success(response.data.message);
       }
