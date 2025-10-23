@@ -1,0 +1,73 @@
+{
+  "timestamp": "2025-10-23T13:33:44.497385",
+  "test_type": "FG_Label_MS_SQL_Schema_Fix_Focused",
+  "summary": {
+    "tests_run": 4,
+    "tests_passed": 3,
+    "success_rate": 75.0,
+    "schema_fix_verified": false
+  },
+  "detailed_results": [
+    {
+      "name": "Admin Authentication",
+      "method": "POST",
+      "endpoint": "auth/login",
+      "expected_status": 200,
+      "actual_status": 200,
+      "success": true,
+      "user_role": null,
+      "response_data": {
+        "access_token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJhZG1pbi0wMDEiLCJ1c2VybmFtZSI6ImFkbWluIiwicm9sZSI6IkFETUlOIiwiZXhwIjoxNzYxMzEyODA4fQ.Alj5MUID75GuaDq3Qy7uxYkuFENS4FchOzpe19twbXg",
+        "token_type": "bearer",
+        "user": {
+          "id": "admin-001",
+          "username": "admin",
+          "role": "ADMIN",
+          "full_name": "System Administrator",
+          "status": "ACTIVE",
+          "created_at": "2025-10-23T13:33:28.035284Z",
+          "last_login": null
+        }
+      }
+    },
+    {
+      "name": "Create Test Coil",
+      "method": "POST",
+      "endpoint": "coils/create-manual",
+      "expected_status": 200,
+      "actual_status": 200,
+      "success": true,
+      "user_role": "admin",
+      "response_data": {
+        "message": "Coil FG26408 created successfully",
+        "coil_id": "FG26408"
+      }
+    },
+    {
+      "name": "Direct Start Packing",
+      "method": "POST",
+      "endpoint": "packing/direct-start",
+      "expected_status": 200,
+      "actual_status": 200,
+      "success": true,
+      "user_role": "admin",
+      "response_data": {
+        "message": "Direct packing started",
+        "work_order_id": "f07d1bc1-5a15-44ff-8e18-23d9a374b0c4",
+        "current_step": 3,
+        "mpl": "MPL2",
+        "station": "MPS15"
+      }
+    },
+    {
+      "name": "Execute Step 3 - Bind Test Coil",
+      "method": "POST",
+      "endpoint": "packing/execute-step",
+      "expected_status": 200,
+      "actual_status": "ERROR",
+      "success": false,
+      "error": "HTTPSConnectionPool(host='packing-workflow.preview.emergentagent.com', port=443): Read timed out. (read timeout=10)",
+      "user_role": "admin"
+    }
+  ]
+}
