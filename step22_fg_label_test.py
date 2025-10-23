@@ -219,7 +219,7 @@ class Step22FGLabelTester:
                 print(f"❌ Failed to execute Step {step}")
                 return None
 
-        # Step 8: Tri-scan (ID, STATION, OD) - use dummy scans as mentioned
+        # Step 8: Tri-scan (ID, STATION, OD) - use proper barcode format
         step8_success, _ = self.run_test(
             "Step 8 - Tri-scan (ID+STATION+OD)",
             "POST",
@@ -230,9 +230,9 @@ class Step22FGLabelTester:
                 "step_number": 8,
                 "data": {
                     "scans": [
-                        {"type": "ID", "barcode": test_coil_id},
-                        {"type": "STATION", "barcode": "MPS5"},
-                        {"type": "OD", "barcode": test_coil_id}
+                        {"type": "ID", "barcode": f"{test_coil_id} 3.6X1250X1500 23.6"},
+                        {"type": "STATION", "barcode": "MPS14"},
+                        {"type": "OD", "barcode": f"{test_coil_id} 3.6X1250X1500 23.6"}
                     ]
                 }
             },
