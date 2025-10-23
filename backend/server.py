@@ -5878,7 +5878,8 @@ async def get_step_data(work_order_id: str, current_user: Dict = Depends(get_cur
     
     # Get manual_data from step_executions for Step 14 (exclude superseded)
     manual_data = None
-    step_execution = await db.step_executions.find_one(
+    # Use find() with sort, then get first result (find_one doesn't support sort in MS SQL)
+    step_executions_list = await db.step_executions.find(
         {
             "work_order_id": work_order_id, 
             "step_number": 14,
@@ -5887,9 +5888,10 @@ async def get_step_data(work_order_id: str, current_user: Dict = Depends(get_cur
                 {"is_superseded": None}
             ]
         }, 
-        {"_id": 0}, 
-        sort=[("completed_at", -1)]
-    )
+        {"_id": 0}
+    ).sort([("completed_at", -1)]).to_list(1)
+    
+    step_execution = step_executions_list[0] if step_executions_list else None
     if step_execution and "data" in step_execution:
         # Parse the JSON data field
         import json
