@@ -286,13 +286,27 @@ function StationWorkflow() {
         // This ensures we show the latest value even if updated from Work Orders page
         if (stepNumber === 4 && step.weightType === 'NET' && workOrder?.coil?.net_weight) {
           setWeightValue(workOrder.coil.net_weight.toString());
+          // Load weighing station for Step 4
+          const stepWeight = weights.find(w => w.weight_type === 'NET');
+          if (stepWeight && stepWeight.weighing_station) {
+            setWeighingStation(stepWeight.weighing_station);
+          } else {
+            setWeighingStation('');
+          }
         } else {
           // For other weight types, check the weights collection
           const stepWeight = weights.find(w => w.weight_type === step.weightType);
           if (stepWeight) {
             setWeightValue(stepWeight.weight_value.toString());
+            // Load weighing station if available
+            if (stepWeight.weighing_station) {
+              setWeighingStation(stepWeight.weighing_station);
+            } else {
+              setWeighingStation('');
+            }
           } else {
             setWeightValue('');
+            setWeighingStation('');
           }
         }
       }
