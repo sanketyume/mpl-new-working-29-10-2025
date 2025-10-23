@@ -4426,7 +4426,7 @@ async def execute_step(step_data: StepExecution, current_user: Dict = Depends(ge
         if not net_weight_record:
             raise HTTPException(status_code=400, detail="Net weight not found. Complete Step 4 first.")
         
-        net_weight = net_weight_record["weight_value"]
+        net_weight = float(net_weight_record["weight_value"])  # Convert Decimal to float for MS SQL compatibility
         
         # VALIDATE: Weight tolerance
         tolerance_result = await validate_weight_tolerance(net_weight, gross_weight)
