@@ -73,6 +73,7 @@ function StationWorkflow() {
   const [fgLabelData, setFgLabelData] = useState(null);
   const [fgLabelExists, setFgLabelExists] = useState(false);
   const [showFgPreview, setShowFgPreview] = useState(false);
+  const [selectedMpl, setSelectedMpl] = useState(''); // NEW: Track selected MPL for Step 1
   const [fgGenerating, setFgGenerating] = useState(false);
   const [fgPrinting, setFgPrinting] = useState(false);
   const [showBarcodeScanner, setShowBarcodeScanner] = useState(false);
