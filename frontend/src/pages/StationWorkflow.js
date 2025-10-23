@@ -1672,12 +1672,14 @@ function StationWorkflow() {
                         <div>
                           <div style={{ background: 'white', padding: '1rem', borderRadius: '6px', marginBottom: '1rem', border: '1px solid #FDE68A' }}>
                             <div style={{ fontWeight: 600, marginBottom: '0.75rem', color: '#92400E' }}>Preview Label Data:</div>
-                            {fgLabelData.customer && (
-                              <div style={{ marginBottom: '0.75rem', padding: '0.5rem', background: '#FEF3C7', borderRadius: '4px' }}>
-                                <strong>Customer:</strong> {fgLabelData.customer}
-                                {fgLabelData.order_number && <span style={{ marginLeft: '0.5rem', color: '#92400E' }}>({fgLabelData.order_number})</span>}
+                            <div style={{ marginBottom: '0.75rem', padding: '0.5rem', background: fgLabelData.customer ? '#FEF3C7' : '#FEE2E2', borderRadius: '4px', border: fgLabelData.customer ? 'none' : '2px solid #EF4444' }}>
+                              <div>
+                                <strong>Customer:</strong> {fgLabelData.customer || <span style={{ color: '#DC2626', fontWeight: 'bold' }}>⚠️ NOT SET - REQUIRED!</span>}
                               </div>
-                            )}
+                              <div style={{ marginTop: '0.25rem' }}>
+                                <strong>Order Number:</strong> {fgLabelData.order_number || <span style={{ color: '#DC2626', fontWeight: 'bold' }}>⚠️ NOT SET - REQUIRED!</span>}
+                              </div>
+                            </div>
                             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.5rem', fontSize: '0.875rem' }}>
                               <div><strong>Coil ID:</strong> {fgLabelData.coil_id}</div>
                               <div><strong>Thickness:</strong> {fgLabelData.thickness}mm</div>
