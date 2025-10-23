@@ -372,6 +372,14 @@ function StationWorkflow() {
     }
 
     // Validate based on step type
+    if (step.type === 'mpl_select') {
+      if (!selectedMpl) {
+        toast.error('Please select an MPL');
+        return;
+      }
+      stepDataPayload.data.mpl = selectedMpl;
+    }
+
     if (step.type === 'scan') {
       if (!scanValue) {
         toast.error('Please enter scan value');
