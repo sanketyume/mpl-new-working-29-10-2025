@@ -3169,16 +3169,22 @@ async def execute_step(step_data: StepExecution, current_user: Dict = Depends(ge
         if "weight" not in step_data.data:
             raise HTTPException(status_code=400, detail="Net weight required")
         
+        if "weighing_station" not in step_data.data or not step_data.data["weighing_station"]:
+            raise HTTPException(status_code=400, detail="Weighing station is required. Please select a weighing station.")
+        
         net_weight = step_data.data["weight"]
+        weighing_station = step_data.data["weighing_station"]
+        
         if net_weight <= 0:
             raise HTTPException(status_code=400, detail="Net weight must be > 0")
         
-        # Store weight record (MS SQL schema: id, work_order_id, weight_type, weight_value, captured_at, operator_id)
+        # Store weight record (MS SQL schema: id, work_order_id, weight_type, weight_value, weighing_station, captured_at, operator_id)
         weight_doc = {
             "id": str(uuid.uuid4()),
             "work_order_id": step_data.work_order_id,
             "weight_type": "NET",
             "weight_value": net_weight,
+            "weighing_station": weighing_station,  # NEW: Track which station was used for weighing
             "captured_at": datetime.now(timezone.utc).isoformat(),
             "operator_id": current_user["sub"]  # Use authenticated user
         }
@@ -3189,6 +3195,10 @@ async def execute_step(step_data: StepExecution, current_user: Dict = Depends(ge
             {"coil_id": wo["coil_id"]},
             {"$set": {"net_weight": net_weight, "updated_at": datetime.now(timezone.utc).isoformat()}}
         )
+        
+        # Store weighing station in response for display
+        response_data["weighing_station"] = weighing_station
+        response_data["net_weight"] = net_weight
         
         # Note: For MS SQL, work orders only store coil_id (relational foreign key)
         # Coil data is retrieved via JOIN when needed, not embedded in work_order
