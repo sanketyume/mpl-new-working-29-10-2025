@@ -610,7 +610,7 @@ function WorkOrders() {
                     <td>
                       <div style={{ position: 'relative' }}>
                         <button
-                          onClick={() => openEditCoilModal(wo)}
+                          onClick={() => setOpenDropdownId(openDropdownId === wo.id ? null : wo.id)}
                           style={{
                             background: 'none',
                             border: '1px solid #D1D5DB',
@@ -620,11 +620,80 @@ function WorkOrders() {
                             fontSize: '1rem',
                             color: '#6B7280'
                           }}
-                          title="Edit Coil"
-                          data-testid={`edit-coil-${wo.coil_id}`}
+                          title="Actions"
+                          data-testid={`actions-menu-${wo.coil_id}`}
                         >
                           ⋮
                         </button>
+                        
+                        {/* Dropdown Menu */}
+                        {openDropdownId === wo.id && (
+                          <div
+                            style={{
+                              position: 'absolute',
+                              right: '0',
+                              top: '100%',
+                              marginTop: '0.25rem',
+                              background: 'white',
+                              border: '1px solid #D1D5DB',
+                              borderRadius: '6px',
+                              boxShadow: '0 4px 6px rgba(0,0,0,0.1)',
+                              zIndex: 1000,
+                              minWidth: '180px'
+                            }}
+                            data-testid={`actions-dropdown-${wo.coil_id}`}
+                          >
+                            <button
+                              onClick={() => openEditCoilModal(wo)}
+                              style={{
+                                width: '100%',
+                                padding: '0.75rem 1rem',
+                                border: 'none',
+                                background: 'none',
+                                textAlign: 'left',
+                                cursor: 'pointer',
+                                fontSize: '0.875rem',
+                                color: '#374151',
+                                display: 'flex',
+                                alignItems: 'center',
+                                gap: '0.5rem'
+                              }}
+                              onMouseEnter={(e) => e.target.style.background = '#F3F4F6'}
+                              onMouseLeave={(e) => e.target.style.background = 'none'}
+                              data-testid={`edit-coil-menu-${wo.coil_id}`}
+                            >
+                              <span>✏️</span>
+                              <span>Edit Coil</span>
+                              <span style={{ marginLeft: 'auto', fontSize: '0.75rem', color: '#EF4444' }}>🔒</span>
+                            </button>
+                            <div style={{ borderTop: '1px solid #E5E7EB' }} />
+                            <button
+                              onClick={() => {
+                                setOpenDropdownId(null);
+                                openWeightModal(wo);
+                              }}
+                              style={{
+                                width: '100%',
+                                padding: '0.75rem 1rem',
+                                border: 'none',
+                                background: 'none',
+                                textAlign: 'left',
+                                cursor: 'pointer',
+                                fontSize: '0.875rem',
+                                color: '#374151',
+                                display: 'flex',
+                                alignItems: 'center',
+                                gap: '0.5rem'
+                              }}
+                              onMouseEnter={(e) => e.target.style.background = '#F3F4F6'}
+                              onMouseLeave={(e) => e.target.style.background = 'none'}
+                              data-testid={`update-weight-menu-${wo.coil_id}`}
+                            >
+                              <span>⚖️</span>
+                              <span>Update Net Weight</span>
+                            </button>
+                          </div>
+                        )}
                       </div>
                     </td>
                   </tr>
