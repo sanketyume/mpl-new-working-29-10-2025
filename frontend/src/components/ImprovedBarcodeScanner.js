@@ -53,7 +53,7 @@ const ImprovedBarcodeScanner = ({ onScanSuccess, onClose, scanType = 'barcode' }
         <div className="w-full max-w-md space-y-4">
           {/* Camera Scanner */}
           <div className="relative w-full aspect-square bg-slate-900 rounded-lg overflow-hidden">
-            <BarcodeScannerComponent
+            <BarcodeScanner
               onUpdate={handleScan}
               onError={(err) => {
                 console.error('Camera error:', err);
@@ -61,7 +61,7 @@ const ImprovedBarcodeScanner = ({ onScanSuccess, onClose, scanType = 'barcode' }
                   setError('Camera not accessible. Please check permissions or use manual entry.');
                 }
               }}
-              torch={torchOn}
+              facingMode="environment"
               delay={300}
               style={{
                 width: '100%',
