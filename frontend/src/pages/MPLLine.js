@@ -28,7 +28,13 @@ function MPLLine() {
   const fetchStations = async () => {
     try {
       const response = await axios.get(`${API}/stations/${mplId}`);
-      setStations(response.data);
+      // Sort stations by station_code numerically (MPS1, MPS2, ..., MPS20)
+      const sortedStations = response.data.sort((a, b) => {
+        const numA = parseInt(a.station_code.replace('MPS', ''));
+        const numB = parseInt(b.station_code.replace('MPS', ''));
+        return numA - numB;
+      });
+      setStations(sortedStations);
     } catch (error) {
       console.error('Failed to fetch stations', error);
     }
