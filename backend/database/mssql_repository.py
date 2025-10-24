@@ -582,12 +582,22 @@ class MSSQLDatabase(BaseDatabase):
         print(f"[MS SQL] Target: {server}:{port}/{database}")
     
     def _get_connection(self):
-        """Get a connection from pool or create new one with optimized validation."""
-        # Try to reuse an existing connection WITHOUT validation (trust pool)
-        if self._connection_pool:
+        """Get a connection from pool or create new one with validation."""
+        # Try to reuse an existing connection WITH validation
+        while self._connection_pool:
             conn = self._connection_pool.pop()
-            # Skip validation check for performance - pymssql will auto-reconnect on error
-            return conn
+            try:
+                # Validate connection is still alive with a simple query
+                cursor = conn.cursor()
+                cursor.execute("SELECT 1")
+                cursor.close()
+                return conn
+            except:
+                # Connection is dead, close it and try next one
+                try:
+                    conn.close()
+                except:
+                    pass
         
         # Create new connection with optimized settings and autocommit enabled
         conn = pymssql.connect(
