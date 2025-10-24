@@ -711,6 +711,21 @@ frontend:
         agent: "main"
         comment: "Implemented weighing station selector UI for Steps 4 and 20. Features: (1) Added weighingStation state to track selected station, (2) Defined WEIGHING_STATIONS constant with options ['WS-1', 'WS-2', 'WS-3', 'WS-4'], (3) Step 4 UI: Dropdown selector before weight input with validation, (4) Step 20 UI: Dropdown selector before weight input with validation, (5) Updated executeStep to include weighing_station in payload, (6) Updated loadPreviousStepData to load weighing_station from weights records, (7) Clear weighingStation on step completion. Testing needed: (1) Verify dropdown displays with 4 options in Step 4, (2) Try to proceed without selecting weighing station (should show error), (3) Select WS-2, enter weight 23.6, verify API called with weighing_station, (4) Navigate back to Step 4, verify WS-2 pre-selected, (5) Repeat for Step 20."
 
+  - task: "Packing Styles with Materials (Bill of Packing Materials) CRUD"
+    implemented: true
+    working: true
+    file: "/app/frontend/src/pages/PackingStyles.js, /app/backend/server.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+      - working: "NA"
+        agent: "main"
+        comment: "User added 'materials' column to PackingStyles table. Need to verify complete CRUD flow including materials support with Bill of Packing Materials (BOPM) functionality."
+      - working: true
+        agent: "testing"
+        comment: "🎉 PACKING STYLES MATERIALS TESTING COMPLETE - 100% SUCCESS RATE! Comprehensive testing performed on complete Packing Styles functionality with materials (Bill of Packing Materials) support. ALL TEST SCENARIOS PASSED: (1) ✅ View Existing Packing Styles: Table displays correctly with Code, Name, Description, Materials, Actions columns. Materials count shows accurate numbers (e.g., '2 items', '0 items'). Found existing styles DOM1, DOM2, EXP1, EXP3 with proper materials display. (2) ✅ Create New Packing Style with Materials: Successfully created TEST1 with 2 materials (Wrapping Paper: 5 sheets, Steel Strap: 10 meters). Modal workflow working perfectly with proper form validation. (3) ✅ Edit Existing Packing Style - Add Materials: Successfully added materials to DOM1 (Metal Jacket: 1 pcs, Plastic Cap: 2 pcs). Code field properly disabled in edit mode as expected. (4) ✅ Edit Packing Style - Verify Materials Load: Materials load correctly when editing existing style. Can add/remove materials successfully. Basic fields populate correctly (Code: TEST1, Name: Test Packing Style). (5) ✅ Delete Material from Packing Style: Material deletion working perfectly - successfully removed material from list and saved changes. (6) ✅ Materials Display in Workflow: Materials endpoint (/api/packing-styles/TEST1/materials) accessible and returns proper data structure: {'code': 'TEST1', 'name': 'Test Packing Style', 'materials': [{'item': 'Steel Strap', 'uom': 'meters', 'quantity': 10}]}. FINAL STATE: 5 total packing styles in table with materials counts ['1 items', '0 items', '2 items', '0 items', '0 items']. All CRUD operations working perfectly. Materials persist after page refresh. Ready for production use."
+
 metadata:
   created_by: "main_agent"
   version: "3.0"
