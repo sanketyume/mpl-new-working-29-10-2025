@@ -1233,6 +1233,201 @@ class MPLSystemTester:
         print("   ✅ Weight deduplication test completed successfully")
         return True
 
+    def test_shift_report_endpoint(self):
+        """Test the new Shift Report backend endpoint"""
+        if 'operator' not in self.tokens:
+            print("❌ Operator token not available for shift report tests")
+            return False
+
+        print("\n🔍 Testing Shift Report Backend Endpoint...")
+
+        # First, get available shifts to use valid shift_id
+        shifts_success, shifts_response = self.run_test(
+            "Get Available Shifts",
+            "GET",
+            "shifts",
+            200,
+            user_role='operator'
+        )
+
+        if not shifts_success or not shifts_response:
+            print("❌ No shifts available for testing")
+            return False
+
+        # Use the first available shift
+        test_shift = shifts_response[0]
+        shift_id = test_shift.get('id')
+        shift_name = test_shift.get('name', 'Unknown')
+        
+        print(f"   ✅ Using shift: {shift_name} (ID: {shift_id})")
+
+        # Test 1: Valid date and shift_id (today's date)
+        from datetime import datetime
+        today = datetime.now().strftime("%Y-%m-%d")
+        
+        test1_success, test1_response = self.run_test(
+            f"Shift Report - Valid Date and Shift ID ({today}, {shift_id})",
+            "GET",
+            "reports/shift",
+            200,
+            params={"date": today, "shift_id": shift_id},
+            user_role='operator'
+        )
+
+        if test1_success and test1_response:
+            # Validate response structure
+            required_fields = [
+                "report_metadata", "shift_summary", "coil_details", "incomplete_coils"
+            ]
+            
+            structure_valid = all(field in test1_response for field in required_fields)
+            
+            if structure_valid:
+                print(f"   ✅ Response structure valid")
+                
+                # Validate report_metadata
+                metadata = test1_response.get("report_metadata", {})
+                metadata_fields = ["report_id", "date", "shift_id", "shift_name", "shift_start", "shift_end", "generated_at"]
+                metadata_valid = all(field in metadata for field in metadata_fields)
+                
+                # Validate shift_summary
+                summary = test1_response.get("shift_summary", {})
+                summary_fields = ["coils_planned", "coils_completed", "coils_pending", "performance_percentage"]
+                summary_valid = all(field in summary for field in summary_fields)
+                
+                # Validate coil_details array structure
+                coil_details = test1_response.get("coil_details", [])
+                coil_details_valid = isinstance(coil_details, list)
+                
+                if coil_details and len(coil_details) > 0:
+                    first_coil = coil_details[0]
+                    coil_fields = ["coil_id", "status", "last_completed_step", "operator_name"]
+                    coil_structure_valid = all(field in first_coil for field in coil_fields)
+                else:
+                    coil_structure_valid = True  # Empty array is valid
+                
+                # Validate incomplete_coils array
+                incomplete_coils = test1_response.get("incomplete_coils", [])
+                incomplete_valid = isinstance(incomplete_coils, list)
+                
+                print(f"   ✅ Metadata structure: {'Valid' if metadata_valid else 'Invalid'}")
+                print(f"   ✅ Summary structure: {'Valid' if summary_valid else 'Invalid'}")
+                print(f"   ✅ Coil details structure: {'Valid' if coil_structure_valid else 'Invalid'}")
+                print(f"   ✅ Incomplete coils structure: {'Valid' if incomplete_valid else 'Invalid'}")
+                print(f"   ✅ Coils planned: {summary.get('coils_planned', 0)}")
+                print(f"   ✅ Coils completed: {summary.get('coils_completed', 0)}")
+                print(f"   ✅ Performance: {summary.get('performance_percentage', 0)}%")
+                
+                # Check report ID format
+                expected_report_id = f"SHIFT-REPORT-{today}-{shift_id}"
+                actual_report_id = metadata.get("report_id")
+                report_id_valid = actual_report_id == expected_report_id
+                
+                print(f"   ✅ Report ID format: {'Valid' if report_id_valid else 'Invalid'} ({actual_report_id})")
+                
+                test1_detailed_success = (structure_valid and metadata_valid and 
+                                        summary_valid and coil_structure_valid and 
+                                        incomplete_valid and report_id_valid)
+            else:
+                print(f"   ❌ Response structure invalid - missing required fields")
+                test1_detailed_success = False
+        else:
+            test1_detailed_success = False
+
+        # Test 2: Invalid shift_id (should return 404)
+        test2_success, _ = self.run_test(
+            "Shift Report - Invalid Shift ID",
+            "GET",
+            "reports/shift",
+            404,
+            params={"date": today, "shift_id": 9999},
+            user_role='operator'
+        )
+
+        # Test 3: Invalid date format (should return 400)
+        test3_success, _ = self.run_test(
+            "Shift Report - Invalid Date Format",
+            "GET",
+            "reports/shift",
+            400,
+            params={"date": "2024-13-45", "shift_id": shift_id},
+            user_role='operator'
+        )
+
+        # Test 4: Date with no work orders (future date)
+        future_date = "2025-12-31"
+        test4_success, test4_response = self.run_test(
+            "Shift Report - Future Date (No Work Orders)",
+            "GET",
+            "reports/shift",
+            200,
+            params={"date": future_date, "shift_id": shift_id},
+            user_role='operator'
+        )
+
+        if test4_success and test4_response:
+            # Should return valid structure but empty coil_details
+            future_summary = test4_response.get("shift_summary", {})
+            future_coils = test4_response.get("coil_details", [])
+            
+            # Should have 0 coils planned for future date
+            coils_planned = future_summary.get("coils_planned", -1)
+            empty_coils = len(future_coils) == 0
+            
+            print(f"   ✅ Future date coils planned: {coils_planned}")
+            print(f"   ✅ Future date coil details empty: {empty_coils}")
+            
+            test4_detailed_success = coils_planned == 0 and empty_coils
+        else:
+            test4_detailed_success = False
+
+        # Test 5: Test with different user roles
+        test5_success = True
+        for role in ['admin', 'planner', 'manager']:
+            if role in self.tokens:
+                role_success, _ = self.run_test(
+                    f"Shift Report - {role.title()} Access",
+                    "GET",
+                    "reports/shift",
+                    200,
+                    params={"date": today, "shift_id": shift_id},
+                    user_role=role
+                )
+                if not role_success:
+                    test5_success = False
+                    print(f"   ❌ {role.title()} access failed")
+                else:
+                    print(f"   ✅ {role.title()} access successful")
+
+        # Test 6: Test deterministic behavior (same request should return same data)
+        test6_success, test6_response = self.run_test(
+            "Shift Report - Deterministic Check (Same Request)",
+            "GET",
+            "reports/shift",
+            200,
+            params={"date": today, "shift_id": shift_id},
+            user_role='operator'
+        )
+
+        if test6_success and test1_success and test1_response and test6_response:
+            # Compare key metrics to ensure deterministic behavior
+            original_summary = test1_response.get("shift_summary", {})
+            repeat_summary = test6_response.get("shift_summary", {})
+            
+            metrics_match = (
+                original_summary.get("coils_planned") == repeat_summary.get("coils_planned") and
+                original_summary.get("coils_completed") == repeat_summary.get("coils_completed") and
+                original_summary.get("performance_percentage") == repeat_summary.get("performance_percentage")
+            )
+            
+            print(f"   ✅ Deterministic behavior: {'Valid' if metrics_match else 'Invalid'}")
+            test6_detailed_success = metrics_match
+        else:
+            test6_detailed_success = False
+
+        return (test1_detailed_success and test2_success and test3_success and 
+                test4_detailed_success and test5_success and test6_detailed_success)
+
 def main():
     print("🚀 Starting MPL System Backend API Tests")
     print("=" * 50)
