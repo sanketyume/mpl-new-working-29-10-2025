@@ -7,7 +7,7 @@ import { LayoutDashboard, Package, BarChart3, FileText, Camera, Scale, Printer, 
 import { Button } from '../components/ui/button';
 import { Input } from '../components/ui/input';
 import { Label } from '../components/ui/label';
-import BarcodeScannerCamera from '../components/BarcodeScannerCamera';
+import ImprovedBarcodeScanner from '../components/ImprovedBarcodeScanner';
 import MobileCameraCapture from '../components/MobileCameraCapture';
 
 
