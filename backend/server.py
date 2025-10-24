@@ -1818,7 +1818,10 @@ async def get_stations(mpl: str, current_user: Dict = Depends(get_current_user))
             doc['updated_at'] = doc['updated_at'].isoformat()
             await db.stations.insert_one(doc)
     
-    stations = await db.stations.find({"mpl": mpl}, {"_id": 0}).sort("station_number", 1).to_list(20)
+    # Fetch and sort stations by station_number
+    stations = await db.stations.find({"mpl": mpl}, {"_id": 0}).to_list(20)
+    # Sort in Python to ensure correct ordering (MPS1, MPS2, ..., MPS20)
+    stations.sort(key=lambda x: x.get('station_number', 0))
     return stations
 
 @api_router.post("/stations/unlock")
