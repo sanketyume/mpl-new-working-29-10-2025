@@ -154,6 +154,36 @@ function CustomerPackingReport() {
             </div>
           )}
 
+          {/* Packing Materials (Bill of Packing Materials - BOPM) */}
+          {report.packing_materials && report.packing_materials.length > 0 && (
+            <div style={{ marginBottom: '1.5rem', pageBreakInside: 'avoid' }}>
+              <h3 style={{ fontSize: '1.125rem', fontWeight: 700, marginBottom: '0.75rem', borderBottom: '1px solid #E2E8F0', paddingBottom: '0.5rem' }}>PACKING MATERIALS USED</h3>
+              <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.875rem', border: '1px solid #E2E8F0' }}>
+                <thead>
+                  <tr style={{ background: '#F7FAFC', borderBottom: '2px solid #E2E8F0' }}>
+                    <th style={{ padding: '0.5rem', textAlign: 'left', border: '1px solid #E2E8F0' }}>S.No</th>
+                    <th style={{ padding: '0.5rem', textAlign: 'left', border: '1px solid #E2E8F0' }}>Material Item</th>
+                    <th style={{ padding: '0.5rem', textAlign: 'center', border: '1px solid #E2E8F0' }}>Quantity</th>
+                    <th style={{ padding: '0.5rem', textAlign: 'center', border: '1px solid #E2E8F0' }}>Unit (UoM)</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {report.packing_materials.map((material, index) => (
+                    <tr key={index} style={{ borderBottom: '1px solid #E2E8F0' }}>
+                      <td style={{ padding: '0.5rem', border: '1px solid #E2E8F0' }}>{index + 1}</td>
+                      <td style={{ padding: '0.5rem', border: '1px solid #E2E8F0' }}>{material.item}</td>
+                      <td style={{ padding: '0.5rem', textAlign: 'center', border: '1px solid #E2E8F0' }}>{material.quantity}</td>
+                      <td style={{ padding: '0.5rem', textAlign: 'center', border: '1px solid #E2E8F0' }}>{material.uom}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+              <div style={{ fontSize: '0.75rem', marginTop: '0.5rem', color: '#4A5568', fontStyle: 'italic' }}>
+                * Materials as per Packing Style: {report.coil.packing_style}
+              </div>
+            </div>
+          )}
+
           {/* Packing Summary */}
           <div style={{ marginBottom: '1.5rem', padding: '1rem', background: '#EFF6FF', borderRadius: '6px', border: '1px solid #BFDBFE' }}>
             <h3 style={{ fontSize: '1.125rem', fontWeight: 700, marginBottom: '0.75rem' }}>PACKING SUMMARY</h3>
