@@ -3096,8 +3096,8 @@ async def get_coil_packing_customer_report(coil_id: str, current_user: Dict = De
         },
         "fg_label": {
             "fg_code": fg_label["fg_code"] if fg_label else None,
-            "created_at": fg_label["created_at"] if fg_label else None,
-            "print_count": fg_label.get("print_count", 0) if fg_label else 0
+            "generated_at": fg_label.get("generated_at") if fg_label else None,
+            "print_count": 0  # Print count not tracked in simplified schema
         },
         "packing_summary": {
             "total_steps_completed": len(step_executions),
