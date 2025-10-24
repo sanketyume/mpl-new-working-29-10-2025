@@ -2984,7 +2984,12 @@ async def get_coil_packing_customer_report(coil_id: str, current_user: Dict = De
     
     wo = work_orders[0]
     work_order_id = wo["id"]
-    coil = wo.get("coil", {})
+    
+    # Get coil data from Coils table (not embedded data which may be incomplete)
+    coil = await db.coils.find_one({"coil_id": coil_id}, {"_id": 0})
+    if not coil:
+        # Fallback to embedded coil data if not found in Coils table
+        coil = wo.get("coil", {})
     
     # Get FG label
     fg_label = await db.fg_labels.find_one({"work_order_id": work_order_id}, {"_id": 0})
