@@ -1473,7 +1473,7 @@ def main():
         ("Dashboard Stats", tester.test_dashboard_stats),
         ("Reports", tester.test_reports),
         ("Customer Packing Report", tester.test_customer_packing_report),
-        ("Shift Report Endpoint", tester.test_shift_report_endpoint),
+        ("FIXED Shift Report Endpoint", tester.test_shift_report_endpoint_fixed),
         ("Packing Workflow", tester.test_packing_workflow),
         ("Direct Start Packing", tester.test_direct_start_packing),
         ("Regular Packing Step 8 Validation", tester.test_regular_packing_step8_validation),
