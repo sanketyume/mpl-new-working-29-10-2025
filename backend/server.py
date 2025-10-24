@@ -5802,14 +5802,13 @@ async def get_photo_file(photo_id: str):
 # Dashboard Routes
 @api_router.get("/dashboard/stats", response_model=DashboardStats)
 async def get_dashboard_stats(current_user: Dict = Depends(get_current_user)):
-    """Optimized dashboard stats with fewer database queries."""
+    """Optimized dashboard stats with parallel queries."""
     
-    # Parallel execution of independent queries
     from asyncio import gather
     
     today_start = datetime.now(timezone.utc).replace(hour=0, minute=0, second=0, microsecond=0)
     
-    # Execute all counts in parallel
+    # Execute all independent count queries in parallel
     total_coils_task = db.coils.count_documents({})
     completed_today_task = db.work_orders.count_documents({
         "packing_status": "COMPLETED",
@@ -5818,52 +5817,46 @@ async def get_dashboard_stats(current_user: Dict = Depends(get_current_user)):
     in_progress_task = db.work_orders.count_documents({"packing_status": "IN_PROGRESS"})
     occupied_stations_task = db.stations.count_documents({"state": "OCCUPIED"})
     
-    # Get all work orders stats in one query using aggregation
-    work_orders_stats_task = db.work_orders.aggregate([
-        {
-            "$facet": {
-                "completed_with_times": [
-                    {"$match": {
-                        "packing_status": "COMPLETED",
-                        "started_at": {"$exists": True},
-                        "completed_at": {"$exists": True}
-                    }},
-                    {"$limit": 100},
-                    {"$project": {
-                        "started_at": 1,
-                        "completed_at": 1
-                    }}
-                ],
-                "mpl_stats": [
-                    {"$match": {
-                        "assigned_mpl": {"$in": ["MPL1", "MPL2", "MPL3"]},
-                        "packing_status": {"$in": ["IN_PROGRESS", "COMPLETED"]}
-                    }},
-                    {"$group": {
-                        "_id": {
-                            "mpl": "$assigned_mpl",
-                            "status": "$packing_status"
-                        },
-                        "count": {"$sum": 1}
-                    }}
-                ]
-            }
-        }
-    ]).to_list(1)
+    # Fetch completed orders for avg time calculation (limit to 50 for speed)
+    completed_orders_task = db.work_orders.find({
+        "packing_status": "COMPLETED",
+        "started_at": {"$exists": True},
+        "completed_at": {"$exists": True}
+    }, {"_id": 0, "started_at": 1, "completed_at": 1}).limit(50).to_list(50)
+    
+    # Get MPL stats in parallel (3 queries instead of 6)
+    mpl1_task = db.work_orders.find(
+        {"assigned_mpl": "MPL1", "packing_status": {"$in": ["IN_PROGRESS", "COMPLETED"]}},
+        {"_id": 0, "packing_status": 1}
+    ).to_list(None)
+    
+    mpl2_task = db.work_orders.find(
+        {"assigned_mpl": "MPL2", "packing_status": {"$in": ["IN_PROGRESS", "COMPLETED"]}},
+        {"_id": 0, "packing_status": 1}
+    ).to_list(None)
+    
+    mpl3_task = db.work_orders.find(
+        {"assigned_mpl": "MPL3", "packing_status": {"$in": ["IN_PROGRESS", "COMPLETED"]}},
+        {"_id": 0, "packing_status": 1}
+    ).to_list(None)
     
     # Wait for all queries to complete in parallel
-    total_coils, completed_today, in_progress, occupied_stations, work_orders_stats = await gather(
+    results = await gather(
         total_coils_task,
         completed_today_task,
         in_progress_task,
         occupied_stations_task,
-        work_orders_stats_task
+        completed_orders_task,
+        mpl1_task,
+        mpl2_task,
+        mpl3_task
     )
+    
+    total_coils, completed_today, in_progress, occupied_stations, completed_orders, mpl1_orders, mpl2_orders, mpl3_orders = results
     
     # Calculate average pack time
     avg_pack_time = 0
-    if work_orders_stats and work_orders_stats[0].get("completed_with_times"):
-        completed_orders = work_orders_stats[0]["completed_with_times"]
+    if completed_orders:
         times = []
         for order in completed_orders:
             if isinstance(order.get("started_at"), str) and isinstance(order.get("completed_at"), str):
@@ -5880,23 +5873,17 @@ async def get_dashboard_stats(current_user: Dict = Depends(get_current_user)):
     total_stations = 60  # 3 MPLs * 20 stations
     utilization = (occupied_stations / total_stations) * 100 if total_stations > 0 else 0
     
-    # Parse MPL stats from aggregation
-    mpl_stats = {
-        "MPL1": {"in_progress": 0, "completed": 0},
-        "MPL2": {"in_progress": 0, "completed": 0},
-        "MPL3": {"in_progress": 0, "completed": 0}
-    }
+    # Parse MPL stats from fetched orders
+    def count_by_status(orders):
+        in_prog = sum(1 for o in orders if o.get("packing_status") == "IN_PROGRESS")
+        completed = sum(1 for o in orders if o.get("packing_status") == "COMPLETED")
+        return {"in_progress": in_prog, "completed": completed}
     
-    if work_orders_stats and work_orders_stats[0].get("mpl_stats"):
-        for stat in work_orders_stats[0]["mpl_stats"]:
-            mpl = stat["_id"]["mpl"]
-            status = stat["_id"]["status"]
-            count = stat["count"]
-            
-            if status == "IN_PROGRESS":
-                mpl_stats[mpl]["in_progress"] = count
-            elif status == "COMPLETED":
-                mpl_stats[mpl]["completed"] = count
+    mpl_stats = {
+        "MPL1": count_by_status(mpl1_orders),
+        "MPL2": count_by_status(mpl2_orders),
+        "MPL3": count_by_status(mpl3_orders)
+    }
     
     return DashboardStats(
         total_coils=total_coils,
