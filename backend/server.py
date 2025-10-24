@@ -5965,15 +5965,22 @@ async def get_coil_report(coil_id: str, current_user: Dict = Depends(get_current
 async def get_packing_styles(current_user: Dict = Depends(get_current_user)):
     styles = await db.packing_styles.find({}, {"_id": 0}).to_list(100)
     
-    # Add materials field if not present (for Pydantic model compatibility)
+    # Handle materials field - can be NULL, empty string, or JSON string
     for style in styles:
-        if 'materials' not in style:
+        materials_value = style.get('materials')
+        
+        # Handle NULL, None, or missing
+        if materials_value is None or 'materials' not in style:
             style['materials'] = []
-        elif isinstance(style.get('materials'), str):
+        # Handle JSON string
+        elif isinstance(materials_value, str) and materials_value.strip():
             try:
-                style['materials'] = json.loads(style['materials'])
+                style['materials'] = json.loads(materials_value)
             except:
                 style['materials'] = []
+        # Handle empty string or any other value
+        else:
+            style['materials'] = []
     
     return styles
 
