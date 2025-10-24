@@ -2387,7 +2387,7 @@ function StationWorkflow() {
 
       {/* Barcode Scanner Modal */}
       {showBarcodeScanner && (
-        <BarcodeScannerCamera
+        <ImprovedBarcodeScanner
           onScanSuccess={handleBarcodeScanSuccess}
           onClose={handleCloseBarcodeScanner}
           scanType={step?.scanType || 'barcode'}
