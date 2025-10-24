@@ -222,9 +222,14 @@ function CoilPackingReport() {
 
           {/* Step-wise Summary */}
           <div style={{ marginBottom: '1.5rem' }}>
-            <h3 style={{ fontSize: '1.125rem', fontWeight: 700, marginBottom: '0.75rem', borderBottom: '1px solid #E2E8F0', paddingBottom: '0.5rem' }}>STEP-WISE PACKING SUMMARY</h3>
+            <h3 style={{ fontSize: '1.125rem', fontWeight: 700, marginBottom: '0.75rem', borderBottom: '1px solid #E2E8F0', paddingBottom: '0.5rem' }}>
+              COMPLETE AUDIT TRAIL - STEP-WISE PACKING SUMMARY
+            </h3>
             <div style={{ fontSize: '0.875rem', marginBottom: '0.5rem', color: '#4A5568' }}>
-              Total Steps Completed: {report.total_steps_completed} | Total Scans: {report.total_scans} | Total Photos: {report.total_photos}
+              Total Executions: {report.step_summary.length} | Unique Steps: {report.total_steps_completed} | Total Scans: {report.total_scans} | Total Photos: {report.total_photos}
+            </div>
+            <div style={{ fontSize: '0.75rem', marginBottom: '1rem', padding: '0.5rem', background: '#EEF2FF', borderRadius: '4px', color: '#4F46E5' }}>
+              ℹ️ This report shows complete audit trail including all re-executions. Superseded records are marked for traceability.
             </div>
             
             {report.step_summary.map((step, index) => (
