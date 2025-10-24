@@ -19,21 +19,23 @@ function ShiftReport() {
 
   // Fetch shifts on component mount
   useEffect(() => {
-    fetchShifts();
-  }, []);
-
-  const fetchShifts = async () => {
-    try {
-      const response = await axios.get(`${API}/shifts`);
-      setShifts(response.data);
-      if (response.data.length > 0 && !shiftId) {
-        setShiftId(response.data[0].id.toString());
+    const fetchShifts = async () => {
+      try {
+        const response = await axios.get(`${API}/shifts`);
+        setShifts(response.data);
+        if (response.data.length > 0 && !shiftId) {
+          // ID is already a string (UUID) from database, no need to convert
+          setShiftId(response.data[0].id);
+        }
+      } catch (error) {
+        console.error('Failed to fetch shifts:', error);
+        toast.error('Failed to fetch shifts');
       }
-    } catch (error) {
-      console.error('Failed to fetch shifts:', error);
-      toast.error('Failed to fetch shifts');
-    }
-  };
+    };
+    
+    fetchShifts();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const fetchReport = async () => {
     if (!date || !shiftId) {
