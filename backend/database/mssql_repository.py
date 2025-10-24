@@ -601,14 +601,11 @@ class MSSQLDatabase(BaseDatabase):
         return conn
     
     def _return_connection(self, conn):
-        """Return connection to pool for reuse."""
-        if len(self._connection_pool) < self._max_pool_size:
-            self._connection_pool.append(conn)
-        else:
-            try:
-                conn.close()
-            except:
-                pass
+        """Close connection immediately (no pooling with autocommit)."""
+        try:
+            conn.close()
+        except:
+            pass
     
     async def connect(self):
         """Establish MS SQL connection and pre-warm connection pool."""
