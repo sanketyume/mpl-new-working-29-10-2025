@@ -497,7 +497,7 @@ class MSSQLCollectionRepository(CollectionRepository):
                 cursor = conn.cursor()
                 cursor.execute(sql, param_values)
                 row_count = cursor.rowcount
-                conn.commit()
+                # No explicit commit needed - connection uses autocommit=True
                 return row_count
             finally:
                 self.return_connection(conn)
