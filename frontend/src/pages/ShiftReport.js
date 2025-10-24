@@ -348,7 +348,6 @@ function ShiftReport() {
           }
         }
       `}</style>
-      </div>
     </div>
   );
 }
