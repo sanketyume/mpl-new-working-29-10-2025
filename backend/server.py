@@ -6097,6 +6097,181 @@ async def get_coil_report(coil_id: str, current_user: Dict = Depends(get_current
     
     return report_data
 
+# Shift Report Endpoint
+@api_router.get("/reports/shift")
+async def get_shift_report(date: str, shift_id: int, current_user: Dict = Depends(get_current_user)):
+    """
+    Generate Shift Report for monitoring shift performance and production progress.
+    
+    Parameters:
+    - date: Date in YYYY-MM-DD format
+    - shift_id: Shift ID (integer)
+    
+    Returns:
+    - Shift summary (coils planned, completed, pending, performance %)
+    - Coil details (timestamps, operator, status/last completed step)
+    - Incomplete coil tracking
+    """
+    try:
+        # Parse date
+        from datetime import datetime, timedelta
+        report_date = datetime.strptime(date, "%Y-%m-%d")
+        
+        # Get shift details
+        shift = await db.shifts.find_one({"id": shift_id}, {"_id": 0})
+        if not shift:
+            raise HTTPException(status_code=404, detail=f"Shift ID {shift_id} not found")
+        
+        shift_name = shift.get("name", f"Shift {shift_id}")
+        start_time_str = shift.get("start_time", "00:00:00")
+        end_time_str = shift.get("end_time", "23:59:59")
+        
+        # Parse time strings (format: "HH:MM:SS" from database)
+        start_hour, start_min, start_sec = map(int, start_time_str.split(':'))
+        end_hour, end_min, end_sec = map(int, end_time_str.split(':'))
+        
+        # Calculate shift start and end datetime
+        shift_start = report_date.replace(hour=start_hour, minute=start_min, second=start_sec)
+        shift_end = report_date.replace(hour=end_hour, minute=end_min, second=end_sec)
+        
+        # Handle overnight shifts (e.g., 22:00 - 06:00)
+        if shift_end <= shift_start:
+            shift_end += timedelta(days=1)
+        
+        # Find work orders that started during this shift
+        # A work order belongs to shift if started_at falls within shift time range
+        work_orders = await db.work_orders.find(
+            {
+                "started_at": {
+                    "$gte": shift_start.isoformat(),
+                    "$lt": shift_end.isoformat()
+                }
+            },
+            {"_id": 0}
+        ).to_list(None)
+        
+        # Get unique coils
+        unique_coils = set()
+        coil_details = []
+        
+        for wo in work_orders:
+            coil_id = wo.get("coil_id")
+            if coil_id and coil_id != "PENDING":
+                unique_coils.add(coil_id)
+        
+        # Calculate metrics
+        coils_planned = len(unique_coils)
+        coils_completed = 0
+        coils_pending = 0
+        coils_in_progress = 0
+        coils_paused = 0
+        coils_aborted = 0
+        
+        # Process each work order for detailed coil information
+        for wo in work_orders:
+            coil_id = wo.get("coil_id")
+            if not coil_id or coil_id == "PENDING":
+                continue
+            
+            work_order_id = wo["id"]
+            packing_status = wo.get("packing_status", "UNKNOWN")
+            current_step = wo.get("current_step", 0)
+            
+            # Update counters
+            if packing_status == "COMPLETED":
+                coils_completed += 1
+            elif packing_status == "IN_PROGRESS":
+                coils_in_progress += 1
+            elif packing_status == "PAUSED":
+                coils_paused += 1
+            elif packing_status == "ABORTED":
+                coils_aborted += 1
+            else:
+                coils_pending += 1
+            
+            # Get operator name
+            operator_id = wo.get("started_by")
+            operator_name = "Unknown"
+            if operator_id:
+                user = await db.users.find_one({"id": operator_id}, {"_id": 0})
+                if user:
+                    operator_name = user.get("full_name", user.get("username", "Unknown"))
+            
+            # Get last completed step
+            last_step_exec = await db.step_executions.find(
+                {
+                    "work_order_id": work_order_id,
+                    "is_superseded": {"$ne": True}
+                },
+                {"_id": 0}
+            ).sort("step_number", -1).limit(1).to_list(1)
+            
+            last_step = last_step_exec[0].get("step_number") if last_step_exec else 0
+            last_step_name = f"Step {last_step}" if last_step > 0 else "Not Started"
+            
+            # Build coil detail entry
+            coil_detail = {
+                "coil_id": coil_id,
+                "work_order_id": work_order_id,
+                "status": packing_status,
+                "current_step": current_step,
+                "last_completed_step": last_step,
+                "last_step_name": last_step_name,
+                "operator_name": operator_name,
+                "operator_id": operator_id,
+                "started_at": wo.get("started_at"),
+                "completed_at": wo.get("completed_at"),
+                "assigned_mpl": wo.get("assigned_mpl"),
+                "assigned_station": wo.get("assigned_station")
+            }
+            
+            coil_details.append(coil_detail)
+        
+        # Calculate pending (includes PENDING + IN_PROGRESS + PAUSED, but not ABORTED)
+        coils_pending_total = coils_in_progress + coils_paused + coils_pending
+        
+        # Calculate performance percentage
+        performance_pct = 0.0
+        if coils_planned > 0:
+            performance_pct = round((coils_completed / coils_planned) * 100, 2)
+        
+        # Identify incomplete coils (IN_PROGRESS or PAUSED)
+        incomplete_coils = [
+            c for c in coil_details 
+            if c["status"] in ["IN_PROGRESS", "PAUSED"]
+        ]
+        
+        # Build response
+        report = {
+            "report_metadata": {
+                "report_id": f"SHIFT-REPORT-{date}-{shift_id}",
+                "date": date,
+                "shift_id": shift_id,
+                "shift_name": shift_name,
+                "shift_start": shift_start.isoformat(),
+                "shift_end": shift_end.isoformat(),
+                "generated_at": datetime.utcnow().isoformat()
+            },
+            "shift_summary": {
+                "coils_planned": coils_planned,
+                "coils_completed": coils_completed,
+                "coils_pending": coils_pending_total,
+                "coils_in_progress": coils_in_progress,
+                "coils_paused": coils_paused,
+                "coils_aborted": coils_aborted,
+                "performance_percentage": performance_pct
+            },
+            "coil_details": coil_details,
+            "incomplete_coils": incomplete_coils
+        }
+        
+        return report
+        
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=f"Invalid date format. Use YYYY-MM-DD. Error: {str(e)}")
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to generate shift report: {str(e)}")
+
 # Packing Styles Management
 @api_router.get("/packing-styles", response_model=List[PackingStyleConfig])
 async def get_packing_styles(current_user: Dict = Depends(get_current_user)):
