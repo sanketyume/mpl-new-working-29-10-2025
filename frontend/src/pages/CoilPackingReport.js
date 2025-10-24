@@ -322,7 +322,8 @@ function CoilPackingReport() {
           </div>
         </div>
       )}
-    </div>
+      </div>
+    </>
   );
 }
 
