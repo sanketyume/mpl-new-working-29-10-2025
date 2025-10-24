@@ -1,15 +1,15 @@
 {
-  "timestamp": "2025-10-24T06:36:03.700006",
+  "timestamp": "2025-10-24T06:43:14.629232",
   "summary": {
-    "tests_run": 14,
-    "tests_passed": 11,
-    "success_rate": 78.57142857142857,
+    "tests_run": 22,
+    "tests_passed": 18,
+    "success_rate": 81.81818181818183,
     "failed_categories": [
       "Authentication",
       "Work Orders",
       "Stations",
       "Dashboard Stats",
-      "Shift Report Endpoint",
+      "FIXED Shift Report Endpoint",
       "Packing Workflow",
       "Direct Start Packing",
       "Regular Packing Step 8 Validation",
@@ -141,6 +141,78 @@
       "endpoint": "reports/coil-packing-customer/PENDING",
       "expected_status": 404,
       "actual_status": 404,
+      "success": true,
+      "user_role": "admin"
+    },
+    {
+      "name": "Get Available Shifts",
+      "method": "GET",
+      "endpoint": "shifts",
+      "expected_status": 200,
+      "actual_status": 200,
+      "success": true,
+      "user_role": "admin"
+    },
+    {
+      "name": "Shift Report - Valid String ID (FIXED)",
+      "method": "GET",
+      "endpoint": "reports/shift",
+      "expected_status": 200,
+      "actual_status": 200,
+      "success": true,
+      "user_role": "admin"
+    },
+    {
+      "name": "Shift Report - Invalid UUID String",
+      "method": "GET",
+      "endpoint": "reports/shift",
+      "expected_status": 404,
+      "actual_status": 500,
+      "success": false,
+      "user_role": "admin"
+    },
+    {
+      "name": "Shift Report - Recent Date with Potential Work Orders",
+      "method": "GET",
+      "endpoint": "reports/shift",
+      "expected_status": 200,
+      "actual_status": 200,
+      "success": true,
+      "user_role": "admin"
+    },
+    {
+      "name": "Shift Report - Invalid Date Format",
+      "method": "GET",
+      "endpoint": "reports/shift",
+      "expected_status": 400,
+      "actual_status": 400,
+      "success": true,
+      "user_role": "admin"
+    },
+    {
+      "name": "Shift Report - Missing Date Parameter",
+      "method": "GET",
+      "endpoint": "reports/shift",
+      "expected_status": 422,
+      "actual_status": 422,
+      "success": true,
+      "user_role": "admin"
+    },
+    {
+      "name": "Shift Report - Missing Shift ID Parameter",
+      "method": "GET",
+      "endpoint": "reports/shift",
+      "expected_status": 422,
+      "actual_status": 422,
+      "success": true,
+      "user_role": "admin"
+    },
+    {
+      "name": "Shift Report - Admin Access",
+      "method": "GET",
+      "endpoint": "reports/shift",
+      "expected_status": 200,
+      "actual_status": 200,
       "success": true,
       "user_role": "admin"
     }
