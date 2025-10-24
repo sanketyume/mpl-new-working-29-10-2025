@@ -5989,9 +5989,9 @@ async def create_packing_style(style_data: PackingStyleCreate, current_user: Dic
     doc['created_at'] = doc['created_at'].isoformat()
     doc['updated_at'] = doc['updated_at'].isoformat()
     
-    # Remove materials field - not supported by current database schema
-    if 'materials' in doc:
-        del doc['materials']
+    # Convert materials list to JSON string for MS SQL NVARCHAR(MAX) column
+    if 'materials' in doc and isinstance(doc['materials'], list):
+        doc['materials'] = json.dumps(doc['materials']) if len(doc['materials']) > 0 else None
     
     await db.packing_styles.insert_one(doc)
     
