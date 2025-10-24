@@ -6099,13 +6099,13 @@ async def get_coil_report(coil_id: str, current_user: Dict = Depends(get_current
 
 # Shift Report Endpoint
 @api_router.get("/reports/shift")
-async def get_shift_report(date: str, shift_id: int, current_user: Dict = Depends(get_current_user)):
+async def get_shift_report(date: str, shift_id: str, current_user: Dict = Depends(get_current_user)):
     """
     Generate Shift Report for monitoring shift performance and production progress.
     
     Parameters:
     - date: Date in YYYY-MM-DD format
-    - shift_id: Shift ID (integer)
+    - shift_id: Shift ID (string/UUID)
     
     Returns:
     - Shift summary (coils planned, completed, pending, performance %)
