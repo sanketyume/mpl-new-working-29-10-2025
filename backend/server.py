@@ -5965,9 +5965,11 @@ async def get_coil_report(coil_id: str, current_user: Dict = Depends(get_current
 async def get_packing_styles(current_user: Dict = Depends(get_current_user)):
     styles = await db.packing_styles.find({}, {"_id": 0}).to_list(100)
     
-    # Decode materials JSON string to list for MS SQL
+    # Add materials field if not present (for Pydantic model compatibility)
     for style in styles:
-        if isinstance(style.get('materials'), str):
+        if 'materials' not in style:
+            style['materials'] = []
+        elif isinstance(style.get('materials'), str):
             try:
                 style['materials'] = json.loads(style['materials'])
             except:
