@@ -609,6 +609,18 @@ backend:
       - working: true
         agent: "testing"
         comment: "✅ WEIGHT DEDUPLICATION FIX VERIFIED: Comprehensive testing of complete step re-execution scenario confirms weight deduplication is now working correctly. Test results: (1) ✅ NET Weight Deduplication: After re-executing Step 4 with different weight value (23.6t → 24.1t), only 1 NET weight record returned with latest value, (2) ✅ API Filtering: GET /api/packing/step-data endpoints correctly filter superseded weight records using 'is_superseded': {$ne: True}, (3) ✅ Step Re-execution Flow: Go-back functionality working - can navigate from Step 5 back to Step 3 and re-execute steps, (4) ✅ mark_old_records_as_superseded() function now properly handles weights based on weight_type (NET/GROSS) instead of step_number. The critical fix applied - updating weight superseding logic to use weight_type field - has resolved the duplicate weight issue. Reports will now show only latest weight values without duplicates."
+  
+  - task: "Shift Report Backend Endpoint"
+    implemented: true
+    working: "NA"
+    file: "/app/backend/server.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: true
+    status_history:
+      - working: "NA"
+        agent: "main"
+        comment: "Created GET /api/reports/shift endpoint to replace Work Order Summary. Features: (1) Parameters: date (YYYY-MM-DD format) and shift_id (integer), (2) Fetches shift details (name, start_time, end_time) from Shifts table, (3) Calculates shift time range including overnight shifts, (4) Finds work orders where started_at falls within shift time range, (5) Processes unique coils (excludes PENDING coils), (6) Calculates metrics: coils_planned (unique count), coils_completed, coils_pending (IN_PROGRESS + PAUSED + PENDING), performance_percentage, (7) Builds coil details with status, last completed step, operator name (from Users table), timestamps, MPL, station, (8) Identifies incomplete coils (IN_PROGRESS or PAUSED status), (9) Returns deterministic data (same report for same date/shift). Report data includes: report_metadata (report_id, date, shift info, generated_at), shift_summary (all metrics), coil_details array, incomplete_coils array. Ready for backend testing."
 
 frontend:
   - task: "Shift Settings Complete CRUD Functionality with MS SQL Integration"
