@@ -1890,12 +1890,13 @@ async def direct_start_packing(start_data: DirectStartPacking, current_user: Dic
     station = await db.stations.find_one({
         "mpl": start_data.mpl,
         "station_code": start_data.station
-    })
+    }, {"_id": 0})
+    
     if not station:
         raise HTTPException(status_code=404, detail=f"Station {start_data.station} not found in {start_data.mpl}")
     
-    if station["state"] not in ["IDLE", "COMPLETED"]:
-        raise HTTPException(status_code=400, detail=f"Station {start_data.station} is {station['state'].lower()}, not available")
+    if station.get("state") not in ["IDLE", "COMPLETED"]:
+        raise HTTPException(status_code=400, detail=f"Station {start_data.station} is {station.get('state', 'unknown').lower()}, not available")
     
     # Create placeholder work order (coil will be determined at Step 8)
     work_order_id = str(uuid.uuid4())
@@ -1908,30 +1909,51 @@ async def direct_start_packing(start_data: DirectStartPacking, current_user: Dic
         "coil_id": "PENDING",  # Will be updated at Step 8
         "assigned_mpl": start_data.mpl,
         "assigned_station": start_data.station,
+        "assigned_shift_id": current_shift.get("id") if current_shift else None,
+        "assigned_shift_name": current_shift.get("name") if current_shift else None,
         "packing_status": "IN_PROGRESS",
         "started_at": datetime.now(timezone.utc).isoformat(),
+        "started_by": current_user["sub"],
         "current_step": 3,  # Start from Step 3 (Steps 1 & 2 already done)
-        "operator_id": current_user["sub"],
         "created_at": datetime.now(timezone.utc).isoformat(),
         "updated_at": datetime.now(timezone.utc).isoformat()
     }
     
     await db.work_orders.insert_one(work_order)
     
+    # Create step execution records for Steps 1 & 2 (already completed)
+    step1_execution = {
+        "id": str(uuid.uuid4()),
+        "work_order_id": work_order_id,
+        "step_number": 1,
+        "step_name": "Select MPL Line",
+        "status": "COMPLETED",
+        "executed_by": current_user["sub"],
+        "executed_at": datetime.now(timezone.utc).isoformat(),
+        "data_entered": {"mpl": start_data.mpl},
+        "is_superseded": False
+    }
+    await db.step_executions.insert_one(step1_execution)
+    
     # Create scan record for Step 2 (station barcode)
     station_barcode = f"{start_data.mpl} {start_data.station}"
-    station_scan = ScanRecord(
-        work_order_id=work_order_id,
-        step_number=2,
-        scan_type="STATION",
-        barcode=station_barcode,
-        operator_id=current_user["sub"]
-    )
-    scan_doc = station_scan.model_dump()
-    scan_doc['timestamp'] = scan_doc['timestamp'].isoformat()
-    await db.scans.insert_one(scan_doc)
+    step2_execution = {
+        "id": str(uuid.uuid4()),
+        "work_order_id": work_order_id,
+        "step_number": 2,
+        "step_name": "Scan Station Barcode",
+        "status": "COMPLETED",
+        "executed_by": current_user["sub"],
+        "executed_at": datetime.now(timezone.utc).isoformat(),
+        "data_entered": {
+            "barcode": station_barcode,
+            "station": start_data.station
+        },
+        "is_superseded": False
+    }
+    await db.step_executions.insert_one(step2_execution)
     
-    # Update station
+    # Update station state
     await db.stations.update_one(
         {"id": station["id"]},
         {"$set": {
@@ -1943,11 +1965,27 @@ async def direct_start_packing(start_data: DirectStartPacking, current_user: Dic
         }}
     )
     
+    # Log audit trail
     await log_audit(current_user["sub"], "DIRECT_START_PACKING", "WORK_ORDER", work_order_id, 
                    new_value={"mpl": start_data.mpl, "station": start_data.station})
-    await manager.broadcast({"type": "packing_started", "work_order_id": work_order_id, "mpl": start_data.mpl})
+    
+    # Broadcast update (if websocket manager exists)
+    try:
+        await manager.broadcast({
+            "type": "packing_started", 
+            "work_order_id": work_order_id, 
+            "mpl": start_data.mpl
+        })
+    except:
+        pass  # WebSocket not critical
     
     return {
+        "message": "Direct packing started successfully",
+        "work_order_id": work_order_id,
+        "mpl": start_data.mpl,
+        "station": start_data.station,
+        "current_step": 3
+    }
         "message": "Direct packing started",
         "work_order_id": work_order_id,
         "current_step": 3,
