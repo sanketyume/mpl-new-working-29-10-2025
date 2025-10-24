@@ -3105,6 +3105,23 @@ async def get_coil_packing_customer_report(coil_id: str, current_user: Dict = De
         
         step_summary.append(step_data)
     
+    # Get packing materials from packing style
+    packing_materials = []
+    packing_style_code = coil.get("packing_style") or wo.get("packing_style")  # Try coil first, then work order
+    if packing_style_code:
+        packing_style = await db.packing_styles.find_one({"code": packing_style_code}, {"_id": 0})
+        if packing_style:
+            materials_value = packing_style.get('materials')
+            if materials_value:
+                # Handle materials - can be JSON string or NULL
+                if isinstance(materials_value, str) and materials_value.strip():
+                    try:
+                        packing_materials = json.loads(materials_value)
+                    except:
+                        packing_materials = []
+                elif isinstance(materials_value, list):
+                    packing_materials = materials_value
+    
     # Compile customer report
     report = {
         "report_id": f"CRPT-{coil_id}",
