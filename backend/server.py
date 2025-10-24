@@ -6175,13 +6175,6 @@ async def get_packing_materials(code: str, current_user: Dict = Depends(get_curr
     """Get materials requirement for a packing style"""
     style = await db.packing_styles.find_one({"code": code}, {"_id": 0})
     
-    # Decode materials JSON string to list for MS SQL
-    if style and isinstance(style.get('materials'), str):
-        try:
-            style['materials'] = json.loads(style['materials'])
-        except:
-            style['materials'] = []
-    
     if not style:
         # Return default materials if style not configured
         return {
@@ -6193,7 +6186,20 @@ async def get_packing_materials(code: str, current_user: Dict = Depends(get_curr
                 {"item": "Steel Strap", "uom": "meters", "quantity": 5}
             ]
         }
-    return {"code": code, "name": style.get("name"), "materials": style.get("materials", [])}
+    
+    # Handle materials field - can be NULL, empty string, or JSON string
+    materials_value = style.get('materials')
+    if materials_value is None or materials_value == '':
+        materials = []
+    elif isinstance(materials_value, str):
+        try:
+            materials = json.loads(materials_value)
+        except:
+            materials = []
+    else:
+        materials = []
+    
+    return {"code": code, "name": style.get("name"), "materials": materials}
 
 # Get step data for resume/back navigation
 @api_router.get("/packing/step-data/{work_order_id}")
