@@ -603,11 +603,18 @@ class MSSQLDatabase(BaseDatabase):
         return conn
     
     def _return_connection(self, conn):
-        """Close connection immediately (no pooling with autocommit)."""
+        """Return connection to pool (with autocommit, limit pool size)."""
         try:
-            conn.close()
+            # Only pool if under limit
+            if len(self._connection_pool) < 5:  # Keep max 5 connections
+                self._connection_pool.append(conn)
+            else:
+                conn.close()
         except:
-            pass
+            try:
+                conn.close()
+            except:
+                pass
     
     async def connect(self):
         """Test MS SQL connection (no pooling with autocommit)."""
