@@ -3116,14 +3116,16 @@ async def get_coil_packing_report(coil_id: str, current_user: Dict = Depends(get
     """Generate comprehensive coil packing report data by Coil ID"""
     
     # Get the most recent completed work order for this coil
-    wo = await db.work_orders.find_one(
+    # Use find() with sort and limit since find_one() doesn't support sort in MS SQL
+    work_orders = await db.work_orders.find(
         {"coil_id": coil_id, "packing_status": "COMPLETED"},
-        {"_id": 0},
-        sort=[("completed_at", -1)]
-    )
+        {"_id": 0}
+    ).sort("completed_at", -1).limit(1).to_list(1)
     
-    if not wo:
+    if not work_orders:
         raise HTTPException(status_code=404, detail=f"No completed work order found for Coil ID: {coil_id}")
+    
+    wo = work_orders[0]
     
     work_order_id = wo["id"]
     
