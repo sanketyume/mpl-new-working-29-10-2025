@@ -1889,14 +1889,23 @@ async def direct_start_packing(start_data: DirectStartPacking, current_user: Dic
     if start_data.mpl not in ["MPL1", "MPL2", "MPL3"]:
         raise HTTPException(status_code=400, detail="Invalid MPL selected")
     
-    # Get station
+    # Get station - check if station exists and log for debugging
+    print(f"[DEBUG] Looking for station: MPL={start_data.mpl}, station_code={start_data.station}")
+    
     station = await db.stations.find_one({
         "mpl": start_data.mpl,
         "station_code": start_data.station
     }, {"_id": 0})
     
     if not station:
-        raise HTTPException(status_code=404, detail=f"Station {start_data.station} not found in {start_data.mpl}")
+        # Check if any stations exist for this MPL
+        all_stations = await db.stations.find({"mpl": start_data.mpl}, {"_id": 0, "station_code": 1}).to_list(None)
+        station_codes = [s.get("station_code") for s in all_stations]
+        print(f"[DEBUG] Available stations for {start_data.mpl}: {station_codes}")
+        raise HTTPException(
+            status_code=404, 
+            detail=f"Station {start_data.station} not found in {start_data.mpl}. Available: {', '.join(station_codes) if station_codes else 'None'}"
+        )
     
     if station.get("state") not in ["IDLE", "COMPLETED"]:
         raise HTTPException(status_code=400, detail=f"Station {start_data.station} is {station.get('state', 'unknown').lower()}, not available")
