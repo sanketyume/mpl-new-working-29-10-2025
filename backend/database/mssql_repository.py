@@ -589,8 +589,8 @@ class MSSQLDatabase(BaseDatabase):
             # Skip validation check for performance - pymssql will auto-reconnect on error
             return conn
         
-        # Create new connection with optimized settings
-        return pymssql.connect(
+        # Create new connection with optimized settings and autocommit enabled
+        conn = pymssql.connect(
             server=self.server,
             port=self.port,
             database=self.database,
@@ -598,8 +598,10 @@ class MSSQLDatabase(BaseDatabase):
             password=self.password,
             timeout=30,  # Increased timeout for remote database
             login_timeout=30,  # Login timeout
-            appname='MPL_Packing_System'  # For easier monitoring
+            appname='MPL_Packing_System',  # For easier monitoring
+            autocommit=True  # Enable autocommit to avoid transaction issues with pooling
         )
+        return conn
     
     def _return_connection(self, conn):
         """Return connection to pool for reuse."""
