@@ -1275,11 +1275,22 @@ async def get_shift_settings(current_user: Dict = Depends(get_current_user)):
 @api_router.put("/shifts/settings")
 async def update_shift_settings(allow_overlap: bool, current_user: Dict = Depends(require_role([UserRole.ADMIN]))):
     """Update shift settings (Admin only)"""
-    await db.shift_settings.update_one(
-        {"id": "shift_settings"},
-        {"$set": {"allow_overlap": allow_overlap, "updated_at": datetime.now(timezone.utc).isoformat()}},
-        upsert=True
-    )
+    # Check if settings exist
+    existing = await db.shift_settings.find_one({"id": "shift_settings"})
+    
+    if existing:
+        # Update existing
+        await db.shift_settings.update_one(
+            {"id": "shift_settings"},
+            {"$set": {"allow_overlap": allow_overlap, "updated_at": datetime.now(timezone.utc).isoformat()}}
+        )
+    else:
+        # Insert new
+        await db.shift_settings.insert_one({
+            "id": "shift_settings",
+            "allow_overlap": allow_overlap,
+            "updated_at": datetime.now(timezone.utc).isoformat()
+        })
     
     # Audit log
     await log_audit(
