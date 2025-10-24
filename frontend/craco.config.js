@@ -97,17 +97,22 @@ if (config.enableVisualEdits) {
 
 // Setup dev server with visual edits and/or health check
 if (config.enableVisualEdits || config.enableHealthCheck) {
+  const baseDevServer = webpackConfig.devServer;
+  
   webpackConfig.devServer = (devServerConfig) => {
+    // Apply base WebSocket configuration first
+    let finalConfig = baseDevServer(devServerConfig);
+    
     // Apply visual edits dev server setup if enabled
     if (config.enableVisualEdits && setupDevServer) {
-      devServerConfig = setupDevServer(devServerConfig);
+      finalConfig = setupDevServer(finalConfig);
     }
 
     // Add health check endpoints if enabled
     if (config.enableHealthCheck && setupHealthEndpoints && healthPluginInstance) {
-      const originalSetupMiddlewares = devServerConfig.setupMiddlewares;
+      const originalSetupMiddlewares = finalConfig.setupMiddlewares;
 
-      devServerConfig.setupMiddlewares = (middlewares, devServer) => {
+      finalConfig.setupMiddlewares = (middlewares, devServer) => {
         // Call original setup if exists
         if (originalSetupMiddlewares) {
           middlewares = originalSetupMiddlewares(middlewares, devServer);
@@ -120,7 +125,7 @@ if (config.enableVisualEdits || config.enableHealthCheck) {
       };
     }
 
-    return devServerConfig;
+    return finalConfig;
   };
 }
 
