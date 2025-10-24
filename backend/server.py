@@ -3164,6 +3164,19 @@ async def get_coil_packing_report(coil_id: str, current_user: Dict = Depends(get
         {"_id": 0}
     ).sort([("step_number", 1), ("timestamp", 1)]).to_list(None)
     
+    # Get all unique operator IDs and fetch their names
+    operator_ids = set()
+    for step_exec in step_executions:
+        if step_exec.get("operator_id"):
+            operator_ids.add(step_exec["operator_id"])
+    
+    # Fetch operator details
+    operator_map = {}
+    if operator_ids:
+        users = await db.users.find({"id": {"$in": list(operator_ids)}}, {"_id": 0}).to_list(None)
+        for user in users:
+            operator_map[user["id"]] = user.get("full_name", user.get("username", "Unknown"))
+    
     # Build step-wise summary with complete audit trail
     # Group executions by step number to show all attempts/re-executions
     from collections import defaultdict
