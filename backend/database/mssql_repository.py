@@ -582,25 +582,44 @@ class MSSQLDatabase(BaseDatabase):
         print(f"[MS SQL] Target: {server}:{port}/{database}")
     
     def _get_connection(self):
-        """Get a connection with lightweight pooling."""
-        # Try to reuse a connection from pool without validation
-        # If it fails during actual use, create a new one
-        if self._connection_pool:
-            return self._connection_pool.pop()
+        """Get a connection with validation and retry."""
+        max_retries = 3
         
-        # Create new connection with autocommit enabled
-        conn = pymssql.connect(
-            server=self.server,
-            port=self.port,
-            database=self.database,
-            user=self.username,
-            password=self.password,
-            timeout=15,  # Balanced timeout
-            login_timeout=15,
-            appname='MPL_Packing_System',
-            autocommit=True  # Auto-commit to avoid transaction issues
-        )
-        return conn
+        # Try to get a valid connection from pool
+        while self._connection_pool and max_retries > 0:
+            conn = self._connection_pool.pop()
+            try:
+                # Quick validation - execute simple query
+                cursor = conn.cursor()
+                cursor.execute("SELECT 1")
+                cursor.fetchone()
+                cursor.close()
+                return conn  # Connection is valid
+            except:
+                # Connection is dead, close it and try next
+                try:
+                    conn.close()
+                except:
+                    pass
+                max_retries -= 1
+        
+        # Create fresh connection
+        try:
+            conn = pymssql.connect(
+                server=self.server,
+                port=self.port,
+                database=self.database,
+                user=self.username,
+                password=self.password,
+                timeout=15,
+                login_timeout=15,
+                appname='MPL_Packing_System',
+                autocommit=True
+            )
+            return conn
+        except Exception as e:
+            print(f"[MS SQL] Failed to create connection: {e}")
+            raise
     
     def _return_connection(self, conn):
         """Return connection to pool (with autocommit, limit pool size)."""
