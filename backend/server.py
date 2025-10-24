@@ -3143,6 +3143,7 @@ async def get_coil_packing_customer_report(coil_id: str, current_user: Dict = De
             "generated_at": fg_label.get("generated_at") if fg_label else None,
             "print_count": 0  # Print count not tracked in simplified schema
         },
+        "packing_materials": packing_materials,  # Bill of Packing Materials (BOPM)
         "packing_summary": {
             "total_steps_completed": len(step_executions),
             "total_barcodes_scanned": len(scans),
