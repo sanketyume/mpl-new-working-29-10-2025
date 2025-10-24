@@ -1910,21 +1910,18 @@ async def direct_start_packing(start_data: DirectStartPacking, current_user: Dic
     if station.get("state") not in ["IDLE", "COMPLETED"]:
         raise HTTPException(status_code=400, detail=f"Station {start_data.station} is {station.get('state', 'unknown').lower()}, not available")
     
-    # Create placeholder work order (coil will be scanned at Step 8)
+    # Create placeholder work order (coil will be scanned at Step 3)
     work_order_id = str(uuid.uuid4())
-    
-    # Auto-detect current shift
-    current_shift = await get_shift_for_timestamp(datetime.now(timezone.utc))
     
     work_order = {
         "id": work_order_id,
-        "coil_id": "PENDING",  # Will be scanned at Step 8
+        "coil_id": "PENDING",  # Will be scanned at Step 3
         "assigned_mpl": start_data.mpl,
         "assigned_station": start_data.station,
         "packing_status": "IN_PROGRESS",
         "started_at": datetime.now(timezone.utc).isoformat(),
         "operator_id": current_user["sub"],
-        "current_step": 8,  # Start from Step 8 where coil is scanned
+        "current_step": 3,  # Start from Step 3 where coil barcode is scanned
         "created_at": datetime.now(timezone.utc).isoformat(),
         "updated_at": datetime.now(timezone.utc).isoformat()
     }
