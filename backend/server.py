@@ -3270,7 +3270,8 @@ async def get_coil_packing_report(coil_id: str, current_user: Dict = Depends(get
                                 step_weights.append(w)
             
             # Get operator name from map
-            operator_id = step_exec.get("operator_id")
+            # Check both executed_by (MS SQL field) and operator_id (legacy field)
+            operator_id = step_exec.get("executed_by") or step_exec.get("operator_id")
             operator_name = operator_map.get(operator_id, step_exec.get("operator_name", "Unknown"))
             
             # Build step data with audit trail indicators
