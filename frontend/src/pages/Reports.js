@@ -28,13 +28,13 @@ function Reports() {
       badge: 'For Customers'
     },
     {
-      id: 'shift-report',
-      title: 'Shift Report',
-      description: 'Real-time dashboard for monitoring shift performance, production progress, and operational status',
-      icon: LayoutDashboard,
-      path: '/reports/shift-report',
+      id: 'work-order-summary',
+      title: 'Work Order Summary',
+      description: 'Overview of work orders with status and completion metrics',
+      icon: BarChart3,
+      path: '/reports/work-order-summary',
       color: '#F59E0B',
-      badge: 'Production'
+      comingSoon: true
     }
   ];
 
