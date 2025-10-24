@@ -617,24 +617,26 @@ class MSSQLDatabase(BaseDatabase):
                 pass
     
     async def connect(self):
-        """Test MS SQL connection (no pooling with autocommit)."""
-        def _test_connection():
-            # Just test that we can connect to the database
-            print(f"[MS SQL] Testing database connection...")
-            try:
-                conn = self._get_connection()
-                cursor = conn.cursor()
-                cursor.execute("SELECT 1")
-                cursor.fetchone()
-                cursor.close()
-                conn.close()
-                print(f"[MS SQL] Database connection successful (autocommit mode - no pooling)")
-            except Exception as e:
-                print(f"[MS SQL] Warning: Database connection test failed: {e}")
-                raise
+        """Pre-warm connection pool for faster requests."""
+        def _prewarm_pool():
+            print(f"[MS SQL] Pre-warming connection pool...")
+            # Create initial connections to avoid cold start
+            for i in range(3):  # Pre-create 3 connections
+                try:
+                    conn = self._get_connection()
+                    # Test connection
+                    cursor = conn.cursor()
+                    cursor.execute("SELECT 1")
+                    cursor.fetchone()
+                    cursor.close()
+                    self._connection_pool.append(conn)
+                    print(f"[MS SQL] Connection {i+1}/3 ready")
+                except Exception as e:
+                    print(f"[MS SQL] Warning: Failed to pre-create connection: {e}")
+            print(f"[MS SQL] Connection pool ready with {len(self._connection_pool)} connections (autocommit mode)")
         
         loop = asyncio.get_event_loop()
-        await loop.run_in_executor(None, _test_connection)
+        await loop.run_in_executor(None, _prewarm_pool)
     
     async def disconnect(self):
         """Close any remaining connections (no pooling)."""
