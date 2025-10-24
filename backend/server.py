@@ -1929,6 +1929,8 @@ async def direct_start_packing(start_data: DirectStartPacking, current_user: Dic
     await db.work_orders.insert_one(work_order)
     
     # Create step execution records for Steps 1 & 2 (already completed in wizard)
+    import json
+    
     step1_execution = {
         "id": str(uuid.uuid4()),
         "work_order_id": work_order_id,
@@ -1937,7 +1939,7 @@ async def direct_start_packing(start_data: DirectStartPacking, current_user: Dic
         "status": "COMPLETED",
         "executed_by": current_user["sub"],
         "executed_at": datetime.now(timezone.utc).isoformat(),
-        "data_entered": {"mpl": start_data.mpl},
+        "data_entered": json.dumps({"mpl": start_data.mpl}),  # Convert dict to JSON string
         "is_superseded": False
     }
     await db.step_executions.insert_one(step1_execution)
@@ -1952,10 +1954,10 @@ async def direct_start_packing(start_data: DirectStartPacking, current_user: Dic
         "status": "COMPLETED",
         "executed_by": current_user["sub"],
         "executed_at": datetime.now(timezone.utc).isoformat(),
-        "data_entered": {
+        "data_entered": json.dumps({
             "barcode": station_barcode,
             "station": start_data.station
-        },
+        }),  # Convert dict to JSON string
         "is_superseded": False
     }
     await db.step_executions.insert_one(step2_execution)
