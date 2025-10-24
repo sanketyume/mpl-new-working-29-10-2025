@@ -44,7 +44,7 @@ function ShiftReport() {
     setLoading(true);
     try {
       const response = await axios.get(`${API}/reports/shift`, {
-        params: { date, shift_id: parseInt(shiftId) }
+        params: { date, shift_id: shiftId }
       });
       setReport(response.data);
       toast.success('Shift report generated successfully');
