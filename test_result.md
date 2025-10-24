@@ -611,6 +611,18 @@ backend:
         comment: "✅ WEIGHT DEDUPLICATION FIX VERIFIED: Comprehensive testing of complete step re-execution scenario confirms weight deduplication is now working correctly. Test results: (1) ✅ NET Weight Deduplication: After re-executing Step 4 with different weight value (23.6t → 24.1t), only 1 NET weight record returned with latest value, (2) ✅ API Filtering: GET /api/packing/step-data endpoints correctly filter superseded weight records using 'is_superseded': {$ne: True}, (3) ✅ Step Re-execution Flow: Go-back functionality working - can navigate from Step 5 back to Step 3 and re-execute steps, (4) ✅ mark_old_records_as_superseded() function now properly handles weights based on weight_type (NET/GROSS) instead of step_number. The critical fix applied - updating weight superseding logic to use weight_type field - has resolved the duplicate weight issue. Reports will now show only latest weight values without duplicates."
 
 frontend:
+  - task: "Shift Settings Complete CRUD Functionality with MS SQL Integration"
+    implemented: true
+    working: false
+    file: "/app/frontend/src/pages/ShiftSettings.js"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+      - working: false
+        agent: "testing"
+        comment: "❌ CRITICAL BACKEND API ISSUES: Comprehensive testing revealed 3 critical backend API failures preventing full CRUD functionality: (1) ❌ Create Shift API (/api/shifts POST): Returns 400 Bad Request for all creation attempts, even non-overlapping times, (2) ❌ Edit Shift API (/api/shifts/{id} PUT): Returns 400 Bad Request when updating shift details, (3) ❌ Toggle Settings API (/api/shifts/settings PUT): Returns 500 Internal Server Error when changing overlap setting. WORKING COMPONENTS: ✅ Frontend UI fully functional with proper time format display (12-hour AM/PM), ✅ Data retrieval and display working perfectly with MS SQL database, ✅ Delete functionality working correctly, ✅ Edit modal opens with pre-populated values, ✅ Validation logic working (duplicate name detection), ✅ Data persistence after page refresh confirmed. ROOT CAUSE: Backend validation or database operation issues in create/update endpoints. Frontend implementation is complete and working correctly."
+
   - task: "Update StationWorkflow for multi-scan UI (Step 8, 15, 20, 23)"
     implemented: true
     working: "NA"
