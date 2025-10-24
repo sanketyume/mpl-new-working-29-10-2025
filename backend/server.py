@@ -3219,6 +3219,10 @@ async def get_coil_packing_report(coil_id: str, current_user: Dict = Depends(get
             elif step_num == 20:  # Gross weight
                 step_weights = [w for w in weights if w.get("weight_type") == "GROSS" and w.get("is_superseded") == is_superseded]
             
+            # Get operator name from map
+            operator_id = step_exec.get("operator_id")
+            operator_name = operator_map.get(operator_id, step_exec.get("operator_name", "Unknown"))
+            
             # Build step data with audit trail indicators
             step_data = {
                 "step_number": step_num,
@@ -3226,8 +3230,8 @@ async def get_coil_packing_report(coil_id: str, current_user: Dict = Depends(get
                 "execution_sequence": exec_idx + 1,  # 1st attempt, 2nd attempt, etc.
                 "is_superseded": is_superseded,
                 "status": step_exec.get("status"),
-                "operator_name": step_exec.get("operator_name"),
-                "operator_id": step_exec.get("operator_id"),
+                "operator_name": operator_name,
+                "operator_id": operator_id,
                 "completed_at": step_exec.get("completed_at"),
                 "superseded_at": step_exec.get("superseded_at") if is_superseded else None,
                 "scans": step_scans,
