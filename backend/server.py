@@ -1986,12 +1986,6 @@ async def direct_start_packing(start_data: DirectStartPacking, current_user: Dic
         "station": start_data.station,
         "current_step": 3
     }
-        "message": "Direct packing started",
-        "work_order_id": work_order_id,
-        "current_step": 3,
-        "mpl": start_data.mpl,
-        "station": start_data.station
-    }
 
 @api_router.post("/packing/start")
 async def start_packing(start_data: StartPacking, current_user: Dict = Depends(get_current_user)):
