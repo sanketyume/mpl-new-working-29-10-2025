@@ -1884,12 +1884,12 @@ async def unlock_station(unlock_req: StationUnlockRequest, current_user: Dict = 
 # Packing Workflow Routes
 @api_router.post("/packing/direct-start")
 async def direct_start_packing(start_data: DirectStartPacking, current_user: Dict = Depends(get_current_user)):
-    """Create a placeholder work order for direct start packing (coil determined at Step 8)"""
+    """Create a placeholder work order for direct start packing (coil scanned at Step 8)"""
     # Validate MPL
     if start_data.mpl not in ["MPL1", "MPL2", "MPL3"]:
         raise HTTPException(status_code=400, detail="Invalid MPL selected")
     
-    # Get station - check if station exists and log for debugging
+    # Get station - check if station exists
     print(f"[DEBUG] Looking for station: MPL={start_data.mpl}, station_code={start_data.station}")
     
     station = await db.stations.find_one({
@@ -1910,7 +1910,7 @@ async def direct_start_packing(start_data: DirectStartPacking, current_user: Dic
     if station.get("state") not in ["IDLE", "COMPLETED"]:
         raise HTTPException(status_code=400, detail=f"Station {start_data.station} is {station.get('state', 'unknown').lower()}, not available")
     
-    # Create placeholder work order (coil will be determined at Step 8)
+    # Create placeholder work order (coil will be scanned at Step 8)
     work_order_id = str(uuid.uuid4())
     
     # Auto-detect current shift
@@ -1918,7 +1918,7 @@ async def direct_start_packing(start_data: DirectStartPacking, current_user: Dic
     
     work_order = {
         "id": work_order_id,
-        "coil_id": "PENDING",  # Will be updated at Step 8
+        "coil_id": "PENDING",  # Will be scanned at Step 8
         "assigned_mpl": start_data.mpl,
         "assigned_station": start_data.station,
         "assigned_shift_id": current_shift.get("id") if current_shift else None,
@@ -1926,14 +1926,14 @@ async def direct_start_packing(start_data: DirectStartPacking, current_user: Dic
         "packing_status": "IN_PROGRESS",
         "started_at": datetime.now(timezone.utc).isoformat(),
         "started_by": current_user["sub"],
-        "current_step": 3,  # Start from Step 3 (Steps 1 & 2 already done)
+        "current_step": 8,  # Start from Step 8 where coil is scanned
         "created_at": datetime.now(timezone.utc).isoformat(),
         "updated_at": datetime.now(timezone.utc).isoformat()
     }
     
     await db.work_orders.insert_one(work_order)
     
-    # Create step execution records for Steps 1 & 2 (already completed)
+    # Create step execution records for Steps 1 & 2 (already completed in wizard)
     step1_execution = {
         "id": str(uuid.uuid4()),
         "work_order_id": work_order_id,
@@ -1947,7 +1947,7 @@ async def direct_start_packing(start_data: DirectStartPacking, current_user: Dic
     }
     await db.step_executions.insert_one(step1_execution)
     
-    # Create scan record for Step 2 (station barcode)
+    # Create step execution for Step 2 (station barcode scan)
     station_barcode = f"{start_data.mpl} {start_data.station}"
     step2_execution = {
         "id": str(uuid.uuid4()),
@@ -1996,7 +1996,7 @@ async def direct_start_packing(start_data: DirectStartPacking, current_user: Dic
         "work_order_id": work_order_id,
         "mpl": start_data.mpl,
         "station": start_data.station,
-        "current_step": 3
+        "current_step": 8  # Will start at Step 8 (Coil Barcode Scan)
     }
 
 @api_router.post("/packing/start")
