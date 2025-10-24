@@ -1991,7 +1991,7 @@ async def direct_start_packing(start_data: DirectStartPacking, current_user: Dic
         "work_order_id": work_order_id,
         "mpl": start_data.mpl,
         "station": start_data.station,
-        "current_step": 8  # Will start at Step 8 (Coil Barcode Scan)
+        "current_step": 3  # Will start at Step 3 (Coil Barcode Scan)
     }
 
 @api_router.post("/packing/start")
