@@ -3067,12 +3067,17 @@ async def get_coil_packing_customer_report(coil_id: str, current_user: Dict = De
             if gross_weight:
                 step_weights.append(gross_weight)
         
+        # Get operator name from map
+        operator_id = step_exec.get("operator_id")
+        operator_name = operator_map.get(operator_id, step_exec.get("operator_name", "Unknown"))
+        
         # Build step data
         step_data = {
             "step_number": step_num,
             "step_name": step_name,
             "status": step_exec.get("status"),
-            "operator_name": step_exec.get("operator_name"),
+            "operator_name": operator_name,
+            "operator_id": operator_id,
             "completed_at": step_exec.get("completed_at"),
             "actions_performed": [],
             "barcodes_scanned": [{"type": s.get("scan_type"), "barcode": s.get("barcode")} for s in step_scans],
