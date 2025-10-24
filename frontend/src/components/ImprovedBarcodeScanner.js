@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { BarcodeScannerComponent } from 'react-qr-barcode-scanner';
+import BarcodeScanner from 'react-qr-barcode-scanner';
 import { Camera, X, Smartphone, AlertCircle } from 'lucide-react';
 import { Button } from './ui/button';
 
