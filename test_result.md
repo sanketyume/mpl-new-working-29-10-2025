@@ -710,6 +710,21 @@ frontend:
       - working: "NA"
         agent: "main"
         comment: "Created CustomerPackingReport.js component for customer-facing report. Features: (1) Search by Coil ID, (2) Display coil details, FG label, packing summary, (3) Step-wise details with actions performed, barcodes scanned, photos captured, and timestamps, (4) Professional layout with print/download PDF functionality, (5) A4 B/W format with high-resolution images. Added route in App.js. Updated Reports.js link to point to new component."
+
+  - task: "Coil Packing Report with BOPM (Bill of Packing Materials) Section"
+    implemented: true
+    working: false
+    file: "/app/frontend/src/pages/CoilPackingReport.js, /app/backend/server.py"
+    stuck_count: 1
+    priority: "high"
+    needs_retesting: false
+    status_history:
+      - working: "NA"
+        agent: "main"
+        comment: "Implemented BOPM section in CoilPackingReport.js with table display (S.No, Material Item, Quantity, Unit columns), packing style note, and A4 mono printer optimization. Backend endpoint enhanced to fetch materials from packing styles and include in report response."
+      - working: false
+        agent: "testing"
+        comment: "❌ CRITICAL BACKEND ERROR: Coil Packing Report endpoint (/api/reports/coil-packing/{coil_id}) returns 500 Internal Server Error due to MS SQL repository issue. Error: 'MSSQLCollectionRepository.find_one() got an unexpected keyword argument sort'. FRONTEND IMPLEMENTATION VERIFIED: ✅ BOPM section correctly implemented with proper table structure, headers (S.No, Material Item, Quantity, Unit), packing style note, A4 print optimization with mono printer CSS, page-break-inside: avoid for sections. ✅ DOM1 packing style has materials: Metal Jacket (1 pcs), Plastic Cap (2 pcs). ✅ Completed coil 24AC8901 available for testing. ISSUE: Backend find_one() method called with unsupported 'sort' parameter in MS SQL implementation. Frontend UI is complete and ready, but backend API needs fix."
   
   - task: "Weighing Station UI (Steps 4 & 20)"
     implemented: true
