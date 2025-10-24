@@ -3294,7 +3294,7 @@ async def get_coil_packing_report(coil_id: str, current_user: Dict = Depends(get
     
     # Get packing materials from packing style
     packing_materials = []
-    packing_style_code = wo.get("packing_style")
+    packing_style_code = coil.get("packing_style") or wo.get("packing_style")  # Try coil first, then work order
     if packing_style_code:
         packing_style = await db.packing_styles.find_one({"code": packing_style_code}, {"_id": 0})
         if packing_style:
