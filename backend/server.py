@@ -3161,46 +3161,69 @@ async def get_coil_packing_report(coil_id: str, current_user: Dict = Depends(get
         {"_id": 0}
     ).sort([("step_number", 1), ("timestamp", 1)]).to_list(None)
     
-    # Build step-wise summary
-    step_summary = []
+    # Build step-wise summary with complete audit trail
+    # Group executions by step number to show all attempts/re-executions
+    from collections import defaultdict
+    steps_by_number = defaultdict(list)
     for step_exec in step_executions:
-        step_num = step_exec["step_number"]
-        step_name = step_exec.get("step_name", f"Step {step_num}")
+        steps_by_number[step_exec["step_number"]].append(step_exec)
+    
+    step_summary = []
+    # Iterate through all 27 steps in sequence
+    for step_num in range(1, 28):
+        executions = steps_by_number.get(step_num, [])
         
-        # Get scans for this step
-        step_scans = [s for s in scans if s["step_number"] == step_num]
+        if not executions:
+            # Step not yet executed
+            continue
         
-        # Get photos for this step
-        step_photos = [p for p in photos if p["step_number"] == step_num]
-        
-        # Get weights for this step
-        step_weights = []
-        if step_num == 4:  # Net weight
-            net_weight = next((w for w in weights if w["weight_type"] == "NET"), None)
-            if net_weight:
-                step_weights.append(net_weight)
-        elif step_num == 20:  # Gross weight
-            gross_weight = next((w for w in weights if w["weight_type"] == "GROSS"), None)
-            if gross_weight:
-                step_weights.append(gross_weight)
-        
-        # Build step data
-        step_data = {
-            "step_number": step_num,
-            "step_name": step_name,
-            "status": step_exec.get("status"),
-            "operator_name": step_exec.get("operator_name"),
-            "completed_at": step_exec.get("completed_at"),
-            "scans": step_scans,
-            "weights": step_weights,
-            "photos": step_photos,
-            "validation_results": step_exec.get("validation_results"),
-            "validation_passed": step_exec.get("validation_passed"),
-            "supervisor_override": step_exec.get("supervisor_override"),
-            "warnings": step_exec.get("warnings")
-        }
-        
-        step_summary.append(step_data)
+        # Process each execution (including superseded ones for audit trail)
+        for exec_idx, step_exec in enumerate(executions):
+            step_name = step_exec.get("step_name", f"Step {step_num}")
+            is_superseded = step_exec.get("is_superseded", False)
+            
+            # Get scans for this specific execution
+            step_scans = [s for s in scans 
+                         if s["step_number"] == step_num 
+                         and s.get("is_superseded") == is_superseded
+                         and abs((datetime.fromisoformat(s["timestamp"].replace('Z', '+00:00')) - 
+                                 datetime.fromisoformat(step_exec["completed_at"].replace('Z', '+00:00'))).total_seconds()) < 60]
+            
+            # Get photos for this specific execution
+            step_photos = [p for p in photos 
+                          if p["step_number"] == step_num 
+                          and p.get("is_superseded") == is_superseded
+                          and abs((datetime.fromisoformat(p["timestamp"].replace('Z', '+00:00')) - 
+                                  datetime.fromisoformat(step_exec["completed_at"].replace('Z', '+00:00'))).total_seconds()) < 60]
+            
+            # Get weights for this step (all for the step, mark superseded)
+            step_weights = []
+            if step_num == 4:  # Net weight
+                step_weights = [w for w in weights if w.get("weight_type") == "NET" and w.get("is_superseded") == is_superseded]
+            elif step_num == 20:  # Gross weight
+                step_weights = [w for w in weights if w.get("weight_type") == "GROSS" and w.get("is_superseded") == is_superseded]
+            
+            # Build step data with audit trail indicators
+            step_data = {
+                "step_number": step_num,
+                "step_name": step_name,
+                "execution_sequence": exec_idx + 1,  # 1st attempt, 2nd attempt, etc.
+                "is_superseded": is_superseded,
+                "status": step_exec.get("status"),
+                "operator_name": step_exec.get("operator_name"),
+                "operator_id": step_exec.get("operator_id"),
+                "completed_at": step_exec.get("completed_at"),
+                "superseded_at": step_exec.get("superseded_at") if is_superseded else None,
+                "scans": step_scans,
+                "weights": step_weights,
+                "photos": step_photos,
+                "validation_results": step_exec.get("validation_results"),
+                "validation_passed": step_exec.get("validation_passed"),
+                "supervisor_override": step_exec.get("supervisor_override"),
+                "warnings": step_exec.get("warnings")
+            }
+            
+            step_summary.append(step_data)
     
     # Get packing materials from packing style
     packing_materials = []
