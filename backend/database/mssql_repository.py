@@ -628,8 +628,9 @@ class MSSQLDatabase(BaseDatabase):
         await loop.run_in_executor(None, _test_connection)
     
     async def disconnect(self):
-        """Close MS SQL connection."""
-        # Connections are created per-request, no persistent connection to close
+        """Close any remaining connections (no pooling)."""
+        # No persistent connections to close in autocommit mode
+        print("[MS SQL] Database connection closed")
         pass
     
     def get_collection(self, collection_name: str) -> CollectionRepository:
