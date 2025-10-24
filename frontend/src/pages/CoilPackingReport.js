@@ -229,10 +229,40 @@ function CoilPackingReport() {
             
             {report.step_summary.map((step, index) => (
               <div key={index} style={{ marginBottom: '1.5rem', pageBreakInside: 'avoid' }}>
-                <div style={{ background: '#F7FAFC', padding: '0.75rem', borderRadius: '6px', marginBottom: '0.5rem' }}>
+                <div style={{ 
+                  background: step.is_superseded ? '#FEF3C7' : '#F7FAFC', 
+                  padding: '0.75rem', 
+                  borderRadius: '6px', 
+                  marginBottom: '0.5rem',
+                  border: step.is_superseded ? '1px dashed #F59E0B' : 'none'
+                }}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                     <div>
                       <strong>Step {step.step_number}:</strong> {step.step_name}
+                      {step.execution_sequence > 1 && (
+                        <span style={{ 
+                          marginLeft: '0.5rem', 
+                          fontSize: '0.75rem', 
+                          padding: '0.125rem 0.5rem', 
+                          background: '#EEF2FF', 
+                          borderRadius: '4px',
+                          color: '#4F46E5'
+                        }}>
+                          Attempt #{step.execution_sequence}
+                        </span>
+                      )}
+                      {step.is_superseded && (
+                        <span style={{ 
+                          marginLeft: '0.5rem', 
+                          fontSize: '0.75rem', 
+                          padding: '0.125rem 0.5rem', 
+                          background: '#FEE2E2', 
+                          borderRadius: '4px',
+                          color: '#DC2626'
+                        }}>
+                          SUPERSEDED
+                        </span>
+                      )}
                     </div>
                     <div style={{ fontSize: '0.75rem' }}>
                       <span style={{ color: step.status === 'COMPLETED' ? '#10B981' : '#F59E0B' }}>
@@ -241,7 +271,12 @@ function CoilPackingReport() {
                     </div>
                   </div>
                   <div style={{ fontSize: '0.75rem', marginTop: '0.25rem', color: '#4A5568' }}>
-                    Operator: {step.operator_name}
+                    Operator: {step.operator_name} ({step.operator_id})
+                    {step.is_superseded && step.superseded_at && (
+                      <span style={{ marginLeft: '1rem', color: '#DC2626' }}>
+                        • Superseded at: {formatDate(step.superseded_at)}
+                      </span>
+                    )}
                   </div>
                 </div>
 
