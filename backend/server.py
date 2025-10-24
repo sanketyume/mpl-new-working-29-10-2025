@@ -5802,55 +5802,101 @@ async def get_photo_file(photo_id: str):
 # Dashboard Routes
 @api_router.get("/dashboard/stats", response_model=DashboardStats)
 async def get_dashboard_stats(current_user: Dict = Depends(get_current_user)):
-    total_coils = await db.coils.count_documents({})
+    """Optimized dashboard stats with fewer database queries."""
     
-    # Completed today
+    # Parallel execution of independent queries
+    from asyncio import gather
+    
     today_start = datetime.now(timezone.utc).replace(hour=0, minute=0, second=0, microsecond=0)
-    completed_today = await db.work_orders.count_documents({
+    
+    # Execute all counts in parallel
+    total_coils_task = db.coils.count_documents({})
+    completed_today_task = db.work_orders.count_documents({
         "packing_status": "COMPLETED",
         "completed_at": {"$gte": today_start.isoformat()}
     })
+    in_progress_task = db.work_orders.count_documents({"packing_status": "IN_PROGRESS"})
+    occupied_stations_task = db.stations.count_documents({"state": "OCCUPIED"})
     
-    in_progress = await db.work_orders.count_documents({"packing_status": "IN_PROGRESS"})
+    # Get all work orders stats in one query using aggregation
+    work_orders_stats_task = db.work_orders.aggregate([
+        {
+            "$facet": {
+                "completed_with_times": [
+                    {"$match": {
+                        "packing_status": "COMPLETED",
+                        "started_at": {"$exists": True},
+                        "completed_at": {"$exists": True}
+                    }},
+                    {"$limit": 100},
+                    {"$project": {
+                        "started_at": 1,
+                        "completed_at": 1
+                    }}
+                ],
+                "mpl_stats": [
+                    {"$match": {
+                        "assigned_mpl": {"$in": ["MPL1", "MPL2", "MPL3"]},
+                        "packing_status": {"$in": ["IN_PROGRESS", "COMPLETED"]}
+                    }},
+                    {"$group": {
+                        "_id": {
+                            "mpl": "$assigned_mpl",
+                            "status": "$packing_status"
+                        },
+                        "count": {"$sum": 1}
+                    }}
+                ]
+            }
+        }
+    ]).to_list(1)
     
-    # Average pack time (mock calculation)
-    completed_orders = await db.work_orders.find({
-        "packing_status": "COMPLETED",
-        "started_at": {"$exists": True},
-        "completed_at": {"$exists": True}
-    }, {"_id": 0}).to_list(100)
+    # Wait for all queries to complete in parallel
+    total_coils, completed_today, in_progress, occupied_stations, work_orders_stats = await gather(
+        total_coils_task,
+        completed_today_task,
+        in_progress_task,
+        occupied_stations_task,
+        work_orders_stats_task
+    )
     
+    # Calculate average pack time
     avg_pack_time = 0
-    if completed_orders:
+    if work_orders_stats and work_orders_stats[0].get("completed_with_times"):
+        completed_orders = work_orders_stats[0]["completed_with_times"]
         times = []
         for order in completed_orders:
             if isinstance(order.get("started_at"), str) and isinstance(order.get("completed_at"), str):
-                start = datetime.fromisoformat(order["started_at"])
-                end = datetime.fromisoformat(order["completed_at"])
-                times.append((end - start).total_seconds() / 60)
+                try:
+                    start = datetime.fromisoformat(order["started_at"])
+                    end = datetime.fromisoformat(order["completed_at"])
+                    times.append((end - start).total_seconds() / 60)
+                except:
+                    pass
         if times:
             avg_pack_time = sum(times) / len(times)
     
-    # Utilization
+    # Calculate utilization
     total_stations = 60  # 3 MPLs * 20 stations
-    occupied_stations = await db.stations.count_documents({"state": "OCCUPIED"})
     utilization = (occupied_stations / total_stations) * 100 if total_stations > 0 else 0
     
-    # Per-MPL stats
-    mpl_stats = {}
-    for mpl in ["MPL1", "MPL2", "MPL3"]:
-        mpl_in_progress = await db.work_orders.count_documents({
-            "assigned_mpl": mpl,
-            "packing_status": "IN_PROGRESS"
-        })
-        mpl_completed = await db.work_orders.count_documents({
-            "assigned_mpl": mpl,
-            "packing_status": "COMPLETED"
-        })
-        mpl_stats[mpl] = {
-            "in_progress": mpl_in_progress,
-            "completed": mpl_completed
-        }
+    # Parse MPL stats from aggregation
+    mpl_stats = {
+        "MPL1": {"in_progress": 0, "completed": 0},
+        "MPL2": {"in_progress": 0, "completed": 0},
+        "MPL3": {"in_progress": 0, "completed": 0}
+    }
+    
+    if work_orders_stats and work_orders_stats[0].get("mpl_stats"):
+        for stat in work_orders_stats[0]["mpl_stats"]:
+            mpl = stat["_id"]["mpl"]
+            status = stat["_id"]["status"]
+            count = stat["count"]
+            
+            if status == "IN_PROGRESS":
+                mpl_stats[mpl]["in_progress"] = count
+            elif status == "COMPLETED":
+                mpl_stats[mpl]["completed"] = count
     
     return DashboardStats(
         total_coils=total_coils,
