@@ -379,7 +379,7 @@ class MSSQLCollectionRepository(CollectionRepository):
             try:
                 cursor = conn.cursor()
                 cursor.execute(sql, values)
-                conn.commit()
+                # No explicit commit needed - connection uses autocommit=True
                 # For MS SQL with IDENTITY columns, we should retrieve the generated ID
                 # but for now return empty string as MongoDB does
                 return document.get('id', '')
