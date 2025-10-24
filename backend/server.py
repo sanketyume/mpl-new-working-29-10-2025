@@ -3136,39 +3136,28 @@ async def get_coil_packing_report(coil_id: str, current_user: Dict = Depends(get
     # Get FG label
     fg_label = await db.fg_labels.find_one({"work_order_id": work_order_id}, {"_id": 0})
     
-    # Get all step executions with details (exclude superseded)
+    # Get ALL step executions including superseded for complete audit trail
+    # Internal report needs complete history
     step_executions = await db.step_executions.find(
-        {
-            "work_order_id": work_order_id,
-            "is_superseded": {"$ne": True}
-        },
+        {"work_order_id": work_order_id},
         {"_id": 0}
-    ).sort("step_number", 1).to_list(None)
+    ).sort([("step_number", 1), ("completed_at", 1)]).to_list(None)
     
-    # Get all scans (exclude superseded)
+    # Get ALL scans including superseded for complete audit trail
     scans = await db.scans.find(
-        {
-            "work_order_id": work_order_id,
-            "is_superseded": {"$ne": True}
-        },
+        {"work_order_id": work_order_id},
         {"_id": 0}
     ).sort([("step_number", 1), ("timestamp", 1)]).to_list(None)
     
-    # Get all weights (exclude superseded)
+    # Get ALL weights including superseded for complete audit trail
     weights = await db.weights.find(
-        {
-            "work_order_id": work_order_id,
-            "is_superseded": {"$ne": True}
-        },
+        {"work_order_id": work_order_id},
         {"_id": 0}
-    ).sort("timestamp", 1).to_list(None)
+    ).sort([("step_number", 1), "captured_at", 1]).to_list(None)
     
-    # Get all photos (exclude superseded)
+    # Get ALL photos including superseded for complete audit trail
     photos = await db.photos.find(
-        {
-            "work_order_id": work_order_id,
-            "is_superseded": {"$ne": True}
-        },
+        {"work_order_id": work_order_id},
         {"_id": 0}
     ).sort([("step_number", 1), ("timestamp", 1)]).to_list(None)
     
