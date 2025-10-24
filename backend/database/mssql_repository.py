@@ -622,12 +622,13 @@ class MSSQLDatabase(BaseDatabase):
             raise
     
     def _return_connection(self, conn):
-        """Return connection to pool (with autocommit, limit pool size)."""
+        """Return connection to pool with size limit."""
         try:
-            # Only pool if under limit
-            if len(self._connection_pool) < 5:  # Keep max 5 connections
+            # Only keep a small pool to avoid stale connections
+            if len(self._connection_pool) < 2:  # Reduced to 2 connections
                 self._connection_pool.append(conn)
             else:
+                # Close excess connections
                 conn.close()
         except:
             try:
