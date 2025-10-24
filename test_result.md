@@ -612,15 +612,18 @@ backend:
   
   - task: "Shift Report Backend Endpoint"
     implemented: true
-    working: "NA"
+    working: false
     file: "/app/backend/server.py"
-    stuck_count: 0
+    stuck_count: 1
     priority: "high"
-    needs_retesting: true
+    needs_retesting: false
     status_history:
       - working: "NA"
         agent: "main"
         comment: "Created GET /api/reports/shift endpoint to replace Work Order Summary. Features: (1) Parameters: date (YYYY-MM-DD format) and shift_id (integer), (2) Fetches shift details (name, start_time, end_time) from Shifts table, (3) Calculates shift time range including overnight shifts, (4) Finds work orders where started_at falls within shift time range, (5) Processes unique coils (excludes PENDING coils), (6) Calculates metrics: coils_planned (unique count), coils_completed, coils_pending (IN_PROGRESS + PAUSED + PENDING), performance_percentage, (7) Builds coil details with status, last completed step, operator name (from Users table), timestamps, MPL, station, (8) Identifies incomplete coils (IN_PROGRESS or PAUSED status), (9) Returns deterministic data (same report for same date/shift). Report data includes: report_metadata (report_id, date, shift info, generated_at), shift_summary (all metrics), coil_details array, incomplete_coils array. Ready for backend testing."
+      - working: false
+        agent: "testing"
+        comment: "❌ CRITICAL BUG IDENTIFIED: Parameter type mismatch in GET /api/reports/shift endpoint. ROOT CAUSE: (1) Endpoint parameter definition expects 'shift_id: int' but database contains VARCHAR/string shift IDs (UUIDs like '7411cf1a-9b58-451b-8d19-1d03de64725b'), (2) When integer shift_id is provided (e.g., shift_id=1), SQL Server throws conversion error: 'Conversion failed when converting the varchar value to data type int', (3) When string shift_id is provided, FastAPI returns 422 validation error due to type mismatch. TESTING RESULTS: ✅ Endpoint is accessible and authentication works, ✅ Date validation working (rejects invalid dates like '2024-13-45'), ✅ Parameter validation working (rejects missing parameters), ❌ Cannot test actual functionality due to fundamental type mismatch. FIX REQUIRED: Either (A) Change endpoint parameter to 'shift_id: str' to match database schema, or (B) Add numeric shift identifier field to database and update all shift references. Current endpoint is completely non-functional due to this design flaw."
 
 frontend:
   - task: "Shift Settings Complete CRUD Functionality with MS SQL Integration"
