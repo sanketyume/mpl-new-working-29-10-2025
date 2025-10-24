@@ -34,7 +34,6 @@ function ShiftReport() {
     };
     
     fetchShifts();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const fetchReport = async () => {
