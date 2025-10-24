@@ -2,7 +2,7 @@ import requests
 import json
 
 def test_basic_functionality():
-    base_url = "https://packing-workflow.preview.emergentagent.com/api"
+    base_url = "https://pwa-packing-workflow.preview.emergentagent.com/api"
     
     # Authenticate as admin
     response = requests.post(f"{base_url}/auth/login", json={"username": "admin", "password": "admin123"})

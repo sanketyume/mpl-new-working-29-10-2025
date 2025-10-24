@@ -5,7 +5,7 @@ import time
 from datetime import datetime
 
 class ComprehensivePackingTester:
-    def __init__(self, base_url="https://packing-workflow.preview.emergentagent.com/api"):
+    def __init__(self, base_url="https://pwa-packing-workflow.preview.emergentagent.com/api"):
         self.base_url = base_url
         self.tokens = {}
         self.tests_run = 0
