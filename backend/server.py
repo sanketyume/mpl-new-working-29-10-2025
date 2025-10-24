@@ -3032,10 +3032,13 @@ async def get_coil_packing_customer_report(coil_id: str, current_user: Dict = De
     ).sort([("step_number", 1), ("timestamp", 1)]).to_list(None)
     
     # Get all unique operator IDs and fetch their names
+    # Note: StepExecutions table uses 'executed_by' field, not 'operator_id'
     operator_ids = set()
     for step_exec in step_executions:
-        if step_exec.get("operator_id"):
-            operator_ids.add(step_exec["operator_id"])
+        # Check both executed_by (MS SQL field) and operator_id (legacy field)
+        op_id = step_exec.get("executed_by") or step_exec.get("operator_id")
+        if op_id:
+            operator_ids.add(op_id)
     
     # Fetch operator details
     operator_map = {}
