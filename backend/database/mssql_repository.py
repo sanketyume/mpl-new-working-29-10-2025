@@ -582,34 +582,21 @@ class MSSQLDatabase(BaseDatabase):
         print(f"[MS SQL] Target: {server}:{port}/{database}")
     
     def _get_connection(self):
-        """Get a connection from pool or create new one with validation."""
-        # Try to reuse an existing connection WITH validation
-        while self._connection_pool:
-            conn = self._connection_pool.pop()
-            try:
-                # Validate connection is still alive with a simple query
-                cursor = conn.cursor()
-                cursor.execute("SELECT 1")
-                cursor.close()
-                return conn
-            except:
-                # Connection is dead, close it and try next one
-                try:
-                    conn.close()
-                except:
-                    pass
+        """Create a new connection with autocommit (no pooling)."""
+        # With autocommit=True, pooling connections causes more issues than benefits
+        # Each query is auto-committed, so connections become stale quickly
+        # Better to create fresh connections each time
         
-        # Create new connection with optimized settings and autocommit enabled
         conn = pymssql.connect(
             server=self.server,
             port=self.port,
             database=self.database,
             user=self.username,
             password=self.password,
-            timeout=30,  # Increased timeout for remote database
-            login_timeout=30,  # Login timeout
-            appname='MPL_Packing_System',  # For easier monitoring
-            autocommit=True  # Enable autocommit to avoid transaction issues with pooling
+            timeout=10,  # Reduced timeout for faster failure detection
+            login_timeout=10,  # Login timeout
+            appname='MPL_Packing_System',
+            autocommit=True  # Auto-commit each query immediately
         )
         return conn
     
