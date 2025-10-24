@@ -199,8 +199,11 @@ function CustomerPackingReport() {
           {/* Step-wise Details */}
           <div style={{ marginBottom: '1.5rem' }}>
             <h3 style={{ fontSize: '1.125rem', fontWeight: 700, marginBottom: '0.75rem', borderBottom: '1px solid #E2E8F0', paddingBottom: '0.5rem' }}>STEP-WISE PACKING DETAILS</h3>
+            <div style={{ fontSize: '0.75rem', marginBottom: '1rem', padding: '0.5rem', background: '#EEF2FF', borderRadius: '4px', color: '#4F46E5' }}>
+              ℹ️ Sequential step-by-step record of packing process (Step 1 through Step 27)
+            </div>
             
-            {report.steps.map((step, index) => (
+            {report.steps.sort((a, b) => a.step_number - b.step_number).map((step, index) => (
               <div key={index} style={{ marginBottom: '1.5rem', pageBreakInside: 'avoid' }}>
                 <div style={{ background: '#F7FAFC', padding: '0.75rem', borderRadius: '6px', marginBottom: '0.5rem' }}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
