@@ -427,7 +427,7 @@ class MSSQLCollectionRepository(CollectionRepository):
                     cursor.execute(sql, values)
                     ids.append(document.get('id', ''))
                 
-                conn.commit()
+                # No explicit commit needed - connection uses autocommit=True
                 return ids
             finally:
                 self.return_connection(conn)
