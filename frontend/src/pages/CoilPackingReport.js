@@ -56,9 +56,50 @@ function CoilPackingReport() {
   };
 
   return (
-    <div style={{ minHeight: '100vh', background: '#F7FAFC' }}>
-      {/* Header - Hide in print */}
-      <div className="no-print" style={{ background: 'white', borderBottom: '1px solid #E2E8F0', padding: '1rem 2rem' }}>
+    <>
+      {/* Print-specific CSS for A4 mono printer */}
+      <style>{`
+        @media print {
+          @page {
+            size: A4;
+            margin: 15mm;
+          }
+          
+          body {
+            print-color-adjust: exact;
+            -webkit-print-color-adjust: exact;
+          }
+          
+          .no-print {
+            display: none !important;
+          }
+          
+          /* Optimize for mono printing */
+          * {
+            color: #000 !important;
+            background: #fff !important;
+          }
+          
+          /* Keep borders visible */
+          table, th, td {
+            border-color: #000 !important;
+          }
+          
+          /* Ensure page breaks work properly */
+          .page-break-avoid {
+            page-break-inside: avoid;
+          }
+          
+          /* Image optimization for mono printing */
+          img {
+            filter: grayscale(100%);
+          }
+        }
+      `}</style>
+
+      <div style={{ minHeight: '100vh', background: '#F7FAFC' }}>
+        {/* Header - Hide in print */}
+        <div className="no-print" style={{ background: 'white', borderBottom: '1px solid #E2E8F0', padding: '1rem 2rem' }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
             <Button variant="ghost" onClick={() => navigate('/reports')}>
