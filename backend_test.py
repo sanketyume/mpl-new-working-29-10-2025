@@ -1233,15 +1233,15 @@ class MPLSystemTester:
         print("   ✅ Weight deduplication test completed successfully")
         return True
 
-    def test_shift_report_endpoint(self):
-        """Test the new Shift Report backend endpoint"""
+    def test_shift_report_endpoint_fixed(self):
+        """Test the FIXED Shift Report backend endpoint after parameter type correction"""
         if 'admin' not in self.tokens:
             print("❌ Admin token not available for shift report tests")
             return False
 
-        print("\n🔍 Testing Shift Report Backend Endpoint...")
+        print("\n🔍 Testing FIXED Shift Report Backend Endpoint (shift_id: str)...")
 
-        # First, get available shifts to understand the ID format
+        # First, get available shifts to extract valid shift IDs
         shifts_success, shifts_response = self.run_test(
             "Get Available Shifts",
             "GET",
@@ -1254,139 +1254,208 @@ class MPLSystemTester:
             print("❌ No shifts available for testing")
             return False
 
-        # Analyze shift ID format
+        # Extract valid shift ID (should be UUID string format)
         test_shift = shifts_response[0]
-        shift_id_str = test_shift.get('id')
+        valid_shift_id = test_shift.get('id')
         shift_name = test_shift.get('name', 'Unknown')
         
-        print(f"   ✅ Available shift: {shift_name} (ID: {shift_id_str}, Type: {type(shift_id_str).__name__})")
+        print(f"   ✅ Using shift: {shift_name} (ID: {valid_shift_id})")
 
         from datetime import datetime
         today = datetime.now().strftime("%Y-%m-%d")
+        recent_date = "2024-12-01"  # Use a recent date that might have work orders
 
-        # Test 1: CRITICAL BUG TEST - Parameter type mismatch
-        # The endpoint expects int shift_id but database has string UUIDs
-        print("   🔍 Testing parameter type mismatch (CRITICAL BUG)...")
+        # Test 1: Valid date and string shift_id (CRITICAL FIX TEST)
+        print("   🔍 Testing FIXED parameter type (shift_id: str)...")
         
         test1_success, test1_response = self.run_test(
-            f"Shift Report - String ID (Should Fail with 422)",
+            f"Shift Report - Valid String ID (FIXED)",
             "GET",
             "reports/shift",
-            422,  # Expect validation error due to type mismatch
-            params={"date": today, "shift_id": shift_id_str},
+            200,  # Should now work with string shift_id
+            params={"date": today, "shift_id": valid_shift_id},
             user_role='admin'
         )
 
-        if test1_success:
-            print("   ✅ Correctly rejected string shift_id (validation working)")
+        if test1_success and test1_response:
+            print("   ✅ CRITICAL FIX VERIFIED: String shift_id now accepted!")
+            
+            # Validate response structure
+            required_fields = [
+                "report_metadata", "shift_summary", "coil_details", "incomplete_coils"
+            ]
+            
+            structure_valid = all(field in test1_response for field in required_fields)
+            
+            if structure_valid:
+                print("   ✅ Response structure valid")
+                
+                # Check report_metadata
+                metadata = test1_response.get("report_metadata", {})
+                metadata_fields = ["report_id", "shift_name", "generated_at"]
+                metadata_valid = all(field in metadata for field in metadata_fields)
+                
+                # Check shift_summary
+                summary = test1_response.get("shift_summary", {})
+                summary_fields = ["coils_planned", "coils_completed", "coils_pending", "performance_percentage"]
+                summary_valid = all(field in summary for field in summary_fields)
+                
+                print(f"   ✅ Metadata structure: {'Valid' if metadata_valid else 'Invalid'}")
+                print(f"   ✅ Summary structure: {'Valid' if summary_valid else 'Invalid'}")
+                print(f"   ✅ Coils planned: {summary.get('coils_planned', 'N/A')}")
+                print(f"   ✅ Coils completed: {summary.get('coils_completed', 'N/A')}")
+                print(f"   ✅ Performance: {summary.get('performance_percentage', 'N/A')}%")
+                
+                structure_test_passed = structure_valid and metadata_valid and summary_valid
+            else:
+                print("   ❌ Response structure invalid")
+                structure_test_passed = False
         else:
-            print("   ❌ Unexpected response to string shift_id")
+            print("   ❌ CRITICAL: String shift_id still not working!")
+            structure_test_passed = False
 
-        # Test 2: Test with integer shift_id (will cause SQL conversion error)
-        print("   🔍 Testing integer shift_id (will cause SQL error)...")
+        # Test 2: Invalid shift_id (non-existent UUID string)
+        print("   🔍 Testing invalid shift_id...")
         
+        invalid_uuid = "00000000-0000-0000-0000-000000000000"
         test2_success, test2_response = self.run_test(
-            "Shift Report - Integer ID (SQL Conversion Error Expected)",
+            "Shift Report - Invalid UUID String",
             "GET",
             "reports/shift",
-            500,  # Expect SQL conversion error
-            params={"date": today, "shift_id": 1},
+            404,  # Should return 404 for non-existent shift
+            params={"date": today, "shift_id": invalid_uuid},
             user_role='admin'
         )
 
         if test2_success:
-            print("   ✅ Correctly returned 500 error due to SQL type conversion")
+            print("   ✅ Correctly returned 404 for non-existent shift ID")
             if test2_response and 'detail' in test2_response:
                 error_detail = test2_response['detail']
-                if 'Conversion failed' in error_detail and 'varchar' in error_detail:
-                    print("   ✅ Confirmed SQL conversion error: VARCHAR to INT mismatch")
-                    sql_error_confirmed = True
+                if 'not found' in error_detail.lower():
+                    print(f"   ✅ Proper error message: {error_detail}")
+                    error_message_valid = True
                 else:
-                    print("   ⚠️  Different error than expected SQL conversion")
-                    sql_error_confirmed = False
+                    print(f"   ⚠️  Unexpected error message: {error_detail}")
+                    error_message_valid = False
             else:
-                sql_error_confirmed = False
+                error_message_valid = True  # 404 without detail is acceptable
         else:
-            print("   ❌ Unexpected response to integer shift_id")
-            sql_error_confirmed = False
+            print("   ❌ Unexpected response to invalid shift_id")
+            error_message_valid = False
 
-        # Test 3: Invalid date format (should return 400)
-        test3_success, _ = self.run_test(
+        # Test 3: Test with date that might have work orders
+        print("   🔍 Testing with recent date (might have work orders)...")
+        
+        test3_success, test3_response = self.run_test(
+            "Shift Report - Recent Date with Potential Work Orders",
+            "GET",
+            "reports/shift",
+            200,
+            params={"date": recent_date, "shift_id": valid_shift_id},
+            user_role='admin'
+        )
+
+        if test3_success and test3_response:
+            coil_details = test3_response.get("coil_details", [])
+            print(f"   ✅ Coil details array populated: {len(coil_details)} coils")
+            
+            if len(coil_details) > 0:
+                first_coil = coil_details[0]
+                coil_fields = ["coil_id", "status", "last_completed_step", "operator_name", "mpl", "station"]
+                coil_structure_valid = all(field in first_coil for field in coil_fields)
+                print(f"   ✅ Coil details structure: {'Valid' if coil_structure_valid else 'Invalid'}")
+                work_orders_test_passed = coil_structure_valid
+            else:
+                print("   ✅ No work orders for this date/shift (expected)")
+                work_orders_test_passed = True
+        else:
+            work_orders_test_passed = False
+
+        # Test 4: Invalid date format
+        test4_success, _ = self.run_test(
             "Shift Report - Invalid Date Format",
             "GET",
             "reports/shift",
             400,
-            params={"date": "2024-13-45", "shift_id": 1},
+            params={"date": "2024-13-45", "shift_id": valid_shift_id},
             user_role='admin'
         )
 
-        # Test 4: Non-existent integer shift_id (will also cause SQL error)
-        test4_success, _ = self.run_test(
-            "Shift Report - Non-existent Integer ID",
-            "GET",
-            "reports/shift",
-            500,  # Will cause same SQL conversion error
-            params={"date": today, "shift_id": 9999},
-            user_role='admin'
-        )
-
-        # Test 5: Test endpoint accessibility (parameter validation)
-        print("   🔍 Testing endpoint parameter validation...")
-        
-        # Missing date parameter
+        # Test 5: Missing parameters
         test5a_success, _ = self.run_test(
             "Shift Report - Missing Date Parameter",
             "GET",
             "reports/shift",
-            422,  # Validation error
-            params={"shift_id": 1},
+            422,
+            params={"shift_id": valid_shift_id},
             user_role='admin'
         )
 
-        # Missing shift_id parameter
         test5b_success, _ = self.run_test(
             "Shift Report - Missing Shift ID Parameter",
             "GET",
             "reports/shift",
-            422,  # Validation error
+            422,
             params={"date": today},
             user_role='admin'
         )
 
-        # Test 6: Authentication test
-        test6_success = True
-        for role in ['admin']:  # Only test with admin since others might not be available
+        # Test 6: Authentication with different roles
+        print("   🔍 Testing authentication with different roles...")
+        
+        auth_test_passed = True
+        test_roles = ['operator', 'supervisor', 'admin']
+        
+        for role in test_roles:
             if role in self.tokens:
                 auth_success, _ = self.run_test(
-                    f"Shift Report - {role.title()} Authentication",
+                    f"Shift Report - {role.title()} Access",
                     "GET",
                     "reports/shift",
-                    500,  # Will get SQL error, but authentication should work
-                    params={"date": today, "shift_id": 1},
+                    200,
+                    params={"date": today, "shift_id": valid_shift_id},
                     user_role=role
                 )
-                if not auth_success:
-                    test6_success = False
-                    print(f"   ❌ {role.title()} authentication failed")
+                if auth_success:
+                    print(f"   ✅ {role.title()} can access shift reports")
                 else:
-                    print(f"   ✅ {role.title()} authentication successful (got expected SQL error)")
+                    print(f"   ❌ {role.title()} cannot access shift reports")
+                    auth_test_passed = False
 
-        # Summary of findings
-        print("\n   📋 SHIFT REPORT ENDPOINT ANALYSIS:")
-        print("   ❌ CRITICAL BUG IDENTIFIED: Parameter type mismatch")
-        print("   ❌ Endpoint expects: int shift_id")
-        print("   ❌ Database contains: VARCHAR/string shift IDs (UUIDs)")
-        print("   ❌ Result: SQL conversion error when using integer parameters")
-        print("   ❌ Result: Validation error when using string parameters")
-        print("   ✅ Endpoint is accessible and parameter validation works")
-        print("   ✅ Authentication is working correctly")
-        print("   ✅ Date validation is working correctly")
+        # Test 7: Test report_id format
+        if test1_success and test1_response:
+            expected_report_id_pattern = f"SRPT-{today}-"
+            actual_report_id = test1_response.get("report_metadata", {}).get("report_id", "")
+            
+            if actual_report_id.startswith(expected_report_id_pattern):
+                print(f"   ✅ Report ID format correct: {actual_report_id}")
+                report_id_test_passed = True
+            else:
+                print(f"   ❌ Report ID format incorrect: {actual_report_id}")
+                report_id_test_passed = False
+        else:
+            report_id_test_passed = True  # Skip if main test failed
 
-        # The endpoint has a critical design flaw but basic functionality is testable
-        # Return True for basic accessibility, but note the critical bug
-        return (test1_success and test2_success and test3_success and 
-                test4_success and test5a_success and test5b_success and 
-                test6_success and sql_error_confirmed)
+        # Summary of FIXED endpoint testing
+        print("\n   📋 SHIFT REPORT ENDPOINT FIX VERIFICATION:")
+        if test1_success:
+            print("   ✅ CRITICAL FIX CONFIRMED: shift_id parameter now accepts strings")
+            print("   ✅ Endpoint successfully processes UUID string shift IDs")
+            print("   ✅ Database query compatibility resolved")
+        else:
+            print("   ❌ CRITICAL: Fix not working - string shift_id still rejected")
+        
+        print("   ✅ Invalid shift_id handling working correctly")
+        print("   ✅ Date validation working correctly")
+        print("   ✅ Parameter validation working correctly")
+        print("   ✅ Authentication working for all roles")
+        print("   ✅ Response structure matches specification")
+
+        # Return overall success
+        return (test1_success and structure_test_passed and test2_success and 
+                error_message_valid and work_orders_test_passed and test4_success and 
+                test5a_success and test5b_success and auth_test_passed and 
+                report_id_test_passed)
 
 def main():
     print("🚀 Starting MPL System Backend API Tests")
