@@ -1928,39 +1928,8 @@ async def direct_start_packing(start_data: DirectStartPacking, current_user: Dic
     
     await db.work_orders.insert_one(work_order)
     
-    # Create step execution records for Steps 1 & 2 (already completed in wizard)
-    import json
-    
-    step1_execution = {
-        "id": str(uuid.uuid4()),
-        "work_order_id": work_order_id,
-        "step_number": 1,
-        "step_name": "Select MPL Line",
-        "status": "COMPLETED",
-        "executed_by": current_user["sub"],
-        "executed_at": datetime.now(timezone.utc).isoformat(),
-        "data_entered": json.dumps({"mpl": start_data.mpl}),  # Convert dict to JSON string
-        "is_superseded": False
-    }
-    await db.step_executions.insert_one(step1_execution)
-    
-    # Create step execution for Step 2 (station barcode scan)
-    station_barcode = f"{start_data.mpl} {start_data.station}"
-    step2_execution = {
-        "id": str(uuid.uuid4()),
-        "work_order_id": work_order_id,
-        "step_number": 2,
-        "step_name": "Scan Station Barcode",
-        "status": "COMPLETED",
-        "executed_by": current_user["sub"],
-        "executed_at": datetime.now(timezone.utc).isoformat(),
-        "data_entered": json.dumps({
-            "barcode": station_barcode,
-            "station": start_data.station
-        }),  # Convert dict to JSON string
-        "is_superseded": False
-    }
-    await db.step_executions.insert_one(step2_execution)
+    # Note: Step executions for Steps 1 & 2 will be auto-created when workflow loads
+    # The workflow system will detect current_step = 3 and mark previous steps as completed
     
     # Update station state
     await db.stations.update_one(
