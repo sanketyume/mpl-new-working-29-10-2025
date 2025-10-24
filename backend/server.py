@@ -6007,9 +6007,9 @@ async def update_packing_style(style_id: str, style_data: PackingStyleCreate, cu
     update_data = style_data.model_dump()
     update_data['updated_at'] = datetime.now(timezone.utc).isoformat()
     
-    # Remove materials field - not supported by current database schema
-    if 'materials' in update_data:
-        del update_data['materials']
+    # Convert materials list to JSON string for MS SQL NVARCHAR(MAX) column
+    if 'materials' in update_data and isinstance(update_data['materials'], list):
+        update_data['materials'] = json.dumps(update_data['materials']) if len(update_data['materials']) > 0 else None
     
     await db.packing_styles.update_one({"id": style_id}, {"$set": update_data})
     await log_audit(current_user["sub"], "UPDATE", "PACKING_STYLE", style_id, old_value=existing, new_value=update_data)
