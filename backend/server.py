@@ -3115,7 +3115,7 @@ async def get_coil_packing_customer_report(coil_id: str, current_user: Dict = De
             "diameter": coil.get("diameter"),
             "net_weight": coil.get("net_weight"),
             "gross_weight": coil.get("gross_weight"),
-            "packing_style": wo.get("packing_style")
+            "packing_style": coil.get("packing_style") or wo.get("packing_style")  # Try coil first, then work order
         },
         "fg_label": {
             "fg_code": fg_label["fg_code"] if fg_label else None,
