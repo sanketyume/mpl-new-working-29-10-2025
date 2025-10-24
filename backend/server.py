@@ -3235,12 +3235,36 @@ async def get_coil_packing_report(coil_id: str, current_user: Dict = Depends(get
                           and abs((datetime.fromisoformat(p["timestamp"].replace('Z', '+00:00')) - 
                                   datetime.fromisoformat(step_exec["completed_at"].replace('Z', '+00:00'))).total_seconds()) < 60]
             
-            # Get weights for this step (all for the step, mark superseded)
+            # Get ALL weights for this step to show complete history
+            # Weights are matched by timestamp proximity to step execution
             step_weights = []
             if step_num == 4:  # Net weight
-                step_weights = [w for w in weights if w.get("weight_type") == "NET" and w.get("is_superseded") == is_superseded]
+                # Get all NET weights and match by timestamp
+                for w in weights:
+                    if w.get("weight_type") == "NET":
+                        # Try to match weight to this execution by timestamp
+                        try:
+                            weight_time = datetime.fromisoformat(w["captured_at"].replace('Z', '+00:00'))
+                            exec_time = datetime.fromisoformat(step_exec["completed_at"].replace('Z', '+00:00'))
+                            # If within 2 minutes, consider it part of this execution
+                            if abs((weight_time - exec_time).total_seconds()) < 120:
+                                step_weights.append(w)
+                        except:
+                            # If can't parse timestamps, include all with matching superseded status
+                            if w.get("is_superseded") == is_superseded:
+                                step_weights.append(w)
             elif step_num == 20:  # Gross weight
-                step_weights = [w for w in weights if w.get("weight_type") == "GROSS" and w.get("is_superseded") == is_superseded]
+                # Get all GROSS weights and match by timestamp
+                for w in weights:
+                    if w.get("weight_type") == "GROSS":
+                        try:
+                            weight_time = datetime.fromisoformat(w["captured_at"].replace('Z', '+00:00'))
+                            exec_time = datetime.fromisoformat(step_exec["completed_at"].replace('Z', '+00:00'))
+                            if abs((weight_time - exec_time).total_seconds()) < 120:
+                                step_weights.append(w)
+                        except:
+                            if w.get("is_superseded") == is_superseded:
+                                step_weights.append(w)
             
             # Get operator name from map
             operator_id = step_exec.get("operator_id")
