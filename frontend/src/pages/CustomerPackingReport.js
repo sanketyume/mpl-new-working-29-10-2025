@@ -209,8 +209,18 @@ function CustomerPackingReport() {
                   <div style={{ marginLeft: '1rem', marginBottom: '0.5rem' }}>
                     <div style={{ fontWeight: 600, fontSize: '0.875rem', marginBottom: '0.25rem' }}>Weights Recorded:</div>
                     {step.weights.map((weight, widx) => (
-                      <div key={widx} style={{ fontSize: '0.75rem', marginBottom: '0.25rem' }}>
-                        {weight.weight_type} Weight: <strong>{weight.weight_value}t</strong> | Device: {weight.scale_device} | Timestamp: {formatDate(weight.timestamp)}
+                      <div key={widx} style={{ 
+                        fontSize: '0.75rem', 
+                        marginBottom: '0.25rem',
+                        background: '#F0FDF4',
+                        padding: '0.25rem 0.5rem',
+                        borderRadius: '4px',
+                        borderLeft: '3px solid #10B981'
+                      }}>
+                        {weight.weight_type} Weight: <strong>{weight.weight_value}t</strong> | Station: <strong>{weight.weighing_station || 'N/A'}</strong>
+                        <div style={{ fontSize: '0.65rem', color: '#6B7280', marginTop: '0.125rem' }}>
+                          Captured: {formatDate(weight.captured_at)}
+                        </div>
                       </div>
                     ))}
                   </div>
