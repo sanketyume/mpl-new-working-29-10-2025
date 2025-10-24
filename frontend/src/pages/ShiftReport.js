@@ -100,24 +100,23 @@ function ShiftReport() {
   return (
     <div className="page-container">
       <div className="main-content">
-        <div style={{ minHeight: '100vh', background: '#F7FAFC' }}>
-          {/* Header - Hide in print */}
-          <div className="no-print" style={{ background: 'white', borderBottom: '1px solid #E2E8F0', padding: '1rem 2rem' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
-                <Button variant="ghost" onClick={() => navigate('/reports')}>
-                  <ArrowLeft size={20} />
-                </Button>
-                <h1 style={{ fontSize: '1.5rem', fontWeight: 700 }}>Shift Report</h1>
-              </div>
-              {report && (
-                <Button onClick={downloadPDF} variant="outline">
-                  <Download size={18} style={{ marginRight: '0.5rem' }} />
-                  Download PDF
-                </Button>
-              )}
+        {/* Header - Hide in print */}
+        <div className="no-print" style={{ background: 'white', borderBottom: '1px solid #E2E8F0', padding: '1rem 2rem' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
+              <Button variant="ghost" onClick={() => navigate('/reports')}>
+                <ArrowLeft size={20} />
+              </Button>
+              <h1 style={{ fontSize: '1.5rem', fontWeight: 700 }}>Shift Report</h1>
             </div>
+            {report && (
+              <Button onClick={downloadPDF} variant="outline">
+                <Download size={18} style={{ marginRight: '0.5rem' }} />
+                Download PDF
+              </Button>
+            )}
           </div>
+        </div>
 
       {/* Search Section - Hide in print */}
       <div className="no-print" style={{ padding: '2rem', background: 'white', margin: '1rem 2rem', borderRadius: '8px', boxShadow: '0 1px 3px rgba(0,0,0,0.1)' }}>
