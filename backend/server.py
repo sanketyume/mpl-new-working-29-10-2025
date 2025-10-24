@@ -1921,10 +1921,9 @@ async def direct_start_packing(start_data: DirectStartPacking, current_user: Dic
         "coil_id": "PENDING",  # Will be scanned at Step 8
         "assigned_mpl": start_data.mpl,
         "assigned_station": start_data.station,
-        "assigned_shift": current_shift.get("name") if current_shift else None,
         "packing_status": "IN_PROGRESS",
         "started_at": datetime.now(timezone.utc).isoformat(),
-        "started_by": current_user["sub"],
+        "operator_id": current_user["sub"],
         "current_step": 8,  # Start from Step 8 where coil is scanned
         "created_at": datetime.now(timezone.utc).isoformat(),
         "updated_at": datetime.now(timezone.utc).isoformat()
