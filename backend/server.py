@@ -3210,6 +3210,23 @@ async def get_coil_packing_report(coil_id: str, current_user: Dict = Depends(get
         
         step_summary.append(step_data)
     
+    # Get packing materials from packing style
+    packing_materials = []
+    packing_style_code = wo.get("packing_style")
+    if packing_style_code:
+        packing_style = await db.packing_styles.find_one({"code": packing_style_code}, {"_id": 0})
+        if packing_style:
+            materials_value = packing_style.get('materials')
+            if materials_value:
+                # Handle materials - can be JSON string or NULL
+                if isinstance(materials_value, str) and materials_value.strip():
+                    try:
+                        packing_materials = json.loads(materials_value)
+                    except:
+                        packing_materials = []
+                elif isinstance(materials_value, list):
+                    packing_materials = materials_value
+    
     # Compile report
     report = {
         "report_id": f"RPT-{coil_id}",
@@ -3237,6 +3254,7 @@ async def get_coil_packing_report(coil_id: str, current_user: Dict = Depends(get
             "packing_style": wo.get("packing_style")
         },
         "fg_label": fg_label,
+        "packing_materials": packing_materials,  # Bill of Packing Materials (BOPM)
         "step_summary": step_summary,
         "total_steps_completed": len(step_executions),
         "total_scans": len(scans),
