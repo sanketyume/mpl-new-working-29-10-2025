@@ -12,6 +12,7 @@ import ManagerDashboard from './pages/ManagerDashboard';
 import Reports from './pages/Reports';
 import CoilPackingReport from './pages/CoilPackingReport';
 import CustomerPackingReport from './pages/CustomerPackingReport';
+import ShiftReport from './pages/ShiftReport';
 import PackingStyles from './pages/PackingStyles';
 import UserAdministration from './pages/UserAdministration';
 import UserProfile from './pages/UserProfile';
