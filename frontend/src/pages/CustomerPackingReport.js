@@ -98,6 +98,12 @@ function CustomerPackingReport() {
             <Search size={18} style={{ marginRight: '0.5rem' }} />
             {loading ? 'Loading...' : 'Generate Report'}
           </Button>
+          {report && (
+            <Button onClick={() => window.print()} variant="secondary">
+              <Printer size={18} style={{ marginRight: '0.5rem' }} />
+              Export as PDF
+            </Button>
+          )}
         </div>
       </div>
 
