@@ -1,15 +1,15 @@
 {
-  "timestamp": "2025-10-23T13:36:04.853847",
+  "timestamp": "2025-10-24T06:36:03.700006",
   "summary": {
-    "tests_run": 13,
-    "tests_passed": 8,
-    "success_rate": 61.53846153846154,
+    "tests_run": 14,
+    "tests_passed": 11,
+    "success_rate": 78.57142857142857,
     "failed_categories": [
       "Authentication",
       "Work Orders",
       "Stations",
       "Dashboard Stats",
-      "Customer Packing Report",
+      "Shift Report Endpoint",
       "Packing Workflow",
       "Direct Start Packing",
       "Regular Packing Step 8 Validation",
@@ -118,12 +118,21 @@
       "user_role": "admin"
     },
     {
+      "name": "Customer Report - Valid Completed Coil (24AC8901)",
+      "method": "GET",
+      "endpoint": "reports/coil-packing-customer/24AC8901",
+      "expected_status": 200,
+      "actual_status": 200,
+      "success": true,
+      "user_role": "admin"
+    },
+    {
       "name": "Customer Report - Invalid Coil ID",
       "method": "GET",
       "endpoint": "reports/coil-packing-customer/INVALID_COIL_999",
       "expected_status": 404,
-      "actual_status": 500,
-      "success": false,
+      "actual_status": 404,
+      "success": true,
       "user_role": "admin"
     },
     {
@@ -131,8 +140,8 @@
       "method": "GET",
       "endpoint": "reports/coil-packing-customer/PENDING",
       "expected_status": 404,
-      "actual_status": 500,
-      "success": false,
+      "actual_status": 404,
+      "success": true,
       "user_role": "admin"
     }
   ]
