@@ -71,6 +71,21 @@ const webpackConfig = {
       return webpackConfig;
     },
   },
+  // Configure dev server to disable WebSocket when behind proxy
+  devServer: (devServerConfig) => {
+    return {
+      ...devServerConfig,
+      client: {
+        ...devServerConfig.client,
+        webSocketURL: 'auto://0.0.0.0:0/ws',
+        overlay: {
+          errors: true,
+          warnings: false,
+        },
+      },
+      webSocketServer: false, // Disable WebSocket server since we're behind a proxy
+    };
+  },
 };
 
 // Only add babel plugin if visual editing is enabled
