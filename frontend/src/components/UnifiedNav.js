@@ -56,7 +56,7 @@ const UnifiedNav = ({ user, logout }) => {
               <path d="M16 10V22M10 16H22" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round"/>
             </svg>
           </div>
-          <span className="unified-nav-brand-text">Coil Packing System</span>
+          <span className="unified-nav-brand-text">Manual Packing Line</span>
         </div>
         {/* Customer Logo on the right */}
         <div className="unified-nav-customer-logo">

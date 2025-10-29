@@ -163,7 +163,7 @@ function StationWorkflow() {
           if (weightRecord.weighing_station) {
             setWeighingStation(weightRecord.weighing_station);
           }
-          toast.info(`Previously saved weight loaded: ${weightRecord.weight_value}t at ${weightRecord.weighing_station || 'unknown station'}`, { autoClose: 2000 });
+          toast.info(`Previously saved weight loaded: ${weightRecord.weight_value}MT at ${weightRecord.weighing_station || 'unknown station'}`, { autoClose: 2000 });
         }
       }
       
@@ -1267,13 +1267,13 @@ function StationWorkflow() {
                         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr 1fr', gap: '0.5rem', background: Math.abs(parsedBarcode.weight - (workOrder.coil?.net_weight || 0)) > 0.1 ? (Math.abs(parsedBarcode.weight - (workOrder.coil?.net_weight || 0)) > 0.5 ? '#FEF3C7' : '#FEF3C7') : 'transparent', padding: '0.25rem', borderRadius: '4px' }}>
                           <div><strong>Weight:</strong></div>
                           <div style={{ color: Math.abs(parsedBarcode.weight - (workOrder.coil?.net_weight || 0)) > 0.1 ? '#D97706' : 'inherit', fontWeight: Math.abs(parsedBarcode.weight - (workOrder.coil?.net_weight || 0)) > 0.1 ? 600 : 'normal' }}>
-                            {parsedBarcode.weight}t
+                            {parsedBarcode.weight}MT
                           </div>
                           <div style={{ color: Math.abs(parsedBarcode.weight - (workOrder.coil?.net_weight || 0)) > 0.1 ? '#D97706' : 'inherit', fontWeight: Math.abs(parsedBarcode.weight - (workOrder.coil?.net_weight || 0)) > 0.1 ? 600 : 'normal' }}>
-                            {workOrder.coil?.net_weight}t
+                            {workOrder.coil?.net_weight}MT
                           </div>
                           <div style={{ color: Math.abs(parsedBarcode.weight - (workOrder.coil?.net_weight || 0)) > 0.1 ? '#D97706' : '#10B981', fontWeight: 600 }}>
-                            {Math.abs(parsedBarcode.weight - (workOrder.coil?.net_weight || 0)) < 0.1 ? '✓ Match' : `${Math.abs(parsedBarcode.weight - (workOrder.coil?.net_weight || 0)).toFixed(2)}t ⚠️`}
+                            {Math.abs(parsedBarcode.weight - (workOrder.coil?.net_weight || 0)) < 0.1 ? '✓ Match' : `${Math.abs(parsedBarcode.weight - (workOrder.coil?.net_weight || 0)).toFixed(2)}MT ⚠️`}
                           </div>
                         </div>
                       </div>
@@ -1426,7 +1426,7 @@ function StationWorkflow() {
                         )}
                       </div>
                       
-                      <Label htmlFor="gross-weight-input">Gross Weight (tons)</Label>
+                      <Label htmlFor="gross-weight-input">Gross Weight (MT)</Label>
                       <div style={{ display: 'flex', gap: '0.75rem', alignItems: 'flex-end', marginTop: '0.5rem' }}>
                         <div style={{ flex: 1 }}>
                           <Input
@@ -1628,11 +1628,11 @@ function StationWorkflow() {
                           <div><strong>Width:</strong> {fgLabelData?.width}mm</div>
                           <div><strong>Diameter:</strong> {fgLabelData?.diameter}mm</div>
                           <div>
-                            <strong>Net Weight:</strong> {fgLabelData?.net_weight}t
+                            <strong>Net Weight:</strong> {fgLabelData?.net_weight}MT
                             {fgLabelData?.net_weighing_station && <span style={{ color: '#059669', marginLeft: '0.25rem' }}>({fgLabelData.net_weighing_station})</span>}
                           </div>
                           <div>
-                            <strong>Gross Weight:</strong> {fgLabelData?.gross_weight}t
+                            <strong>Gross Weight:</strong> {fgLabelData?.gross_weight}MT
                             {fgLabelData?.gross_weighing_station && <span style={{ color: '#059669', marginLeft: '0.25rem' }}>({fgLabelData.gross_weighing_station})</span>}
                           </div>
                         </div>
@@ -1686,11 +1686,11 @@ function StationWorkflow() {
                               <div><strong>Width:</strong> {fgLabelData.width}mm</div>
                               <div><strong>Diameter:</strong> {fgLabelData.diameter}mm</div>
                               <div>
-                                <strong>Net Weight:</strong> {fgLabelData.net_weight}t
+                                <strong>Net Weight:</strong> {fgLabelData.net_weight}MT
                                 {fgLabelData.net_weighing_station && <span style={{ color: '#059669', marginLeft: '0.25rem' }}>({fgLabelData.net_weighing_station})</span>}
                               </div>
                               <div>
-                                <strong>Gross Weight:</strong> {fgLabelData.gross_weight}t
+                                <strong>Gross Weight:</strong> {fgLabelData.gross_weight}MT
                                 {fgLabelData.gross_weighing_station && <span style={{ color: '#059669', marginLeft: '0.25rem' }}>({fgLabelData.gross_weighing_station})</span>}
                               </div>
                             </div>
@@ -1772,10 +1772,10 @@ function StationWorkflow() {
                   </div>
                   
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.5rem' }}>
-                    <Label htmlFor="weight-input">Enter Weight (tons)</Label>
+                    <Label htmlFor="weight-input">Enter Weight (MT)</Label>
                     {weightValue && stepData.weights.find(w => w.weight_type === step.weightType) && (
                       <span style={{ fontSize: '0.75rem', color: '#10B981', fontWeight: 600 }}>
-                        ✓ Previously saved: {stepData.weights.find(w => w.weight_type === step.weightType)?.weight_value}t
+                        ✓ Previously saved: {stepData.weights.find(w => w.weight_type === step.weightType)?.weight_value}MT
                       </span>
                     )}
                   </div>
@@ -2063,8 +2063,8 @@ function StationWorkflow() {
                       Diameter: {workOrder.coil?.diameter}mm
                     </div>
                     <div style={{ fontSize: '0.875rem', color: '#64748B' }}>
-                      Gross Weight: {workOrder.coil?.gross_weight ? `${workOrder.coil.gross_weight}t` : 'Not recorded'} | 
-                      Net Weight: {workOrder.coil?.net_weight}t
+                      Gross Weight: {workOrder.coil?.gross_weight ? `${workOrder.coil.gross_weight}MT` : 'Not recorded'} | 
+                      Net Weight: {workOrder.coil?.net_weight}MT
                     </div>
                   </div>
                 </div>

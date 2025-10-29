@@ -489,8 +489,8 @@ function WorkOrders() {
                   <th>Thickness</th>
                   <th>Width</th>
                   <th>Diameter</th>
-                  <th>Net Weight</th>
-                  <th>Gross Weight</th>
+                  <th>Net Weight (MT)</th>
+                  <th>Gross Weight (MT)</th>
                   <th>FG Barcode</th>
                   <th>Assignments</th>
                   <th>Actions</th>
@@ -515,10 +515,10 @@ function WorkOrders() {
                     <td>{wo.coil?.thickness}mm</td>
                     <td>{wo.coil?.width}mm</td>
                     <td>{wo.coil?.diameter}mm</td>
-                    <td>{wo.coil?.net_weight}t</td>
+                    <td>{wo.coil?.net_weight}</td>
                     <td>
                       {wo.coil?.gross_weight ? (
-                        <span>{wo.coil.gross_weight}t</span>
+                        <span>{wo.coil.gross_weight}</span>
                       ) : (
                         <span style={{ color: '#9CA3AF' }}>-</span>
                       )}
@@ -758,7 +758,7 @@ function WorkOrders() {
               Coil: <strong>{selectedWorkOrder?.coil_id}</strong>
             </div>
             <div style={{ marginBottom: '1.5rem' }}>
-              <Label htmlFor="net-weight">Net Weight (tons)</Label>
+              <Label htmlFor="net-weight">Net Weight (MT)</Label>
               <Input
                 id="net-weight"
                 type="number"
@@ -897,7 +897,7 @@ function WorkOrders() {
                 />
               </div>
               <div>
-                <Label htmlFor="net-weight">Net Weight (tons) *</Label>
+                <Label htmlFor="net-weight">Net Weight (MT) *</Label>
                 <Input
                   id="net-weight"
                   type="number"

@@ -1765,10 +1765,10 @@ async def update_coil(coil_id: str, coil_data: Dict[str, Any], current_user: Dic
     
     # Prepare update data
     update_data = {
-        "thickness": float(thickness),
-        "width": float(width),
-        "diameter": float(diameter),
-        "net_weight": float(net_weight),
+        "thickness": round(float(thickness), 3),
+        "width": round(float(width), 2),
+        "diameter": round(float(diameter), 2),
+        "net_weight": round(float(net_weight), 2),
         "packing_style": packing_style if packing_style else None,
         "customer": customer if customer else None,
         "order_number": order_number if order_number else None,
@@ -5180,13 +5180,13 @@ async def delete_scan(work_order_id: str, step_number: int, scan_type: str, curr
         raise HTTPException(status_code=404, detail="Work order not found")
     
     # Delete ALL scans of this type (in case of duplicates)
-    result = await db.scans.delete_many({
+    deleted_count = await db.scans.delete_many({
         "work_order_id": work_order_id,
         "step_number": step_number,
         "scan_type": scan_type
     })
     
-    if result.deleted_count == 0:
+    if deleted_count == 0:
         raise HTTPException(status_code=404, detail="Scan not found")
     
     # Log audit
@@ -5195,10 +5195,11 @@ async def delete_scan(work_order_id: str, step_number: int, scan_type: str, curr
         "DELETE_SCAN",
         "SCAN",
         f"{work_order_id}_step{step_number}_{scan_type}",
-        old_value={"work_order_id": work_order_id, "step": step_number, "type": scan_type, "deleted_count": result.deleted_count}
+        old_value={"work_order_id": work_order_id, "step": step_number, "type": scan_type, "deleted_count": deleted_count}
     )
     
-    return {"message": f"Deleted {result.deleted_count} scan(s) of type {scan_type}"}
+    return {"message": f"Deleted {deleted_count} scan(s) of type {scan_type}"}
+
 
 
 @api_router.get("/packing/step-history/{work_order_id}")
@@ -5675,25 +5676,26 @@ async def abort_packing(work_order_id: str, reason: str, current_user: Dict = De
     return {"message": "Packing aborted"}
 
 @api_router.post("/packing/upload-photo/{work_order_id}")
-async def upload_photo(work_order_id: str, step_number: int, file: UploadFile = File(...), current_user: Dict = Depends(get_current_user)):
+async def upload_photo(
+    work_order_id: str,
+    step_number: int,
+    file: UploadFile = File(...),
+    current_user: Dict = Depends(get_current_user)
+):
     from PIL import Image
-    import io
+    import io, hashlib
+    from datetime import datetime, timezone
+    from pathlib import Path
     
-    # Create uploads directory
-    upload_dir = Path("/app/uploads")
-    upload_dir.mkdir(exist_ok=True)
+    # Create uploads directory (safe and recursive)
+    upload_dir = Path("./uploads")
+    upload_dir.mkdir(parents=True, exist_ok=True)
     
-    # Read file contents
     contents = await file.read()
-    
-    # Compress image using Pillow for near-lossless quality with smaller size
+
     try:
-        # Open image from bytes
         image = Image.open(io.BytesIO(contents))
-        
-        # Convert to RGB if necessary (handle PNG with transparency, etc.)
         if image.mode in ('RGBA', 'LA', 'P'):
-            # Create white background for transparency
             background = Image.new('RGB', image.size, (255, 255, 255))
             if image.mode == 'P':
                 image = image.convert('RGBA')
@@ -5701,41 +5703,26 @@ async def upload_photo(work_order_id: str, step_number: int, file: UploadFile = 
             image = background
         elif image.mode != 'RGB':
             image = image.convert('RGB')
-        
-        # Compress and save to bytes
+
         compressed_io = io.BytesIO()
         image.save(
             compressed_io,
             format='JPEG',
-            quality=90,  # High quality, near-lossless
-            optimize=True,  # Enable optimization for smaller size
-            progressive=True  # Progressive JPEG for faster loading
+            quality=90,
+            optimize=True,
+            progressive=True
         )
-        compressed_contents = compressed_io.getvalue()
-        
-        # Calculate size reduction
-        original_size = len(contents)
-        compressed_size = len(compressed_contents)
-        reduction_percent = ((original_size - compressed_size) / original_size) * 100
-        print(f"[INFO] Image compressed: {original_size} bytes → {compressed_size} bytes ({reduction_percent:.1f}% reduction)")
-        
-        # Use compressed image
-        contents = compressed_contents
-        
+        contents = compressed_io.getvalue()
+        print(f"[INFO] Image compressed successfully.")
     except Exception as e:
-        print(f"[WARNING] Image compression failed: {e}, using original")
-        # Fall back to original if compression fails
-    
-    # Calculate hash of final (compressed) image
+        print(f"[WARNING] Image compression failed: {e}")
+
     file_hash = hashlib.sha256(contents).hexdigest()
-    
-    # Save compressed file
     filename = f"{work_order_id}_step{step_number}_{datetime.now(timezone.utc).timestamp()}.jpg"
     file_path = upload_dir / filename
     with open(file_path, "wb") as f:
         f.write(contents)
-    
-    # Store photo record
+
     wo = await db.work_orders.find_one({"id": work_order_id})
     photo = PhotoRecord(
         work_order_id=work_order_id,
@@ -5746,12 +5733,14 @@ async def upload_photo(work_order_id: str, step_number: int, file: UploadFile = 
         operator_id=wo["operator_id"] if wo else current_user["sub"]
     )
     photo_doc = photo.model_dump()
-    photo_doc['timestamp'] = photo_doc['timestamp'].isoformat()
+    photo_doc["timestamp"] = photo_doc["timestamp"].isoformat()
     await db.photos.insert_one(photo_doc)
-    
-    await log_audit(current_user["sub"], "UPLOAD_PHOTO", "PHOTO", photo.id, new_value={"step": step_number, "file": filename})
-    
+
+    await log_audit(current_user["sub"], "UPLOAD_PHOTO", "PHOTO", photo.id,
+                    new_value={"step": step_number, "file": filename})
+
     return {"message": "Photo uploaded", "photo_id": photo.id, "hash": file_hash, "filename": filename}
+
 
 @api_router.get("/packing/photos/{work_order_id}/{step_number}")
 async def get_photos(work_order_id: str, step_number: int, current_user: Dict = Depends(get_current_user)):
@@ -6153,12 +6142,23 @@ async def get_packing_styles(current_user: Dict = Depends(get_current_user)):
         if materials_value is None or 'materials' not in style:
             style['materials'] = []
         # Handle JSON string
-        elif isinstance(materials_value, str) and materials_value.strip():
-            try:
-                style['materials'] = json.loads(materials_value)
-            except:
+        elif isinstance(materials_value, str):
+            materials_value = materials_value.strip()
+            if materials_value:
+                try:
+                    # Parse JSON string to list
+                    parsed = json.loads(materials_value)
+                    # Ensure it's a list
+                    style['materials'] = parsed if isinstance(parsed, list) else []
+                except Exception as e:
+                    print(f"[ERROR] Failed to parse materials JSON: {materials_value}, error: {e}")
+                    style['materials'] = []
+            else:
                 style['materials'] = []
-        # Handle empty string or any other value
+        # Handle if it's already a list
+        elif isinstance(materials_value, list):
+            style['materials'] = materials_value
+        # Handle any other value
         else:
             style['materials'] = []
     

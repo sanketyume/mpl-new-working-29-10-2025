@@ -253,6 +253,16 @@ const MobileCameraCapture = ({ onCapture, onClose, stepNumber }) => {
               <p>Position barcode/label within the frame</p>
               <p className="text-xs mt-1">Ensure good lighting for clear photo</p>
             </div>
+            
+            {/* Cancel Button */}
+            <Button
+              onClick={onClose}
+              variant="outline"
+              className="w-full border-red-700 hover:bg-red-900 text-red-400 hover:text-red-300"
+            >
+              <X className="w-4 h-4 mr-2" />
+              Cancel / Go Back
+            </Button>
           </>
         ) : (
           <>
@@ -275,6 +285,16 @@ const MobileCameraCapture = ({ onCapture, onClose, stepNumber }) => {
                 Use Photo
               </Button>
             </div>
+            
+            {/* Cancel Button */}
+            <Button
+              onClick={onClose}
+              variant="outline"
+              className="w-full border-red-700 hover:bg-red-900 text-red-400 hover:text-red-300"
+            >
+              <X className="w-4 h-4 mr-2" />
+              Cancel / Discard
+            </Button>
           </>
         )}
       </div>

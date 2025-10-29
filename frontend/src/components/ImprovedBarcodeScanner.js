@@ -111,6 +111,16 @@ const ImprovedBarcodeScanner = ({ onScanSuccess, onClose, scanType = 'barcode' }
             <Smartphone className="w-4 h-4 mr-2" />
             {showManualInput ? 'Hide Manual Entry' : 'Enter Manually'}
           </Button>
+          
+          {/* Cancel Button */}
+          <Button
+            onClick={onClose}
+            variant="outline"
+            className="w-full border-red-700 hover:bg-red-900 text-red-400 hover:text-red-300"
+          >
+            <X className="w-4 h-4 mr-2" />
+            Cancel / Go Back
+          </Button>
 
           {/* Manual Input Form */}
           {showManualInput && (

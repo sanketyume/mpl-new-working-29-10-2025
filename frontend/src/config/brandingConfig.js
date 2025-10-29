@@ -4,7 +4,7 @@
 export const brandingConfig = {
   // Customer Branding
   customer: {
-    name: 'Customer Name', // Change to actual customer name
+    name: 'JSW Steel Limited', // Change to actual customer name
     logo: '/customer-logo.png', // Path to customer logo in /public folder
     logoAlt: 'Customer Logo',
     primaryColor: '#2563eb', // Customer brand color
@@ -13,18 +13,18 @@ export const brandingConfig = {
 
   // Application Branding
   application: {
-    name: 'Coil Packing System',
-    shortName: 'CPS',
-    tagline: 'Smart Manufacturing Solution',
+    name: 'Manual Packing Line',
+    shortName: 'MPL',
+    tagline: 'Material Tracking System',
     icon: '/icon-192x192.svg'
   },
 
   // Developer/Platform Branding
   developer: {
-    companyName: 'Datanimics Technologies',
+    companyName: 'Yume Technologies',
     platform: 'IndustriFusion™ Platform',
-    website: 'https://datanimics.com', // Update with actual website
-    fullText: 'Developed by Datanimics Technologies based on IndustriFusion™ Platform',
+    website: 'https://yumetech.in', // Update with actual website
+    fullText: 'Developed by Yume Technologies based on IndustriFusion™ Platform',
     showInFooter: true,
     showInLogin: true,
     showInHeader: false

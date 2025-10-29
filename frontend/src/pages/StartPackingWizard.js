@@ -139,7 +139,7 @@ function StartPackingWizard() {
             </h2>
           </div>
           <div style={{ fontSize: '0.875rem', color: '#64748B' }}>
-            {workOrder.coil?.thickness}mm × {workOrder.coil?.width}mm | {workOrder.coil?.net_weight}t | {workOrder.coil?.packing_style}
+            {workOrder.coil?.thickness}mm × {workOrder.coil?.width}mm | {workOrder.coil?.net_weight}MT | {workOrder.coil?.packing_style}
           </div>
         </div>
 
